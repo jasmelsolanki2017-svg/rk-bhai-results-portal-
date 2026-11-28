@@ -106,7 +106,7 @@ async function hasAdminSession(req) {
 // Admin HTML routes are gated before static files are served. Without a valid
 // admin cookie, only the standalone username/password page is returned.
 app.use((req, res, next) => {
-  const adminPages = new Set(["/admin", "/admin/audit", "/admin/", "/admin/advertisements", "/admin/users", "/admin.html", "/admin-users.html", "/admin/export.html", "/admin/backup.html", "/visitors.html", "/admin-demo-redeem.html", "/admin-chandigarh-points.html"]);
+  const adminPages = new Set(["/admin", "/admin/audit", "/admin/", "/admin/advertisements", "/admin/users", "/admin.html", "/admin-users.html", "/admin/export.html", "/admin/backup.html", "/visitors.html", "/admin-demo-redeem.html", "/admin-demo-all-users.html", "/admin-demo-plays.html", "/admin-demo-ledger.html", "/admin-demo-approval.html", "/admin-demo-user-view.html", "/admin-chandigarh-points.html"]);
   if (!adminPages.has(req.path)) return next();
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
   res.setHeader("Pragma", "no-cache");
@@ -687,10 +687,11 @@ app.get("/api/admin/demo-players/:id/ledger", adminOnly, async (req, res) => {
     const marketName = String(play.market || "अन्य");
     if (!marketMap.has(marketName)) marketMap.set(marketName, { market: marketName, days: new Map(), totals: { plays: 0, staked: 0, returned: 0, wins: 0, losses: 0, pending: 0, net: 0 } });
     const market = marketMap.get(marketName);
-    if (!market.days.has(play.playDate)) market.days.set(play.playDate, { date: play.playDate, plays: 0, staked: 0, returned: 0, wins: 0, losses: 0, pending: 0, net: 0 });
+    if (!market.days.has(play.playDate)) market.days.set(play.playDate, { date: play.playDate, plays: 0, staked: 0, returned: 0, wins: 0, losses: 0, pending: 0, net: 0, details: [] });
     const day = market.days.get(play.playDate);
     const returned = play.status === "WIN" ? Number(play.points || 0) * (play.playType === "LINE" ? 9.7 : 97) : play.status === "NOT OK" ? Number(play.points || 0) : 0;
     const loss = play.status === "NO MATCH";
+    day.details.push({ playType: play.playType === "LINE" ? "LINE" : "NUMBER", number: String(play.number ?? ""), lineDigit: play.lineDigit ?? null, points: Number(play.points || 0), status: String(play.status || ""), result: String(play.result || ""), createdAt: play.createdAt });
     for (const row of [day, market.totals, totals]) {
       row.plays += 1;
       row.staked += Number(play.points || 0);
@@ -874,7 +875,7 @@ app.get("/api/admin/demo-plays", adminOnly, async (req, res) => {
   const status = String(req.query.status || "PENDING").toUpperCase();
   if (!["PENDING", "ALL"].includes(status)) return res.status(400).json({ error: "सही Play status चुनें।" });
   const query = status === "ALL" ? {} : { status: "PENDING" };
-  const plays = await DemoPlay.find(query).sort({ createdAt: -1 }).limit(250).populate("playerId", "name mobile").lean();
+  const plays = await DemoPlay.find(query).sort({ createdAt: -1 }).limit(1000).populate("playerId", "name mobile").lean();
   res.setHeader("Cache-Control", "no-store").json({ ok: true, plays });
 });
 
