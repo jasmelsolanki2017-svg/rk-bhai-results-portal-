@@ -892,7 +892,7 @@ app.post("/api/admin/demo-plays/:id/not-ok", adminOnly, async (req, res) => {
     await DemoPlay.updateOne({ _id: play._id, status: "NOT OK" }, { $set: { status: "PENDING", result: "", resolvedAt: null } });
     return res.status(404).json({ error: "Demo User नहीं मिला; Play वापस Pending कर दी गई है।" });
   }
-  await DemoWalletTransaction.create({ playerId: play.playerId, type: "CREDIT", amount: play.points, reason: "Admin ने Play Not OK की · Refund · " + play.market + " · " + play.number });
+  await DemoWalletTransaction.create({ playerId: play.playerId, type: "CREDIT", amount: play.points, reason: "Admin ने Play Not OK की · Refund · " + play.market + " · " + (play.playType === "LINE" ? "Line " + play.lineDigit : "Number " + play.number) });
   res.json({ ok: true, refunded: Number(play.points), player: { name: player.name, walletPoints: Number(player.walletPoints || 0) }, playId: String(play._id) });
 });
 
