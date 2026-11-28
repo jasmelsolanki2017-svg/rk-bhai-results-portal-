@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-11-28T22:41:51.569Z",
-  "syncCheckedAt": "2026-11-28T22:41:49.812Z",
+  "generatedAt": "2026-11-28T22:43:25.095Z",
+  "syncCheckedAt": "2026-11-28T22:43:23.479Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -27,11 +27,11 @@
         "galidisawer.com",
         "satta-king-fast.com",
         "satta.live",
-        "sattaking.live",
-        "www.faridabadlucky.com",
-        "www.delhilucky.com",
         "satta-superfast.com",
         "www.realsattaking.com",
+        "www.faridabadlucky.com",
+        "www.delhilucky.com",
+        "sattaking.live",
         "satta-fast.com",
         "1xsatta.today"
       ],
@@ -72,9 +72,16 @@
           "pass": "first_check"
         },
         {
+          "value": "81",
+          "host": "satta-superfast.com",
+          "url": "https://satta-superfast.com/",
+          "parser": "satta_superfast_exact_market_today_yesterday_table",
+          "pass": "first_check"
+        },
+        {
           "value": "87",
-          "host": "sattaking.live",
-          "url": "https://sattaking.live/",
+          "host": "www.realsattaking.com",
+          "url": "https://www.realsattaking.com/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
@@ -93,16 +100,9 @@
           "pass": "first_check"
         },
         {
-          "value": "81",
-          "host": "satta-superfast.com",
-          "url": "https://satta-superfast.com/",
-          "parser": "satta_superfast_exact_market_today_yesterday_table",
-          "pass": "first_check"
-        },
-        {
           "value": "87",
-          "host": "www.realsattaking.com",
-          "url": "https://www.realsattaking.com/",
+          "host": "sattaking.live",
+          "url": "https://sattaking.live/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
