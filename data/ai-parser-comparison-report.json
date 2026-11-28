@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-11-28T18:33:46.607Z",
-  "syncCheckedAt": "2026-11-28T18:33:44.675Z",
+  "generatedAt": "2026-11-28T18:34:54.796Z",
+  "syncCheckedAt": "2026-11-28T18:34:53.302Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -18,13 +18,15 @@
       "market": "Gali",
       "verdict": "PARSER_ONLY",
       "parserValues": [
+        "54",
         "59",
         "81"
       ],
       "parserDomains": [
         "satta-superfast.com",
         "www.faridabadlucky.com",
-        "www.delhilucky.com"
+        "www.delhilucky.com",
+        "sattaking.live"
       ],
       "parserObservations": [
         {
@@ -45,6 +47,13 @@
           "value": "59",
           "host": "www.delhilucky.com",
           "url": "https://www.delhilucky.com/chart/new-disawar/2026-11?lang=hi",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "54",
+          "host": "sattaking.live",
+          "url": "https://sattaking.live/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         }
