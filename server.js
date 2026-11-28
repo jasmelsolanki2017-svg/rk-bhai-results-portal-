@@ -1794,7 +1794,7 @@ async function syncPublicSnapshotOnce() {
     $or: [{ ownerUserId: null }, { ownerUserId: { $exists: false } }, { cityId: { $in: approvedCityIds } }]
   };
   const results = await Result.find(filter)
-    .select("title resultText resultDate sourceUrl createdAt")
+    .select("title resultText resultDate sourceUrl verificationMeta createdAt")
     .sort({ resultDate: -1, title: 1 }).limit(20000).lean();
   const cityMap = new Map();
   for (const c of approvedCities) cityMap.set(String(c.cityName).trim().toLocaleLowerCase("en"), { cityName: c.cityName, expectedTime: c.expectedTime || "" });
@@ -1812,6 +1812,7 @@ async function syncPublicSnapshotOnce() {
       resultText: r.resultText,
       resultDate: r.resultDate,
       sourceUrl: r.sourceUrl || "",
+      verificationMeta: r.verificationMeta || null,
       createdAt: r.createdAt || null
     })),
     cities
@@ -1829,18 +1830,42 @@ async function syncPublicSnapshotOnce() {
   if (currentResponse.ok) {
     const current = await currentResponse.json();
     sha = current.sha;
-    try {
-      const currentText = Buffer.from(String(current.content || "").replace(/\n/g, ""), "base64").toString("utf8");
-      const currentSnapshot = JSON.parse(currentText);
-      const samePublicData =
-        JSON.stringify({ app: currentSnapshot.app, results: currentSnapshot.results, cities: currentSnapshot.cities }) ===
-        JSON.stringify({ app: snapshot.app, results: snapshot.results, cities: snapshot.cities });
-      if (samePublicData) {
-        console.log("Public results snapshot unchanged; GitHub commit skipped:", results.length, "results");
-        return true;
+
+    // The Contents API may omit content for large files. Read the exact blob
+    // instead; never treat an unavailable body as an empty snapshot.
+    let currentText = "";
+    if (current.encoding === "base64" && current.content) {
+      currentText = Buffer.from(String(current.content).replace(/\n/g, ""), "base64").toString("utf8");
+    } else if (current.git_url) {
+      const blobResponse = await fetch(current.git_url, { headers });
+      if (!blobResponse.ok) {
+        throw new Error("GitHub snapshot blob read failed: HTTP " + blobResponse.status);
       }
+      const blob = await blobResponse.json();
+      if (blob.encoding === "base64" && blob.content) {
+        currentText = Buffer.from(String(blob.content).replace(/\n/g, ""), "base64").toString("utf8");
+      }
+    }
+
+    // Fail closed: do not overwrite a published snapshot unless its full body
+    // was retrieved and parsed successfully.
+    if (!currentText.trim()) {
+      throw new Error("Existing public snapshot body unavailable; refusing unsafe overwrite.");
+    }
+    let currentSnapshot;
+    try {
+      currentSnapshot = JSON.parse(currentText);
     } catch (compareError) {
-      console.warn("Could not compare existing public snapshot; replacing it:", compareError.message);
+      throw new Error("Existing public snapshot is unreadable; refusing overwrite: " + compareError.message);
+    }
+    const stablePublicData = value => JSON.stringify({
+      app: value.app,
+      results: value.results,
+      cities: value.cities
+    });
+    if (stablePublicData(currentSnapshot) === stablePublicData(snapshot)) {
+      console.log("Public results snapshot unchanged; GitHub commit skipped:", results.length, "results");
+      return true;
     }
   } else if (currentResponse.status !== 404) {
     throw new Error("GitHub file lookup returned " + currentResponse.status);
