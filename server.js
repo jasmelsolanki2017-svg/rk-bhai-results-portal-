@@ -2280,10 +2280,10 @@ async function connectDatabaseWithRetry() {
         } catch (indexError) {
           if (indexError.code !== 27 && indexError.codeName !== "IndexNotFound") throw indexError;
         }
+        await settlePendingDemoPlaysAgainstPublishedResults();
         await importHistoricalArchive();
         await importEarly2026Archive();
         await seedHistoricalRecords();
-        await settlePendingDemoPlaysAgainstPublishedResults();
         await cleanupChandigarhDuplicates();
         await disableExpiredUsers();
         if (process.env.GITHUB_TOKEN) {
