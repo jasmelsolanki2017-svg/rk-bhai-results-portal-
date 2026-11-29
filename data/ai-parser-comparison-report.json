@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-11-29T18:39:01.348Z",
-  "syncCheckedAt": "2026-11-29T18:38:59.650Z",
+  "generatedAt": "2026-11-29T18:39:53.835Z",
+  "syncCheckedAt": "2026-11-29T18:39:51.908Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -23,17 +23,17 @@
         "81"
       ],
       "parserDomains": [
-        "satta-superfast.com",
-        "www.faridabadlucky.com",
         "sattaking.live",
-        "www.delhilucky.com"
+        "www.faridabadlucky.com",
+        "www.delhilucky.com",
+        "satta-superfast.com"
       ],
       "parserObservations": [
         {
-          "value": "81",
-          "host": "satta-superfast.com",
-          "url": "https://satta-superfast.com/",
-          "parser": "satta_superfast_exact_market_today_yesterday_table",
+          "value": "47",
+          "host": "sattaking.live",
+          "url": "https://sattaking.live/",
+          "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
         {
@@ -44,17 +44,17 @@
           "pass": "first_check"
         },
         {
-          "value": "47",
-          "host": "sattaking.live",
-          "url": "https://sattaking.live/",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
           "value": "42",
           "host": "www.delhilucky.com",
           "url": "https://www.delhilucky.com/chart/new-disawar/2026-11?lang=hi",
           "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "81",
+          "host": "satta-superfast.com",
+          "url": "https://satta-superfast.com/",
+          "parser": "satta_superfast_exact_market_today_yesterday_table",
           "pass": "first_check"
         }
       ],
