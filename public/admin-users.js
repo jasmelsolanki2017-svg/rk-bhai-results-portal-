@@ -28,13 +28,13 @@ $("#loadDemoLedger").addEventListener("click",loadDemoLedger);
 
 $("#loadDemoPlays").addEventListener("click",loadDemoPlays);
 async function loadDemoPlays(){
- const msg=$("#demoPlaysMsg"),out=$("#demoPlaysList"),status=$("#demoPlayStatusFilter").value,userId=$("#demoPlayUserFilter").value;
+ const msg=$("#demoPlaysMsg"),out=$("#demoPlaysList"),status=$("#demoPlayStatusFilter")?.value||"PENDING",userId=$("#demoPlayUserFilter")?.value||"";
  msg.textContent="Plays लोड हो रही हैं…";out.innerHTML="";
  try{
   const d=await api("/api/admin/demo-plays?status="+encodeURIComponent(status));
   const allPlays=d.plays||[];
   const plays=userId?allPlays.filter(p=>String(p.playerId?._id||"")===String(userId)):allPlays;
-  const userLabel=userId?($("#demoPlayUserFilter").selectedOptions[0]?.textContent||"चुना हुआ User"):"सभी Demo Users";
+  const userLabel=userId?($("#demoPlayUserFilter")?.selectedOptions[0]?.textContent||"चुना हुआ User"):"सभी Demo Users";
   msg.textContent=userLabel+" · कुल "+plays.length+" हाल की Plays";
   const batches=new Map();
   [...plays].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt)).forEach(p=>{
@@ -73,13 +73,21 @@ async function refreshDemoManagement(){
  const demoPlayers=await api("/api/admin/demo-players");
  const requests=$("#demoPlayerRequests");
  if(requests)requests.innerHTML=demoPlayers.map(p=>'<article class="admin-row"><div class="admin-row-info"><b>'+esc(p.name)+' · '+esc(p.mobile)+'</b><p>Email: '+esc(p.email||"—")+' · Registration: '+esc(new Date(p.createdAt).toLocaleString("hi-IN"))+' · Status: '+esc(p.status)+' · Wallet: <strong>'+Number(p.walletPoints||0).toLocaleString("en-IN")+' Points</strong></p><div class="actions"><a href="/admin-demo-user-view.html?id='+encodeURIComponent(p._id)+'" style="display:inline-block;padding:9px 12px;border-radius:8px;text-decoration:none;background:#59451d;color:#fff0c2">👁️ खाता देखें</a><input type="number" min="1" max="1000000" step="1" inputmode="numeric" placeholder="Points जोड़ें" id="demo-points-'+p._id+'" style="width:125px;padding:8px;border-radius:8px"><button type="button" data-demopoints="'+p._id+'">➕ Wallet में Points डालें</button></div></div><div class="actions">'+(p.status!=="approved"?'<button type="button" data-demoplayer="'+p._id+'" data-demostatus="approved">Approve</button>':'')+(p.status!=="rejected"?'<button type="button" data-demoplayer="'+p._id+'" data-demostatus="rejected">Reject</button>':'')+(p.status!=="disabled"?'<button type="button" class="danger" data-demoplayer="'+p._id+'" data-demostatus="disabled">Disable</button>':'<button type="button" data-demoplayer="'+p._id+'" data-demostatus="approved">Enable</button>')+'<button type="button" class="danger" data-demodelete="'+p._id+'">🗑️ Delete</button></div></article>').join("")||'<p class="muted">अभी कोई Demo registration नहीं है।</p>';
- const playUserSelect=$("#demoPlayUserFilter"),selectedPlayUser=playUserSelect.value;
- playUserSelect.innerHTML='<option value="">सभी Demo Users</option>'+demoPlayers.map(p=>'<option value="'+esc(p._id)+'">'+esc(p.name)+' · '+esc(p.mobile)+'</option>').join("");
- if(demoPlayers.some(p=>p._id===selectedPlayUser))playUserSelect.value=selectedPlayUser;
- const ledgerSelect=$("#demoLedgerUser"),selectedLedgerUser=ledgerSelect.value;
- ledgerSelect.innerHTML='<option value="">Demo User चुनें</option>'+demoPlayers.map(p=>'<option value="'+esc(p._id)+'">'+esc(p.name)+' · '+esc(p.mobile)+'</option>').join("");
- if(demoPlayers.some(p=>p._id===selectedLedgerUser))ledgerSelect.value=selectedLedgerUser;
- if(!$("#demoLedgerMonth").value)$("#demoLedgerMonth").value=currentIndiaMonth();
+ const playerOptions=demoPlayers.map(p=>'<option value="'+esc(p._id)+'">'+esc(p.name)+' · '+esc(p.mobile)+'</option>').join("");
+ const playUserSelect=$("#demoPlayUserFilter");
+ if(playUserSelect){
+  const selectedPlayUser=playUserSelect.value;
+  playUserSelect.innerHTML='<option value="">सभी Demo Users</option>'+playerOptions;
+  if(demoPlayers.some(p=>p._id===selectedPlayUser))playUserSelect.value=selectedPlayUser;
+ }
+ const ledgerSelect=$("#demoLedgerUser");
+ if(ledgerSelect){
+  const selectedLedgerUser=ledgerSelect.value;
+  ledgerSelect.innerHTML='<option value="">Demo User चुनें</option>'+playerOptions;
+  if(demoPlayers.some(p=>p._id===selectedLedgerUser))ledgerSelect.value=selectedLedgerUser;
+ }
+ const ledgerMonth=$("#demoLedgerMonth");
+ if(ledgerMonth&&!ledgerMonth.value)ledgerMonth.value=currentIndiaMonth();
 }
 async function refresh(){
  const demoContext=location.pathname.startsWith("/admin-demo-")||location.hash==="#demo-users";
