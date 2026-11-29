@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-11-29T21:53:50.186Z",
-  "syncCheckedAt": "2026-11-29T21:53:48.388Z",
+  "generatedAt": "2026-11-29T21:55:17.215Z",
+  "syncCheckedAt": "2026-11-29T21:55:15.748Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -27,11 +27,11 @@
         "satta-king-gali.com",
         "satta-king-fast.com",
         "satta-superfast.com",
-        "www.realsattaking.com",
         "satta.live",
-        "www.faridabadlucky.com",
-        "www.delhilucky.com",
+        "www.realsattaking.com",
         "sattaking.live",
+        "www.delhilucky.com",
+        "www.faridabadlucky.com",
         "satta-fast.com",
         "1xsatta.today"
       ],
@@ -73,13 +73,6 @@
         },
         {
           "value": "22",
-          "host": "www.realsattaking.com",
-          "url": "https://www.realsattaking.com/",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "22",
           "host": "satta.live",
           "url": "https://satta.live/record_chart/disawar_record_chart.php",
           "parser": "exact_date_monthly_chart",
@@ -87,8 +80,15 @@
         },
         {
           "value": "22",
-          "host": "www.faridabadlucky.com",
-          "url": "https://www.faridabadlucky.com/chart/new-disawar/2026-11",
+          "host": "www.realsattaking.com",
+          "url": "https://www.realsattaking.com/",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "22",
+          "host": "sattaking.live",
+          "url": "https://sattaking.live/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
@@ -101,8 +101,8 @@
         },
         {
           "value": "22",
-          "host": "sattaking.live",
-          "url": "https://sattaking.live/",
+          "host": "www.faridabadlucky.com",
+          "url": "https://www.faridabadlucky.com/chart/new-disawar/2026-11",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
