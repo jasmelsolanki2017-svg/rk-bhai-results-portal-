@@ -106,7 +106,7 @@ async function hasAdminSession(req) {
 // Admin HTML routes are gated before static files are served. Without a valid
 // admin cookie, only the standalone username/password page is returned.
 app.use((req, res, next) => {
-  const adminPages = new Set(["/admin", "/admin/audit", "/admin/", "/admin/advertisements", "/admin/users", "/admin.html", "/admin-users.html", "/admin/export.html", "/admin/backup.html", "/visitors.html", "/admin-demo-redeem.html", "/admin-demo-all-users.html", "/admin-demo-plays.html", "/admin-demo-ledger.html", "/admin-demo-approval.html", "/admin-demo-user-view.html", "/admin-chandigarh-points.html"]);
+  const adminPages = new Set(["/admin", "/admin/audit", "/admin/", "/admin/advertisements", "/admin/users", "/admin.html", "/admin-users.html", "/admin/export.html", "/admin/backup.html", "/visitors.html", "/admin-demo-redeem.html", "/admin-demo-users.html", "/admin-demo-all-users.html", "/admin-demo-plays.html", "/admin-demo-ledger.html", "/admin-demo-approval.html", "/admin-demo-user-view.html", "/admin-chandigarh-points.html"]);
   if (!adminPages.has(req.path)) return next();
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
   res.setHeader("Pragma", "no-cache");
@@ -657,6 +657,7 @@ app.get("/api/admin/demo-players", adminOnly, async (req, res) => {
   try {
     if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: "Database अभी कनेक्ट नहीं है। कुछ देर बाद Retry करें।" });
     const rows = await DemoPlayer.find().select("name mobile email status walletPoints createdAt approvedAt").sort({ createdAt: -1 }).lean().maxTimeMS(12000);
+    console.info("Admin demo players list loaded:", rows.length);
     res.setHeader("Cache-Control", "no-store").json(rows);
   } catch (error) {
     console.error("Admin demo players list error:", error?.message || error);
@@ -684,6 +685,7 @@ app.get("/api/admin/demo-players/:id/ledger", adminOnly, async (req, res) => {
   const player = await DemoPlayer.findById(req.params.id).select("name mobile").lean();
   if (!player) return res.status(404).json({ error: "Demo User नहीं मिला।" });
   const plays = await DemoPlay.find({ playerId: player._id, playDate: { $regex: "^" + month } }).sort({ playDate: 1, market: 1, createdAt: 1 }).lean();
+  console.info("Admin demo ledger loaded:", plays.length, "plays for month:", month);
   const [yearPart, monthPart] = month.split("-").map(Number);
   const start = new Date(Date.UTC(yearPart, monthPart - 1, 1) - 330 * 60 * 1000);
   const nextMonth = new Date(Date.UTC(yearPart, monthPart, 1) - 330 * 60 * 1000);
@@ -889,6 +891,7 @@ app.get("/api/admin/demo-plays", adminOnly, async (req, res) => {
     if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: "Database अभी कनेक्ट नहीं है। कुछ देर बाद Retry करें।" });
     const query = status === "ALL" ? {} : { status: "PENDING" };
     const plays = await DemoPlay.find(query).sort({ createdAt: -1 }).limit(1000).populate("playerId", "name mobile").lean().maxTimeMS(12000);
+    console.info("Admin demo plays list loaded:", plays.length, "status:", status);
     res.setHeader("Cache-Control", "no-store").json({ ok: true, plays });
   } catch (error) {
     console.error("Admin demo plays list error:", error?.message || error);
