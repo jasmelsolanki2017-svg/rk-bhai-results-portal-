@@ -568,6 +568,51 @@ app.post("/api/demo/plays", demoPlayerOnly, async (req, res) => {
   }
 });
 
+async function settleDemoPlaysForResult(result) {
+  if (!result || result.published !== true || result.deleted === true) return { settled: 0, wins: 0, losses: 0 };
+  const market = String(result.title || "").trim();
+  const pairs = String(result.resultText || "").match(/[0-9]{2}/g) || [];
+  if (!market || !pairs.length) return { settled: 0, wins: 0, losses: 0 };
+  const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(result.resultDate));
+  const plays = await DemoPlay.find({ market: new RegExp("^" + market + "$", "i"), playDate: date, status: "PENDING" }).limit(5000).lean();
+  const out = { settled: 0, wins: 0, losses: 0 };
+  for (const p of plays) {
+    const line = p.playType === "LINE" && Number.isInteger(Number(p.lineDigit));
+    const win = line ? pairs.some(x => x.endsWith(String(p.lineDigit))) : pairs.includes(String(p.number || "").padStart(2, "0"));
+    const reward = win ? Number(p.points || 0) * (line ? 9.7 : 97) : 0;
+    const session = await mongoose.startSession();
+    try {
+      let applied = false;
+      await session.withTransaction(async () => {
+        const changed = await DemoPlay.updateOne({ _id: p._id, status: "PENDING" }, { $set: { status: win ? "WIN" : "NO MATCH", result: String(result.resultText), resolvedAt: new Date() } }, { session });
+        if (!changed.modifiedCount) return;
+        if (win) {
+          const wallet = await DemoPlayer.updateOne({ _id: p.playerId }, { $inc: { walletPoints: reward } }, { session });
+          if (wallet.matchedCount !== 1) throw new Error("Demo wallet missing");
+          await DemoWalletTransaction.create([{ playerId: p.playerId, type: "CREDIT", amount: reward, reason: "Winning reward - " + market + " - " + (line ? "Line " + p.lineDigit : p.number) }], { session });
+        }
+        applied = true;
+      });
+      if (applied) { out.settled++; if (win) out.wins++; else out.losses++; }
+    } finally { await session.endSession(); }
+  }
+  console.info("Demo auto-settlement", market, date, JSON.stringify(out));
+  return out;
+}
+
+async function settlePendingDemoPlaysAgainstPublishedResults() {
+  const pairs = await DemoPlay.aggregate([{ $match: { status: "PENDING" } }, { $group: { _id: { market: "$market", playDate: "$playDate" } } }, { $limit: 500 }]);
+  let total = 0;
+  for (const pair of pairs) {
+    const [y, m, d] = String(pair._id.playDate || "").split("-").map(Number);
+    if (!y || !m || !d) continue;
+    const start = new Date(Date.UTC(y, m - 1, d) - 330 * 60000);
+    const result = await Result.findOne({ title: new RegExp("^" + pair._id.market + "$", "i"), published: true, deleted: { $ne: true }, resultDate: { $gte: start, $lt: new Date(start.getTime() + 86400000) } }).sort({ createdAt: -1 }).lean();
+    if (result) total += (await settleDemoPlaysForResult(result)).settled;
+  }
+  console.info("Startup Demo settlement reconciliation:", total);
+}
+
 app.post("/api/demo/settle", demoPlayerOnly, async (req, res) => {
   const pending = await DemoPlay.find({ playerId: req.demoPlayer.id, status: "PENDING" }).sort({ createdAt: 1 }).limit(200).lean();
   if (pending.length) {
@@ -1421,7 +1466,9 @@ app.post("/api/user/results", userOnly, async (req, res) => {
   const duplicate = await Result.exists({ cityId: city._id, deleted: { $ne: true }, resultDate: { $gte: dayStart, $lt: dayEnd } });
   if (duplicate) return res.status(409).json({ error: "इस शहर की इस तारीख का परिणाम पहले से मौजूद है। पुराने रिकॉर्ड को edit करें।" });
   const row = await Result.create({ title: city.cityName, resultText, resultDate, sourceUrl: String(req.body?.sourceUrl || "").slice(0, 500), published: true, ownerUserId: req.portalUserId, cityId: city._id });
-  res.status(201).json(row);
+  let demoSettlement = { settled: 0, wins: 0, losses: 0 };
+  try { demoSettlement = await settleDemoPlaysForResult(row); } catch (settleError) { console.error("Demo settlement after user result publish failed:", settleError.message); }
+  res.status(201).json({ ...row.toObject(), demoSettlement });
 });
 app.patch("/api/user/results/:id", userOnly, async (req, res) => {
   const city = await City.findOne({ userId: req.portalUserId, status: "approved" });
@@ -1444,7 +1491,9 @@ app.patch("/api/user/results/:id", userOnly, async (req, res) => {
   }
   if (req.body?.sourceUrl !== undefined) row.sourceUrl = String(req.body.sourceUrl).slice(0, 500);
   await row.save();
-  res.json(row);
+  let demoSettlement = { settled: 0, wins: 0, losses: 0 };
+  try { demoSettlement = await settleDemoPlaysForResult(row); } catch (settleError) { console.error("Demo settlement after user result edit failed:", settleError.message); }
+  res.json({ ...row.toObject(), demoSettlement });
 });
 
 app.post("/api/user/login", async (req, res) => {
@@ -1694,7 +1743,9 @@ app.post("/api/admin/results", adminOnly, async (req, res) => {
     ...(ownerCity ? { ownerUserId: ownerCity.userId, cityId: ownerCity._id } : {})
   });
   if (row.published === true) await notifyTelegramPublishedResult(row);
-  res.status(201).json(row);
+  let demoSettlement = { settled: 0, wins: 0, losses: 0 };
+  if (row.published === true && row.deleted !== true) { try { demoSettlement = await settleDemoPlaysForResult(row); } catch (settleError) { console.error("Demo settlement after admin result publish failed:", settleError.message); } }
+  res.status(201).json({ ...row.toObject(), demoSettlement });
 });
 app.post("/api/admin/results/:id/telegram", adminOnly, async (req, res) => {
   try {
@@ -1733,7 +1784,9 @@ app.patch("/api/admin/results/:id", adminOnly, async (req, res) => {
   const row = await Result.findByIdAndUpdate(req.params.id, allowed, { new: true, runValidators: true });
   if (!row) return res.status(404).json({ error: "Record not found" });
   if (row.published === true && row.deleted !== true) await notifyTelegramPublishedResult(row);
-  res.json(row);
+  let demoSettlement = { settled: 0, wins: 0, losses: 0 };
+  if (row.published === true && row.deleted !== true) { try { demoSettlement = await settleDemoPlaysForResult(row); } catch (settleError) { console.error("Demo settlement after admin result edit failed:", settleError.message); } }
+  res.json({ ...row.toObject(), demoSettlement });
 });
 app.post("/api/admin/results/resolve-conflict", adminOnly, async (req, res) => {
   try {
@@ -1763,8 +1816,10 @@ app.post("/api/admin/results/resolve-conflict", adminOnly, async (req, res) => {
       row.resultSource = "manual";
     }
     await row.save();
+    let demoSettlement = { settled: 0, wins: 0, losses: 0 };
+    try { demoSettlement = await settleDemoPlaysForResult(row); } catch (settleError) { console.error("Demo settlement after conflict review failed:", settleError.message); }
     const snapshotUpdated = await syncPublicSnapshot();
-    res.json({ ok: true, choice, resultText: row.resultText, snapshotUpdated });
+    res.json({ ok: true, choice, resultText: row.resultText, snapshotUpdated, demoSettlement });
   } catch (err) {
     console.error("Result conflict review failed:", err.message);
     res.status(500).json({ error: "फैसला सेव नहीं हो पाया। दोबारा कोशिश करें।" });
@@ -2228,6 +2283,7 @@ async function connectDatabaseWithRetry() {
         await importHistoricalArchive();
         await importEarly2026Archive();
         await seedHistoricalRecords();
+        await settlePendingDemoPlaysAgainstPublishedResults();
         await cleanupChandigarhDuplicates();
         await disableExpiredUsers();
         if (process.env.GITHUB_TOKEN) {
