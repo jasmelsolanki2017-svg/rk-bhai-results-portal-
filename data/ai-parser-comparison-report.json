@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-11-29T23:10:05.004Z",
-  "syncCheckedAt": "2026-11-29T23:10:03.203Z",
+  "generatedAt": "2026-11-29T23:11:27.002Z",
+  "syncCheckedAt": "2026-11-29T23:11:25.717Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -28,9 +28,9 @@
         "satta-superfast.com",
         "www.realsattaking.com",
         "www.faridabadlucky.com",
+        "www.delhilucky.com",
         "satta-king-fast.com",
-        "satta-fast.com",
-        "www.delhilucky.com"
+        "satta-fast.com"
       ],
       "parserObservations": [
         {
@@ -77,6 +77,13 @@
         },
         {
           "value": "22",
+          "host": "www.delhilucky.com",
+          "url": "https://www.delhilucky.com/chart/new-disawar/2026-11?lang=hi",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "22",
           "host": "satta-king-fast.com",
           "url": "https://satta-king-fast.com/",
           "parser": "exact_date_monthly_chart",
@@ -86,13 +93,6 @@
           "value": "22",
           "host": "satta-fast.com",
           "url": "https://satta-fast.com/satta-king-chart-november-2026",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "22",
-          "host": "www.delhilucky.com",
-          "url": "https://www.delhilucky.com/chart/new-disawar/2026-11?lang=hi",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         }
