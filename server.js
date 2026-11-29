@@ -654,8 +654,14 @@ app.patch("/api/admin/demo-redeem-requests/:id",adminOnly,async(req,res)=>{
  }
 });
 app.get("/api/admin/demo-players", adminOnly, async (req, res) => {
-  const rows = await DemoPlayer.find().select("name mobile email status walletPoints createdAt approvedAt").sort({ createdAt: -1 }).lean();
-  res.json(rows);
+  try {
+    if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: "Database अभी कनेक्ट नहीं है। कुछ देर बाद Retry करें।" });
+    const rows = await DemoPlayer.find().select("name mobile email status walletPoints createdAt approvedAt").sort({ createdAt: -1 }).lean().maxTimeMS(12000);
+    res.setHeader("Cache-Control", "no-store").json(rows);
+  } catch (error) {
+    console.error("Admin demo players list error:", error?.message || error);
+    res.status(503).json({ error: "Demo Users की सूची Database से नहीं आ सकी। Retry करें।" });
+  }
 });
 
 app.get("/api/admin/demo-players/:id/account", adminOnly, async (req, res) => {
@@ -671,6 +677,7 @@ app.get("/api/admin/demo-players/:id/account", adminOnly, async (req, res) => {
   res.json({ player, plays, transactions, redeemRequests });
 });
 app.get("/api/admin/demo-players/:id/ledger", adminOnly, async (req, res) => {
+  try {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Demo User ID सही नहीं है।" });
   const month = String(req.query.month || "");
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return res.status(400).json({ error: "सही महीना चुनें।" });
@@ -709,6 +716,10 @@ app.get("/api/admin/demo-players/:id/ledger", adminOnly, async (req, res) => {
     markets: [...marketMap.values()].map(m => ({ market: m.market, totals: m.totals, days: [...m.days.values()] })),
     walletTransactions
   });
+  } catch (error) {
+    console.error("Admin demo ledger error:", error?.message || error);
+    res.status(503).json({ error: "इस User का Calendar हिसाब Database से लोड नहीं हो सका। Retry करें।" });
+  }
 });
 
 app.get("/api/user/chandigarh-number-report", userOnly, async (req, res) => {
@@ -872,11 +883,17 @@ app.get("/api/admin/chandigarh-number-report", adminOnly, async (req, res) => {
 });
 
 app.get("/api/admin/demo-plays", adminOnly, async (req, res) => {
-  const status = String(req.query.status || "PENDING").toUpperCase();
-  if (!["PENDING", "ALL"].includes(status)) return res.status(400).json({ error: "सही Play status चुनें।" });
-  const query = status === "ALL" ? {} : { status: "PENDING" };
-  const plays = await DemoPlay.find(query).sort({ createdAt: -1 }).limit(1000).populate("playerId", "name mobile").lean();
-  res.setHeader("Cache-Control", "no-store").json({ ok: true, plays });
+  try {
+    const status = String(req.query.status || "PENDING").toUpperCase();
+    if (!["PENDING", "ALL"].includes(status)) return res.status(400).json({ error: "सही Play status चुनें।" });
+    if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: "Database अभी कनेक्ट नहीं है। कुछ देर बाद Retry करें।" });
+    const query = status === "ALL" ? {} : { status: "PENDING" };
+    const plays = await DemoPlay.find(query).sort({ createdAt: -1 }).limit(1000).populate("playerId", "name mobile").lean().maxTimeMS(12000);
+    res.setHeader("Cache-Control", "no-store").json({ ok: true, plays });
+  } catch (error) {
+    console.error("Admin demo plays list error:", error?.message || error);
+    res.status(503).json({ error: "Demo Plays Database से लोड नहीं हो सकीं। Retry करें।" });
+  }
 });
 
 app.post("/api/admin/demo-plays/:id/not-ok", adminOnly, async (req, res) => {
