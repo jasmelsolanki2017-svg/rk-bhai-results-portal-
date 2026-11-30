@@ -1022,18 +1022,7 @@ app.patch("/api/admin/demo-players/:id", adminOnly, async (req, res) => {
   res.json({ ok: true, player });
 });
 
-// Mirror public results to a static GitHub JSON file after successful admin/user changes.
-// This lets the public GitHub Pages frontend keep showing the last published data while Render sleeps.
-app.use((req, res, next) => {
-  res.on("finish", () => {
-    const writeMethod = ["POST", "PATCH", "PUT", "DELETE"].includes(req.method);
-    const publicDataWrite = /^\/api\/(admin|user)\/(results|cities|city|users|restore)(\/|$)/.test(req.path);
-    if (writeMethod && publicDataWrite && res.statusCode >= 200 && res.statusCode < 300) {
-      syncPublicSnapshot().catch(err => console.error("Public snapshot sync failed:", err.message));
-    }
-  });
-  next();
-});
+// GitHub public snapshot is triggered only when a new result is published.
 
 // Slow repeated admin password guesses from the same client IP.
 const adminLoginAttempts = new Map();
@@ -1503,6 +1492,9 @@ app.post("/api/user/results", userOnly, async (req, res) => {
   const row = await Result.create({ title: city.cityName, resultText, resultDate, sourceUrl: String(req.body?.sourceUrl || "").slice(0, 500), published: true, ownerUserId: req.portalUserId, cityId: city._id });
   let demoSettlement = { settled: 0, wins: 0, losses: 0 };
   try { demoSettlement = await settleDemoPlaysForResult(row); } catch (settleError) { console.error("Demo settlement after user result publish failed:", settleError.message); }
+  if (row.published === true && row.deleted !== true) {
+    syncPublicSnapshot().catch(err => console.error("Public snapshot sync after new user result failed:", err.message));
+  }
   res.status(201).json({ ...row.toObject(), demoSettlement });
 });
 app.patch("/api/user/results/:id", userOnly, async (req, res) => {
@@ -1779,7 +1771,10 @@ app.post("/api/admin/results", adminOnly, async (req, res) => {
   });
   if (row.published === true) await notifyTelegramPublishedResult(row);
   let demoSettlement = { settled: 0, wins: 0, losses: 0 };
-  if (row.published === true && row.deleted !== true) { try { demoSettlement = await settleDemoPlaysForResult(row); } catch (settleError) { console.error("Demo settlement after admin result publish failed:", settleError.message); } }
+  if (row.published === true && row.deleted !== true) {
+    try { demoSettlement = await settleDemoPlaysForResult(row); } catch (settleError) { console.error("Demo settlement after admin result publish failed:", settleError.message); }
+    syncPublicSnapshot().catch(err => console.error("Public snapshot sync after new admin result failed:", err.message));
+  }
   res.status(201).json({ ...row.toObject(), demoSettlement });
 });
 app.post("/api/admin/results/:id/telegram", adminOnly, async (req, res) => {
@@ -2321,10 +2316,6 @@ async function connectDatabaseWithRetry() {
         await seedHistoricalRecords();
         await cleanupChandigarhDuplicates();
         await disableExpiredUsers();
-        if (process.env.GITHUB_TOKEN) {
-          try { await syncPublicSnapshot(); }
-          catch (snapshotError) { console.error("Initial public snapshot sync failed:", snapshotError.message); }
-        }
         setInterval(() => disableExpiredUsers().catch(err => console.error("Expiry check failed:", err.message)), 60 * 1000);
         databaseStartupTasksDone = true;
       } catch (startupTaskError) {
