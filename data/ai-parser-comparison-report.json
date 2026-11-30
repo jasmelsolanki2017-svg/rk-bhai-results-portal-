@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-11-30T14:12:19.466Z",
-  "syncCheckedAt": "2026-11-30T14:12:17.754Z",
+  "generatedAt": "2026-11-30T14:13:50.537Z",
+  "syncCheckedAt": "2026-11-30T14:13:48.809Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -22,9 +22,10 @@
       ],
       "parserDomains": [
         "sattafree.com",
+        "galidisawer.com",
         "kingsofsatta.com",
         "satta-king-gali.com",
-        "galidisawer.com",
+        "satta-king-fast.com",
         "satta.live",
         "sattaking.live",
         "www.realsattaking.com",
@@ -37,6 +38,13 @@
           "value": "70",
           "host": "sattafree.com",
           "url": "https://sattafree.com/",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "70",
+          "host": "galidisawer.com",
+          "url": "https://galidisawer.com/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
@@ -56,8 +64,8 @@
         },
         {
           "value": "70",
-          "host": "galidisawer.com",
-          "url": "https://galidisawer.com/",
+          "host": "satta-king-fast.com",
+          "url": "https://satta-king-fast.com/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
@@ -111,12 +119,21 @@
       "market": "Faridabad",
       "verdict": "PARSER_ONLY",
       "parserValues": [
+        "69",
         "70"
       ],
       "parserDomains": [
+        "satta-king-fast.com",
         "sattaking.live"
       ],
       "parserObservations": [
+        {
+          "value": "69",
+          "host": "satta-king-fast.com",
+          "url": "https://satta-king-fast.com/",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
         {
           "value": "70",
           "host": "sattaking.live",
@@ -136,9 +153,10 @@
         "81"
       ],
       "parserDomains": [
+        "galidisawer.com",
         "kingsofsatta.com",
         "satta-king-gali.com",
-        "galidisawer.com",
+        "satta-king-fast.com",
         "satta.live",
         "sattaking.live",
         "satta-superfast.com",
@@ -149,6 +167,13 @@
         "1xsatta.today"
       ],
       "parserObservations": [
+        {
+          "value": "22",
+          "host": "galidisawer.com",
+          "url": "https://galidisawer.com/",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
         {
           "value": "22",
           "host": "kingsofsatta.com",
@@ -165,8 +190,8 @@
         },
         {
           "value": "22",
-          "host": "galidisawer.com",
-          "url": "https://galidisawer.com/",
+          "host": "satta-king-fast.com",
+          "url": "https://satta-king-fast.com/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
