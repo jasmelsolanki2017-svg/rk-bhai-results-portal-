@@ -710,6 +710,41 @@ app.get("/api/admin/demo-players", adminOnly, async (req, res) => {
   }
 });
 
+app.post("/api/admin/demo-players/reset-all", adminOnly, async (req, res) => {
+  if (req.body?.confirmation !== "DELETE ALL DEMO USERS") {
+    return res.status(400).json({ error: "Reset confirmation missing." });
+  }
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).json({ error: "Database अभी कनेक्ट नहीं है।" });
+  }
+  const session = await mongoose.startSession();
+  let deleted = null;
+  try {
+    await session.withTransaction(async () => {
+      const [plays, transactions, redeems, players] = await Promise.all([
+        DemoPlay.deleteMany({}, { session }),
+        DemoWalletTransaction.deleteMany({}, { session }),
+        DemoRedeemRequest.deleteMany({}, { session }),
+        DemoPlayer.deleteMany({}, { session })
+      ]);
+      deleted = {
+        players: players.deletedCount || 0,
+        plays: plays.deletedCount || 0,
+        walletTransactions: transactions.deletedCount || 0,
+        redeemRequests: redeems.deletedCount || 0
+      };
+    });
+    console.info("Admin completed full Demo User reset:", JSON.stringify(deleted));
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({ ok: true, deleted, message: "All Demo User accounts and related records deleted. Demo game settings preserved." });
+  } catch (error) {
+    console.error("Full Demo User reset failed; transaction rolled back:", error?.message || error);
+    return res.status(500).json({ error: "Reset पूरा नहीं हुआ। Database transaction rollback हो गई; दोबारा जाँचें।" });
+  } finally {
+    await session.endSession();
+  }
+});
+
 app.get("/api/admin/demo-players/:id/account", adminOnly, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: "Demo User ID सही नहीं है।" });
   const player = await DemoPlayer.findById(req.params.id).select("name mobile email status walletPoints createdAt approvedAt").lean();
