@@ -332,7 +332,7 @@ function renderCityLinks(){
 }
 function populateAdminChartCityFilter(rows){
  const select=$("#chartCity");if(!select)return;const current=select.value;
- const names=[...new Set([...rows.map(r=>String(r.title||"").trim()),...cityNames])].filter(n=>n&&!hiddenCityNames.has(n)).sort((a,b)=>a.localeCompare(b,"hi"));
+ const names=[...new Set([...rows.map(r=>String(r.title||"").trim()),...cityNames])].filter(Boolean).sort((a,b)=>a.localeCompare(b,"hi"));
  select.innerHTML='<option value="">सभी शहर / मार्केट</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join("");
  if(names.includes(current))select.value=current;
 }
@@ -346,8 +346,8 @@ async function loadMonth(){
 }
 function renderMonthChart(rows,month){
  const chartCity=$("#chartCity"),historyDate=$("#historyDate");
- rows=rows.filter(r=>!hiddenCityNames.has(String(r.title||"").trim()));
- let titles=[...new Set([...rows.map(r=>r.title),...cityNames])].filter(n=>n&&!hiddenCityNames.has(String(n).trim()));
+ // The per-user hidden-city setting must not hide market columns from the admin history chart.
+ let titles=[...new Set([...rows.map(r=>String(r.title||"").trim()),...cityNames])].filter(Boolean);
  if(chartCity?.value){titles=titles.filter(t=>t===chartCity.value);rows=rows.filter(r=>r.title===chartCity.value);}
  const order=[["दिसावर","disawar"],["श्री गणेश","shri ganesh","sri ganesh"],["दिल्ली बाजार","delhi bajar","delhi bazar"],["फरीदाबाद","faridabad"],["चंडीगढ़ सिटी","chandigarh city","chandigarh"],["गाजियाबाद","ghaziabad"],["गली","gali"]];
  const rank=n=>{const v=String(n).toLowerCase().replace(/[\\s_-]+/g,"");return order.findIndex(a=>a.some(x=>v.includes(x.toLowerCase().replace(/[\\s_-]+/g,""))));};
