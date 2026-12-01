@@ -330,57 +330,41 @@ function renderCityLinks(){
  cityNames=cities;
  $("#cityLinks").innerHTML=cities.map(city=>"<a class=\"city-link\" href=\"/city.html?name="+encodeURIComponent(city)+"\"><strong>"+esc(city)+"</strong><span>"+allRows.filter(x=>x.title===city).length+" रिकॉर्ड</span></a>").join("")||"<p class=\"muted\">अभी कोई शहर/मार्केट रिकॉर्ड नहीं है।</p>";
 }
+function populateAdminChartCityFilter(rows){
+ const select=$("#chartCity");if(!select)return;const current=select.value;
+ const names=[...new Set([...rows.map(r=>String(r.title||"").trim()),...cityNames])].filter(n=>n&&!hiddenCityNames.has(n)).sort((a,b)=>a.localeCompare(b,"hi"));
+ select.innerHTML='<option value="">सभी शहर / मार्केट</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join("");
+ if(names.includes(current))select.value=current;
+}
 async function loadMonth(){
-  const key=monthKey(selectedMonth);
-  $("#monthLabel").textContent=selectedMonth.toLocaleDateString("hi-IN",{month:"long",year:"numeric"});
-  $("#nextMonth").disabled=key>=monthKey(new Date());
-  $("#adminChart").innerHTML='<p class="muted">चार्ट लोड हो रहा है…</p>';
-  try{
-    const rows=await api("/api/admin/results?month="+encodeURIComponent(key),{signal:AbortSignal.timeout(12000)});
-    renderMonthChart(rows,selectedMonth);
-    return true;
-  }catch(e){
-    // If the month-filtered query fails but the full admin list loaded,
-    // keep the chart usable from that already-fetched data.
-    const fallback=allRows.filter(row=>{
-      const d=new Date(row.resultDate);
-      return d.getFullYear()===selectedMonth.getFullYear() && d.getMonth()===selectedMonth.getMonth();
-    });
-    if(fallback.length || allRows.length){
-      renderMonthChart(fallback,selectedMonth);
-      $("#adminChart").insertAdjacentHTML("afterbegin",'<p class="muted">मासिक API धीमा था; उपलब्ध रिकॉर्ड से चार्ट दिखाया गया है।</p>');
-    }else{
-      $("#adminChart").innerHTML='<p class="muted">चार्ट लोड नहीं हुआ: '+esc(e.message)+'</p>';
-    }
-    return false;
-  }
+ const key=monthKey(selectedMonth);$("#monthLabel").textContent=selectedMonth.toLocaleDateString("hi-IN",{month:"long",year:"numeric"});
+ $("#nextMonth").disabled=key>=monthKey(new Date());$("#adminChart").innerHTML='<p class="muted">चार्ट लोड हो रहा है…</p>';
+ try{const rows=await api("/api/admin/results?month="+encodeURIComponent(key),{signal:AbortSignal.timeout(12000)});populateAdminChartCityFilter(rows);renderMonthChart(rows,selectedMonth);return true;}
+ catch(e){const fallback=allRows.filter(row=>{const d=new Date(row.resultDate);return d.getFullYear()===selectedMonth.getFullYear()&&d.getMonth()===selectedMonth.getMonth();});
+ if(fallback.length||allRows.length){populateAdminChartCityFilter(fallback);renderMonthChart(fallback,selectedMonth);$("#adminChart").insertAdjacentHTML("afterbegin",'<p class="muted">मासिक API धीमा था; उपलब्ध रिकॉर्ड से चार्ट दिखाया गया है।</p>');}
+ else $("#adminChart").innerHTML='<p class="muted">चार्ट लोड नहीं हुआ: '+esc(e.message)+'</p>';return false;}
 }
 function renderMonthChart(rows,month){
-  rows=rows.filter(row=>!hiddenCityNames.has(String(row.title||"").trim()));
-  if(!rows.length){$("#adminChart").innerHTML='<p class="muted empty-month">इस महीने का कोई रिकॉर्ड नहीं है।</p>';return;}
-  const titles=[...new Set(rows.map(r=>r.title))].sort((a,b)=>{const ac=/chandigarh/i.test(a),bc=/chandigarh/i.test(b);return ac!==bc?(ac?1:-1):a.localeCompare(b,"hi");});
-  const byDay=new Map();
-  rows.forEach(row=>{
-    const day=new Date(row.resultDate).getUTCDate();
-    if(!byDay.has(day))byDay.set(day,{});
-    byDay.get(day)[row.title]=row;
-  });
-  const daysInMonth=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
-  const groups=[];
-  for(let i=0;i<titles.length;i+=7)groups.push(titles.slice(i,i+7));
-  const summary='<div class="chart-summary"><strong>'+titles.length+' शहर/मार्केट</strong><span>'+rows.length+' रिकॉर्ड · एंट्री एडिट करने के लिए उस पर टैप करें</span></div>';
-  const tables=groups.map((group,index)=>{
-    const head='<tr><th class="date-col">तारीख</th>'+group.map(t=>'<th>'+esc(t)+'</th>').join("")+'</tr>';
-    const body=Array.from({length:daysInMonth},(_,i)=>{
-      const day=i+1, values=byDay.get(day)||{};
-      return '<tr><th class="date-col">'+String(day).padStart(2,"0")+'</th>'+group.map(t=>{
-        const row=values[t];
-        return '<td>'+(row?'<button class="chart-edit" type="button" data-edit="'+row._id+'" aria-label="Edit '+esc(t)+' '+day+'">'+esc(row.resultText)+'</button>':'—')+'</td>';
-      }).join("")+'</tr>';
-    }).join("");
-    return '<section class="market-chart"><h3>चार्ट '+(index+1)+' / '+groups.length+'</h3><div class="table-scroll"><table class="history-table"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div></section>';
-  }).join("");
-  $("#adminChart").innerHTML=summary+tables;
+ const chartCity=$("#chartCity"),historyDate=$("#historyDate");
+ rows=rows.filter(r=>!hiddenCityNames.has(String(r.title||"").trim()));
+ let titles=[...new Set([...rows.map(r=>r.title),...cityNames])].filter(n=>n&&!hiddenCityNames.has(String(n).trim()));
+ if(chartCity?.value){titles=titles.filter(t=>t===chartCity.value);rows=rows.filter(r=>r.title===chartCity.value);}
+ const order=[["दिसावर","disawar"],["श्री गणेश","shri ganesh","sri ganesh"],["दिल्ली बाजार","delhi bajar","delhi bazar"],["फरीदाबाद","faridabad"],["चंडीगढ़ सिटी","chandigarh city","chandigarh"],["गाजियाबाद","ghaziabad"],["गली","gali"]];
+ const rank=n=>{const v=String(n).toLowerCase().replace(/[\\s_-]+/g,"");return order.findIndex(a=>a.some(x=>v.includes(x.toLowerCase().replace(/[\\s_-]+/g,""))));};
+ titles.sort((a,b)=>{const x=rank(a),y=rank(b);return x<0?(y<0?a.localeCompare(b,"hi"):1):y<0?-1:x-y||a.localeCompare(b,"hi");});
+ if(!titles.length){$("#adminChart").innerHTML='<p class="muted empty-month">इस महीने के लिए कोई प्रकाशित रिकॉर्ड या approved city नहीं मिला।</p>';return;}
+ const byDay=new Map();rows.forEach(r=>{const d=new Date(r.resultDate).getUTCDate();if(!byDay.has(d))byDay.set(d,{});byDay.get(d)[r.title]=r;});
+ const total=new Date(month.getFullYear(),month.getMonth()+1,0).getDate(),chosen=historyDate?.value||"";
+ const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+ const count=monthKey(month)===today.slice(0,7)?Math.min(total,Number(today.slice(8,10))):total;
+ const days=Array.from({length:count},(_,i)=>i+1).filter(d=>!chosen||String(d).padStart(2,"0")===chosen.slice(8,10));
+ const groups=[];for(let i=0;i<titles.length;i+=7)groups.push(titles.slice(i,i+7));
+ const summary='<div class="chart-summary"><strong>'+titles.length+' शहर/मार्केट</strong>'+(chosen?'<span>तारीख: '+esc(new Date(chosen+"T00:00:00").toLocaleDateString("hi-IN"))+'</span>':'')+'<span>'+rows.length+' रिकॉर्ड · एंट्री एडिट करने के लिए टैप करें</span></div>';
+ const tables=groups.map((g,i)=>{const head='<tr><th class="date-col">तारीख</th>'+g.map(t=>'<th>'+esc(t)+'</th>').join("")+'</tr>';
+ const body=days.map(d=>{const values=byDay.get(d)||{};return '<tr><th class="date-col">'+String(d).padStart(2,"0")+'</th>'+g.map(t=>{const r=values[t];return '<td>'+(r?'<button class="chart-edit" type="button" data-edit="'+r._id+'" aria-label="Edit '+esc(t)+' '+d+'">'+esc(r.resultText)+'</button>':'—')+'</td>';}).join("")+'</tr>';}).join("");
+ return '<section class="market-chart"><h3>चार्ट '+(i+1)+' / '+groups.length+'</h3><div class="table-scroll"><table class="history-table"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div></section>';}).join("");
+ $("#adminChart").innerHTML=summary+tables;
+ if(chosen&&monthKey(new Date(chosen+"T00:00:00"))!==monthKey(month))$("#adminChart").innerHTML='<p class="muted">चुनी गई तारीख इस महीने में नहीं है। उस महीने पर जाने के लिए ऊपर महीना बदलें।</p>';
 }
 function resetForm(){
   const form=$("#resultForm");form.reset();form.elements.editId.value="";
@@ -440,6 +424,9 @@ resetForm();
 $("#cancelEdit").addEventListener("click",resetForm);
 $("#prevMonth").addEventListener("click",()=>{selectedMonth=new Date(selectedMonth.getFullYear(),selectedMonth.getMonth()-1,1);loadMonth();});
 $("#nextMonth").addEventListener("click",()=>{const d=new Date(selectedMonth.getFullYear(),selectedMonth.getMonth()+1,1);if(d<=new Date(new Date().getFullYear(),new Date().getMonth(),1)){selectedMonth=d;loadMonth();}});
+$("#chartCity")?.addEventListener("change",()=>renderMonthChart(allRows.filter(r=>monthKey(new Date(r.resultDate))===monthKey(selectedMonth)),selectedMonth));
+$("#historyDate")?.addEventListener("change",()=>{const v=$("#historyDate").value;if(v){const d=new Date(v+"T00:00:00");selectedMonth=new Date(d.getFullYear(),d.getMonth(),1);loadMonth();}else renderMonthChart(allRows.filter(r=>monthKey(new Date(r.resultDate))===monthKey(selectedMonth)),selectedMonth);});
+$("#clearDate")?.addEventListener("click",()=>{$("#historyDate").value="";renderMonthChart(allRows.filter(r=>monthKey(new Date(r.resultDate))===monthKey(selectedMonth)),selectedMonth);});
 $("#logout").addEventListener("click",async()=>{
   try{await api("/api/admin/logout",{method:"POST"});showPanel(false);$("#loginForm").reset();msg.textContent="Logout हो गया";}
   catch(err){msg.textContent=err.message;showPanel(false);}
