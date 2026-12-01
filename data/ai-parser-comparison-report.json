@@ -1,19 +1,40 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-12-01T09:46:20.389Z",
-  "syncCheckedAt": "2026-12-01T09:46:18.754Z",
+  "generatedAt": "2026-12-01T09:47:00.115Z",
+  "syncCheckedAt": "2026-12-01T09:46:57.847Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
-    "marketsCompared": 3,
+    "marketsCompared": 4,
     "matches": 0,
     "conflicts": 0,
     "aiOnly": 0,
-    "parserOnly": 3,
+    "parserOnly": 4,
     "noData": 0
   },
   "markets": [
+    {
+      "market": "Delhi Bazar",
+      "verdict": "PARSER_ONLY",
+      "parserValues": [
+        "19"
+      ],
+      "parserDomains": [
+        "sattafree.com"
+      ],
+      "parserObservations": [
+        {
+          "value": "19",
+          "host": "sattafree.com",
+          "url": "https://sattafree.com/",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        }
+      ],
+      "aiValues": [],
+      "aiObservations": []
+    },
     {
       "market": "Disawar",
       "verdict": "PARSER_ONLY",
