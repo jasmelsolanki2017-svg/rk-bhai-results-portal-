@@ -187,6 +187,9 @@ $("#resultConflictItems")?.addEventListener("click",async event=>{
 
 
 async function refresh(){
+  // Every dashboard refresh should return the month chart to the current month.
+  // Month navigation remains available until the next explicit refresh.
+  selectedMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   // Start the month chart immediately; the larger all-results request must
   // never block the chart from appearing.
   const hiddenTask = api("/api/admin/users", {signal:AbortSignal.timeout(12000)}).then(users=>{
