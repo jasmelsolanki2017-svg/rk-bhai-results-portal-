@@ -9,6 +9,7 @@ on:
       - 'scripts/build-ai-parser-report.js'
       - 'server.js'
       - 'public/admin.js'
+      - 'public/app.js'
       - '.github/workflows/automatic-result-sync.yml'
   workflow_dispatch:
   schedule:
