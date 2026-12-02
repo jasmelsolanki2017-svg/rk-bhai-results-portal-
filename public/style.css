@@ -1625,3 +1625,5 @@ body.theme-light .how-to-use-note{border-color:#e5e7eb}
 .robot-chat-form button:disabled{opacity:.6}
 .robot-chat-note{display:block;text-align:center;padding:0 8px 8px}
 @media(max-width:600px){.robot-chat{right:12px;bottom:142px}.robot-chat-panel{height:min(440px,62vh)}}
+
+.robot-chat-quick{display:flex;flex-wrap:wrap;gap:7px;padding:9px 10px;border-top:1px solid #393027;border-bottom:1px solid #393027;max-height:142px;overflow-y:auto}.robot-chat-quick span{width:100%;font-size:11px;color:#c9aa68}.robot-chat-quick button{border:1px solid #70552a;border-radius:16px;background:#282116;color:#f4d58b;padding:6px 9px;font:inherit;font-size:11px;cursor:pointer}.robot-chat-quick button:active{background:#4b381c}
