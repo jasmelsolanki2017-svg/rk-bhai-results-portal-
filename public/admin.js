@@ -343,7 +343,7 @@ function populateAdminChartCityFilter(rows){
 async function loadMonth(){
  const key=monthKey(selectedMonth);$("#monthLabel").textContent=selectedMonth.toLocaleDateString("hi-IN",{month:"long",year:"numeric"});
  $("#nextMonth").disabled=key>=monthKey(new Date());$("#adminChart").innerHTML='<p class="muted">चार्ट लोड हो रहा है…</p>';
- try{const rows=await api("/api/admin/results?month="+encodeURIComponent(key),{signal:AbortSignal.timeout(12000)});populateAdminChartCityFilter(rows);renderMonthChart(rows,selectedMonth);return true;}
+ try{const rows=await api("/api/admin/results?month="+encodeURIComponent(key),{signal:AbortSignal.timeout(12000)});allRows=rows;populateAdminChartCityFilter(rows);renderMonthChart(rows,selectedMonth);return true;}
  catch(e){const fallback=allRows.filter(row=>{const d=new Date(row.resultDate);return d.getFullYear()===selectedMonth.getFullYear()&&d.getMonth()===selectedMonth.getMonth();});
  if(fallback.length||allRows.length){populateAdminChartCityFilter(fallback);renderMonthChart(fallback,selectedMonth);$("#adminChart").insertAdjacentHTML("afterbegin",'<p class="muted">मासिक API धीमा था; उपलब्ध रिकॉर्ड से चार्ट दिखाया गया है।</p>');}
  else $("#adminChart").innerHTML='<p class="muted">चार्ट लोड नहीं हुआ: '+esc(e.message)+'</p>';return false;}
