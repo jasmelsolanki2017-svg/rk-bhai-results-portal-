@@ -1880,3 +1880,20 @@ body.theme-light .public-chart-panel .history-table tbody tr:hover td,
 body.theme-light .public-chart-panel .history-table tbody tr:hover th.date-col{
   background:#fed7aa!important;
 }
+
+
+/* Gali card turns red only when its result is published */
+.top-result-section .top-result-card.gali-result-arrived{
+  border:1.5px solid #ff4d5e!important;
+  background:linear-gradient(145deg,#7f1d1d 0%,#b91c1c 52%,#450a0a 100%)!important;
+  color:#fff!important;
+  box-shadow:0 0 0 2px rgba(248,68,82,.16),0 9px 25px rgba(127,29,29,.38)!important;
+}
+.top-result-section .top-result-card.gali-result-arrived h3,
+.top-result-section .top-result-card.gali-result-arrived .top-result-time,
+.top-result-section .top-result-card.gali-result-arrived .top-previous,
+.top-result-section .top-result-card.gali-result-arrived .top-current{color:#fff!important}
+.top-result-section .top-result-card.gali-result-arrived .result-card-status{background:#fee2e2!important;color:#991b1b!important;border-color:#fecaca!important}
+.top-result-section .top-result-card.gali-result-arrived .new-result-badge{background:#fff!important;color:#b91c1c!important;border-color:#fff!important}
+.top-result-section .top-result-card.gali-result-arrived .top-chart-link,
+.top-result-section .top-result-card.gali-result-arrived .top-share-card{border-color:#fecaca!important;color:#fff!important;background:rgba(69,10,10,.38)!important}
