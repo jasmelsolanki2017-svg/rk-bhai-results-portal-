@@ -1,5 +1,6 @@
 require("dotenv").config();
 const mongoose = require("mongoose");
+const { syncPublicSnapshots } = require("./public-snapshot");
 
 const REPO = process.env.GITHUB_REPOSITORY || "jasmelsolanki2017-svg/rk-bhai-results-portal-";
 const SNAPSHOT_BRANCH = "public-data";
@@ -103,59 +104,7 @@ async function fetchMonth(year, month) {
 async function updatePublicSnapshot() {
   const token = process.env.GITHUB_TOKEN;
   if (!token) throw new Error("GitHub Actions token is missing.");
-  const approvedCities = await City.find({ status: "approved" })
-    .select("cityName expectedTime").sort({ cityName: 1 }).lean();
-  const approvedCityIds = approvedCities.map(city => city._id);
-  const filter = {
-    published: true,
-    deleted: { $ne: true },
-    $or: [{ ownerUserId: null }, { ownerUserId: { $exists: false } }, { cityId: { $in: approvedCityIds } }]
-  };
-  const results = await Result.find(filter)
-    .select("title resultText resultDate sourceUrl createdAt")
-    .sort({ resultDate: -1, title: 1 }).limit(20000).lean();
-  const cityMap = new Map();
-  for (const city of approvedCities) cityMap.set(String(city.cityName).trim().toLowerCase(), {
-    cityName: city.cityName, expectedTime: city.expectedTime || ""
-  });
-  for (const row of results) {
-    const key = String(row.title || "").trim().toLowerCase();
-    if (key && !cityMap.has(key)) cityMap.set(key, { cityName: row.title, expectedTime: "" });
-  }
-  const snapshot = {
-    app: "rk-bhai-results-portal",
-    updatedAt: new Date().toISOString(),
-    results: results.map(row => ({
-      _id: String(row._id), title: row.title, resultText: row.resultText,
-      resultDate: row.resultDate, sourceUrl: row.sourceUrl || "", createdAt: row.createdAt || null
-    })),
-    cities: [...cityMap.values()].sort((a, b) => a.cityName.localeCompare(b.cityName))
-  };
-  const apiUrl = "https://api.github.com/repos/" + REPO + "/contents/data/public-results.json";
-  const headers = {
-    Authorization: "Bearer " + token, Accept: "application/vnd.github+json",
-    "X-GitHub-Api-Version": "2022-11-28"
-  };
-  const currentResponse = await fetch(apiUrl + "?ref=" + SNAPSHOT_BRANCH, { headers });
-  let sha;
-  if (currentResponse.ok) {
-    const current = await currentResponse.json();
-    sha = current.sha;
-  } else if (currentResponse.status !== 404) {
-    throw new Error("GitHub snapshot lookup failed: HTTP " + currentResponse.status);
-  }
-  const payload = {
-    message: "Import verified historical results archive",
-    content: Buffer.from(JSON.stringify(snapshot, null, 2) + "\n", "utf8").toString("base64"),
-    branch: SNAPSHOT_BRANCH
-  };
-  if (sha) payload.sha = sha;
-  const write = await fetch(apiUrl, {
-    method: "PUT", headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
-  if (!write.ok) throw new Error("GitHub snapshot write failed: HTTP " + write.status + " " + (await write.text()).slice(0, 500));
-  console.log("Published static snapshot with", results.length, "records.");
+  await syncPublicSnapshots({ Result, City, token, repo: REPO, branch: SNAPSHOT_BRANCH });
 }
 
 async function main() {
