@@ -1,0 +1,51 @@
+name: Automatic PWA Cache Version
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'public/**'
+      - '!public/sw.js'
+      - '.github/workflows/update-pwa-cache.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: automatic-pwa-cache-version
+  cancel-in-progress: false
+
+jobs:
+  bump-cache:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate cache version from public assets
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          HASH=$(find public -type f ! -name 'sw.js' -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12)
+          VERSION="rk-bhai-shell-$HASH"
+          sed -i -E "1s/^const CACHE_NAME = \"[^\"]+\";/const CACHE_NAME = \"$VERSION\";/" public/sw.js
+          grep -q "const CACHE_NAME = \"$VERSION\";" public/sw.js
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "PWA cache version: $VERSION"
+
+      - name: Commit cache version when changed
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- public/sw.js; then
+            echo "Cache version already matches current public assets."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/sw.js
+          git commit -m "chore: auto-bump PWA cache version"
+          git push origin HEAD:main
