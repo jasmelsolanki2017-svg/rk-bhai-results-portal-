@@ -73,9 +73,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          git fetch origin public-data
-          git fetch origin backup/monthly-json-2026-12-02
-          git checkout backup/monthly-json-2026-12-02
+          git fetch origin public-data:refs/remotes/origin/public-data
+          git fetch origin backup/monthly-json-2026-12-02:refs/remotes/origin/backup/monthly-json-2026-12-02
+          git checkout -B backup/monthly-json-2026-12-02 origin/backup/monthly-json-2026-12-02
           git checkout origin/public-data -- data/monthly
           if git diff --quiet -- data/monthly; then
             echo "Monthly backup already up to date; no commit needed."
