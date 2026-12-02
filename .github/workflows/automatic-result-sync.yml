@@ -67,6 +67,26 @@ jobs:
           TELEGRAM_WORKER_URL: ${{ secrets.TELEGRAM_WORKER_URL }}
           TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
         run: node scripts/auto-sync-results.js
+      - name: Mirror monthly JSON snapshots to backup branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          git fetch origin public-data
+          git fetch origin backup/monthly-json-2026-12-02
+          git checkout backup/monthly-json-2026-12-02
+          git checkout origin/public-data -- data/monthly
+          if git diff --quiet -- data/monthly; then
+            echo "Monthly backup already up to date; no commit needed."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/monthly
+            git commit -m "Refresh monthly JSON backup"
+            git push origin backup/monthly-json-2026-12-02
+          fi
+          git checkout -
       - name: Publish separate AI and Parser comparison report
         if: always()
         env:
