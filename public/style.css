@@ -1812,3 +1812,14 @@ body.theme-light .public-chart-panel .history-table thead th:not(.date-col){
   background:linear-gradient(125deg,#0891b2 0%,#6366f1 52%,#c026d3 100%)!important;
   color:#fff!important;
 }
+
+
+/* Match monthly chart market-name text to the warm notice-box text */
+.public-chart-panel .history-table tbody th{
+  color:#fef3c7!important;
+  text-shadow:0 1px 2px rgba(0,0,0,.28)!important;
+}
+body.theme-light .public-chart-panel .history-table tbody th{
+  color:#92400e!important;
+  text-shadow:none!important;
+}
