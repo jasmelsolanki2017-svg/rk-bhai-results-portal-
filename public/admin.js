@@ -415,9 +415,15 @@ $("#resultForm").addEventListener("submit",async e=>{
   try{
     const f=new FormData(e.target),id=f.get("editId");
     const payload={title:f.get("title"),resultText:f.get("resultText"),resultDate:f.get("resultDate"),sourceUrl:f.get("sourceUrl"),published:f.has("published")};
+    const saveButton=$("#saveRecord");
+    if(saveButton) saveButton.disabled=true;
     await api(id?"/api/admin/results/"+id:"/api/admin/results",{method:id?"PATCH":"POST",body:JSON.stringify(payload)});
-    resetForm();await refresh();msg.textContent=id?"रिकॉर्ड अपडेट हो गया":"नया रिकॉर्ड सेव हो गया";
+    resetForm();
+    msg.textContent=id?"रिकॉर्ड अपडेट हो गया":"नया रिकॉर्ड सेव हो गया";
+    // Refresh charts/cards in the background; don't hold the success message open.
+    refresh().catch(err=>console.warn("Dashboard refresh after save failed:",err.message));
   }catch(err){msg.textContent=err.message;}
+  finally { const saveButton=$("#saveRecord"); if(saveButton) saveButton.disabled=false; }
 });
 $("#adminChart").addEventListener("click",e=>{
   const edit=e.target.closest("[data-edit]")?.dataset.edit;if(edit)editRecord(edit);
