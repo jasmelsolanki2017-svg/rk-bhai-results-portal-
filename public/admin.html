@@ -1,6 +1,18 @@
 <!doctype html>
 <html lang="hi">
 <head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090909"><link rel="manifest" href="/admin-app.webmanifest"><title>Satta King Admin</title><link rel="stylesheet" href="/style.css?v=20261123-ad-designer-v3"><style>
+/* Compact dashboard share actions into two columns so Message and Telegram sit side by side. */
+.dashboard-latest-results .dashboard-share-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%;margin-top:6px}
+.dashboard-latest-results .dashboard-share-options .dashboard-whatsapp-share{box-sizing:border-box;width:100%;min-width:0;min-height:29px;margin:0;padding:5px 4px;font-size:10px;line-height:1.15;white-space:normal}
+.dashboard-latest-results .top-result-card{min-height:126px!important;padding:7px 6px!important}
+.dashboard-latest-results .top-result-card h3{margin-bottom:2px!important}
+.dashboard-latest-results .top-result-time{margin-bottom:2px!important}
+.dashboard-latest-results .top-result-values{margin-bottom:1px}
+@media(max-width:600px){
+ .dashboard-latest-results .top-result-card{min-height:120px!important;padding:7px 5px!important}
+ .dashboard-latest-results .dashboard-share-options{gap:4px;margin-top:5px}
+ .dashboard-latest-results .dashboard-share-options .dashboard-whatsapp-share{font-size:9px;min-height:27px;padding:4px 2px}
+}
 /* Compact LIVE MARKET BOARD only on Admin Dashboard */
 .dashboard-latest-results{padding:9px!important;margin-bottom:10px!important;border-radius:10px!important}
 .dashboard-latest-results .section-kicker{font-size:9px;margin-bottom:2px}
