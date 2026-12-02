@@ -111,7 +111,7 @@ async function getJson(url){
         if(!Array.isArray(snapshot.results))throw new Error("Recent snapshot format invalid");
         return snapshot.results;
       }
-      const month=params.get("month")||(params.get("date")||params.get("today")==="1"?null:null);
+      const month=params.get("month");
       let key=month;
       if(!key&&(params.get("date")||params.get("today")==="1")){
         const date=params.get("date")||new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit"}).format(new Date())+"-01";
