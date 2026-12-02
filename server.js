@@ -2215,6 +2215,12 @@ async function connectDatabaseWithRetry() {
         await importEarly2026Archive();
         await seedHistoricalRecords();
         await cleanupChandigarhDuplicates();
+        try {
+          const snapshotReady = await syncPublicSnapshot();
+          console.log(snapshotReady ? "Initial month-wise public snapshots are ready." : "Initial public snapshot sync skipped; GITHUB_TOKEN is required.");
+        } catch (snapshotError) {
+          console.error("Initial month-wise public snapshot sync failed:", snapshotError.message);
+        }
         await disableExpiredUsers();
         setInterval(() => disableExpiredUsers().catch(err => console.error("Expiry check failed:", err.message)), 60 * 1000);
         databaseStartupTasksDone = true;
