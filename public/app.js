@@ -605,3 +605,35 @@ function formatPopupAdDescription(value){
 }
 // Show enabled popup ads in rotation: consecutive visits use the next different ad.
 (async()=>{const dialog=document.getElementById("popupAdDialog"),content=document.getElementById("popupAdContent"),close=document.getElementById("popupAdClose");if(!dialog||!content||!close)return;const lastIdKey="sattaKingPopupAdLastId",lastShownKey="sattaKingPopupAdLastShown";close.addEventListener("click",()=>{dialog.hidden=true;});dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.hidden=true;});try{const response=await fetch("https://rk-bhai-results-portal.onrender.com/api/public/popup-ads",{cache:"no-store"});if(!response.ok)return;const data=await response.json();const ads=Array.isArray(data.ads)?data.ads:[];if(!ads.length)return;let lastId="",lastShown=0;try{lastId=localStorage.getItem(lastIdKey)||"";lastShown=Number(localStorage.getItem(lastShownKey)||0);}catch(e){}const previous=ads.findIndex(item=>item.id===lastId);const ad=ads[(previous+1)%ads.length];const minutes=Number(ad.frequencyMinutes??0);if(minutes>0&&lastShown&&Date.now()-lastShown<minutes*60000)return;const safeUrl=ad.buttonUrl&&/^https:\/\//i.test(ad.buttonUrl)?ad.buttonUrl:"";content.innerHTML='<div class="popup-ad-designed"'+adDesignStyle(ad.design)+'><h2>'+escapeHtml(ad.title||"👑 Satta king 👑")+'</h2>'+(ad.imageData?'<img class="popup-ad-image" src="'+ad.imageData+'" alt="विज्ञापन">':'<div class="popup-ad-text-only">👑</div>')+(ad.description?formatPopupAdDescription(String(ad.description).replace(/\s+(?=200 INTU SE MOTI)/gi,"\n\n").replace(/\s+(?=\d{1,2}:\d{2}\s*[A-Z]{2,4})/gi,"\n").replace(/\s+(?=💰?\s*रेट:)/g,"\n\n").replace(/\s+(?=⚠️?\s*नोट:)/g,"\n\n")):'<div class="popup-ad-description"><p>हमारी वेबसाइट पर आपका स्वागत है। नवीनतम रिजल्ट और अपडेट देखें।</p></div>')+(safeUrl?'<a class="popup-ad-button" href="'+escapeHtml(safeUrl)+'" target="_blank" rel="noopener">'+escapeHtml(ad.buttonText||"अभी देखें")+'</a>':"" )+'</div>';const delay=Math.max(0,Number(ad.delaySeconds)||0)*1000;window.setTimeout(()=>{dialog.hidden=false;try{localStorage.setItem(lastIdKey,ad.id);localStorage.setItem(lastShownKey,String(Date.now()));}catch(e){}window.setTimeout(()=>{dialog.hidden=true;},10000);},delay);}catch(error){console.info("Popup ads unavailable",error);}})();
+
+
+/* Secure DeepSeek-powered homepage robot chat. The API key stays on the server. */
+(()=>{
+  const toggle=document.getElementById("robotChatToggle"), panel=document.getElementById("robotChatPanel");
+  const close=document.getElementById("robotChatClose"), form=document.getElementById("robotChatForm");
+  const input=document.getElementById("robotChatInput"), messages=document.getElementById("robotChatMessages");
+  const send=document.getElementById("robotChatSend");
+  if(!toggle||!panel||!form||!input||!messages||!send)return;
+  const addMessage=(text,who)=>{
+    const node=document.createElement("p");node.className="robot-chat-bubble "+(who==="user"?"robot-chat-user":"robot-chat-bot");
+    node.textContent=text;messages.appendChild(node);messages.scrollTop=messages.scrollHeight;
+  };
+  const setOpen=(open)=>{panel.hidden=!open;toggle.setAttribute("aria-expanded",String(open));if(open)input.focus();};
+  toggle.addEventListener("click",()=>setOpen(panel.hidden));
+  close?.addEventListener("click",()=>setOpen(false));
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();const message=input.value.trim();if(!message)return;
+    addMessage(message,"user");input.value="";send.disabled=true;send.textContent="…";
+    const waiting=document.createElement("p");waiting.className="robot-chat-bubble robot-chat-bot";waiting.textContent="जवाब तैयार कर रहा हूँ…";messages.appendChild(waiting);messages.scrollTop=messages.scrollHeight;
+    try{
+      const response=await fetch("https://rk-bhai-results-portal.onrender.com/api/robot/chat",{
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})
+      });
+      const data=await response.json().catch(()=>({}));
+      waiting.remove();
+      if(!response.ok)throw new Error(data.error||"अभी जवाब नहीं मिल पाया।");
+      addMessage(data.answer||"मुझे जवाब नहीं मिला।","bot");
+    }catch(error){waiting.remove();addMessage(error.message||"कनेक्शन में समस्या है। थोड़ी देर बाद कोशिश करें।","bot");}
+    finally{send.disabled=false;send.textContent="भेजें";input.focus();}
+  });
+})();
