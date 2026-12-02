@@ -1782,11 +1782,20 @@ app.post("/api/admin/results", adminOnly, async (req, res) => {
     published: published === true, sourceUrl: sourceUrl || "", resultSource: "manual",
     ...(ownerCity ? { ownerUserId: ownerCity.userId, cityId: ownerCity._id } : {})
   });
-  if (row.published === true) await notifyTelegramPublishedResult(row);
-  let demoSettlement = { settled: 0, wins: 0, losses: 0 };
+  // Return the saved result immediately; notifications, settlement and snapshot
+  // publishing must not delay the admin's save confirmation.
+  const demoSettlement = { settled: 0, wins: 0, losses: 0, pending: row.published === true };
   if (row.published === true && row.deleted !== true) {
-    try { demoSettlement = await settleDemoPlaysForResult(row); } catch (settleError) { console.error("Demo settlement after admin result publish failed:", settleError.message); }
-    syncPublicSnapshot().catch(err => console.error("Public snapshot sync after new admin result failed:", err.message));
+    setImmediate(() => {
+      Promise.allSettled([
+        notifyTelegramPublishedResult(row),
+        settleDemoPlaysForResult(row),
+        syncPublicSnapshot()
+      ]).then(results => {
+        for (const result of results) if (result.status === "rejected")
+          console.error("Background task after admin result publish failed:", result.reason?.message || result.reason);
+      });
+    });
   }
   res.status(201).json({ ...row.toObject(), demoSettlement });
 });
@@ -1826,9 +1835,23 @@ app.patch("/api/admin/results/:id", adminOnly, async (req, res) => {
   }
   const row = await Result.findByIdAndUpdate(req.params.id, allowed, { new: true, runValidators: true });
   if (!row) return res.status(404).json({ error: "Record not found" });
-  if (row.published === true && row.deleted !== true) await notifyTelegramPublishedResult(row);
-  let demoSettlement = { settled: 0, wins: 0, losses: 0 };
-  if (row.published === true && row.deleted !== true) { try { demoSettlement = await settleDemoPlaysForResult(row); } catch (settleError) { console.error("Demo settlement after admin result edit failed:", settleError.message); } }
+  // Keep the edit response fast; run external/secondary work after responding.
+  const demoSettlement = { settled: 0, wins: 0, losses: 0, pending: row.published === true };
+  if (row.published === true && row.deleted !== true) {
+    setImmediate(() => {
+      Promise.allSettled([
+        notifyTelegramPublishedResult(row),
+        settleDemoPlaysForResult(row),
+        syncPublicSnapshot()
+      ]).then(results => {
+        for (const result of results) if (result.status === "rejected")
+          console.error("Background task after admin result edit failed:", result.reason?.message || result.reason);
+      });
+    });
+  } else {
+    // Unpublishing/editing a non-public result can still require a snapshot refresh.
+    setImmediate(() => syncPublicSnapshot().catch(err => console.error("Public snapshot sync after admin result edit failed:", err.message)));
+  }
   res.json({ ...row.toObject(), demoSettlement });
 });
 app.post("/api/admin/results/resolve-conflict", adminOnly, async (req, res) => {
