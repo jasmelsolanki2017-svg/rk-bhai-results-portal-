@@ -1,6 +1,25 @@
 <!doctype html>
 <html lang="hi">
-<head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090909"><link rel="manifest" href="/admin-app.webmanifest"><title>Satta King Admin</title><link rel="stylesheet" href="/style.css?v=20261123-ad-designer-v3"></head>
+<head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#090909"><link rel="manifest" href="/admin-app.webmanifest"><title>Satta King Admin</title><link rel="stylesheet" href="/style.css?v=20261123-ad-designer-v3"><style>
+/* Compact LIVE MARKET BOARD only on Admin Dashboard */
+.dashboard-latest-results{padding:9px!important;margin-bottom:10px!important;border-radius:10px!important}
+.dashboard-latest-results .section-kicker{font-size:9px;margin-bottom:2px}
+.dashboard-latest-results h2{font-size:15px!important;margin:2px 0 7px!important;line-height:1.2}
+.dashboard-latest-results .top-result-grid{gap:5px!important}
+.dashboard-latest-results .top-result-card{min-height:135px!important;padding:9px 7px!important;border-radius:9px!important;gap:3px}
+.dashboard-latest-results .top-result-card h3{font-size:clamp(13px,2.5vw,17px)!important;margin:0 0 4px!important;line-height:1.15}
+.dashboard-latest-results .top-result-time{font-size:10px!important;margin:0 0 4px!important;min-height:0!important}
+.dashboard-latest-results .top-result-values{font-size:clamp(19px,4vw,25px)!important;gap:2px!important}
+.dashboard-latest-results .top-result-arrow{font-size:16px!important}
+.dashboard-latest-results .top-chart-link{font-size:12px!important;margin-top:5px!important}
+.dashboard-latest-results .top-result-card .new-result-badge{font-size:8px!important;padding:1px 5px!important}
+@media(max-width:600px){
+ .dashboard-latest-results{padding:8px!important}
+ .dashboard-latest-results .top-result-card{min-height:125px!important;padding:8px 5px!important}
+ .dashboard-latest-results .top-result-card h3{font-size:13px!important}
+ .dashboard-latest-results .top-result-values{font-size:20px!important}
+}
+</style></head>
 <body>
 <header class="pro-header"><div class="pro-brand"><div class="brand-mark"><img src="/brand-crown.svg" alt="" aria-hidden="true"></div><div><div class="brand">SATTA <span>KING 👑</span></div><p>PORTAL CONTROL CENTER</p></div></div><div class="pro-header-right"><span class="admin-live-dot">ADMIN WORKSPACE</span><button id="installAdminApp" type="button" hidden style="border:1px solid #80632d;border-radius:9px;padding:8px 11px;background:#21190e;color:#ffe5a5;font-weight:800">📲 Install App</button><a class="pro-nav-link" href="/">View Website ↗</a><button class="dashboard-menu-trigger" id="dashboardMenuOpen" type="button" aria-label="Open menu" aria-expanded="false">⋮</button></div></header>
 <div class="dashboard-menu-backdrop" id="dashboardMenuBackdrop" hidden></div><aside class="dashboard-side-menu" id="dashboardSideMenu" aria-label="Admin menu" aria-hidden="true"><div class="dashboard-menu-head"><strong>ADMIN MENU</strong><button type="button" id="dashboardMenuClose" aria-label="Close menu">×</button></div><a href="#chartSection">Monthly Records</a><a href="#recordSection">नया रिकॉर्ड जोड़ें</a><a href="/admin-superusers.html">👑 Super User Management</a><a href="/admin-demo-users.html">🎮 Demo User Management</a><a href="/admin-demo-redeem.html">🎁 Demo Points Redeem Requests</a><a href="/admin-chandigarh-points.html">📊 Chandigarh City Number Report</a><a href="/admin?section=automatic-sync">AUTOMATIC RESULT SYNC</a><a href="/admin/export.html">Excel Export</a><a href="/admin/backup.html">Database Backup & Restore</a><a href="/admin/audit">🧾 Website Technical Audit</a><a href="/visitors.html">Visitor Counter</a><a href="/admin/advertisements">📢 Advertisement Management</a><a href="/">Public Website</a><button type="button" data-dashboard-logout>Logout</button></aside>
