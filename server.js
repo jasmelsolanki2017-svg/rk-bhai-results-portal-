@@ -1737,6 +1737,18 @@ app.delete("/api/admin/cities/:id", adminOnly, async (req, res) => {
 
 app.get("/api/admin/results", adminOnly, async (req, res) => {
   try {
+    if (req.query.summary === "1") {
+      const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      const todayStart = new Date(today + "T00:00:00.000Z");
+      const yesterdayStart = new Date(todayStart.getTime() - 86400000);
+      const tomorrowStart = new Date(todayStart.getTime() + 86400000);
+      const [recentRows, cityStats] = await Promise.all([
+        Result.find({ deleted: { $ne: true }, resultDate: { $gte: yesterdayStart, $lt: tomorrowStart } }).sort({ resultDate: -1, title: 1 }).limit(500).lean(),
+        Result.aggregate([{ $match: { deleted: { $ne: true } } }, { $group: { _id: "$title", count: { $sum: 1 } } }, { $project: { _id: 0, title: "$_id", count: 1 } }, { $sort: { title: 1 } }]).option({ maxTimeMS: 15000 })
+      ]);
+      res.setHeader("Cache-Control", "no-store");
+      return res.json({ recentRows, cityStats });
+    }
     const filter = { deleted: { $ne: true } };
     if (req.query.month) {
       if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month))
