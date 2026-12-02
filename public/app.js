@@ -85,46 +85,54 @@ function updateKnownResults(rows,notify=false){
   notificationBaselineReady=true;
 }
 
-let publicSnapshotPromise=null;
-function loadPublicSnapshot(){
-  if(!publicSnapshotPromise){
-    const snapshotUrl="https://raw.githubusercontent.com/jasmelsolanki2017-svg/rk-bhai-results-portal-/public-data/data/public-results.json";
-    publicSnapshotPromise=fetch(snapshotUrl,{cache:"no-store"})
-      .then(response=>{if(!response.ok)throw new Error("Public results snapshot unavailable");return response.json();})
-      .catch(error=>{publicSnapshotPromise=null;throw error;});
+const publicJsonPromises=new Map();
+function loadPublicJson(path){
+  if(!publicJsonPromises.has(path)){
+    const url="https://raw.githubusercontent.com/jasmelsolanki2017-svg/rk-bhai-results-portal-/public-data/"+path;
+    const promise=fetch(url,{cache:"no-store"})
+      .then(response=>{if(!response.ok)throw new Error("Public snapshot unavailable: "+path);return response.json();})
+      .catch(error=>{publicJsonPromises.delete(path);throw error;});
+    publicJsonPromises.set(path,promise);
   }
-  return publicSnapshotPromise;
+  return publicJsonPromises.get(path);
 }
 async function getJson(url){
-  // GitHub Pages is static: read one shared snapshot instead of waiting for the sleeping Render API.
+  // GitHub Pages downloads only the requested month or the small recent-results file.
   if(location.hostname.endsWith("github.io")&&(url.startsWith("/api/results")||url.startsWith("/api/public/cities"))){
-    try {
-      const snapshot=await loadPublicSnapshot();
-      if(!Array.isArray(snapshot.results)||!Array.isArray(snapshot.cities))throw new Error("Snapshot format invalid");
-      if(url.startsWith("/api/public/cities"))return snapshot.cities;
-      const params=new URLSearchParams(url.split("?")[1]||"");
-      let rows=snapshot.results;
-      if(params.get("recent")==="2"){
-        const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-        const start=new Date(today+"T00:00:00.000Z");
-        const from=new Date(start.getTime()-86400000);
-        const to=new Date(start.getTime()+86400000);
-        rows=rows.filter(row=>new Date(row.resultDate)>=from&&new Date(row.resultDate)<to);
-      }else if(params.get("month")){
-        const [year,month]=params.get("month").split("-").map(Number);
-        const from=new Date(Date.UTC(year,month-1,1)),to=new Date(Date.UTC(year,month,1));
-        rows=rows.filter(row=>new Date(row.resultDate)>=from&&new Date(row.resultDate)<to);
-      }else if(params.get("today")==="1"){
-        const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-        const from=new Date(today+"T00:00:00.000Z"),to=new Date(from.getTime()+86400000);
-        rows=rows.filter(row=>new Date(row.resultDate)>=from&&new Date(row.resultDate)<to);
-      }else if(params.get("date")){
-        const from=new Date(params.get("date")+"T00:00:00.000Z"),to=new Date(from.getTime()+86400000);
-        rows=rows.filter(row=>new Date(row.resultDate)>=from&&new Date(row.resultDate)<to);
+    try{
+      if(url.startsWith("/api/public/cities")){
+        const snapshot=await loadPublicJson("data/public-cities.json");
+        if(!Array.isArray(snapshot.cities))throw new Error("City snapshot format invalid");
+        return snapshot.cities;
       }
-      return rows;
-    } catch(snapshotError) {
-      console.warn("GitHub snapshot unavailable; falling back to Render API:",snapshotError);
+      const params=new URLSearchParams(url.split("?")[1]||"");
+      if(params.get("recent")==="2"){
+        const snapshot=await loadPublicJson("data/recent-results.json");
+        if(!Array.isArray(snapshot.results))throw new Error("Recent snapshot format invalid");
+        return snapshot.results;
+      }
+      const month=params.get("month")||(params.get("date")||params.get("today")==="1"?null:null);
+      let key=month;
+      if(!key&&(params.get("date")||params.get("today")==="1")){
+        const date=params.get("date")||new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit"}).format(new Date())+"-01";
+        key=date.slice(0,7);
+      }
+      if(key){
+        const snapshot=await loadPublicJson("data/monthly/"+encodeURIComponent(key)+".json");
+        if(!Array.isArray(snapshot.results))throw new Error("Monthly snapshot format invalid");
+        let rows=snapshot.results;
+        if(params.get("date")){
+          const chosen=params.get("date");
+          rows=rows.filter(row=>new Date(row.resultDate).toISOString().slice(0,10)===chosen);
+        }else if(params.get("today")==="1"){
+          const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+          rows=rows.filter(row=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(row.resultDate))===today);
+        }
+        return rows;
+      }
+      throw new Error("Unsupported public results query");
+    }catch(snapshotError){
+      console.warn("Monthly GitHub snapshot unavailable; falling back to Render API:",snapshotError);
       const fallback=await fetch("https://rk-bhai-results-portal.onrender.com"+url,{mode:"cors",credentials:"omit",cache:"no-store"});
       if(!fallback.ok)throw new Error("Snapshot and live API are unavailable");
       return fallback.json();
@@ -357,7 +365,7 @@ async function loadResults({notify=false}={}){
 }
 async function checkForNewResults(){
   // Refresh the static GitHub snapshot in the background; Render is not required.
-  publicSnapshotPromise=null;
+  publicJsonPromises.clear();
   try{
     await loadResults({notify:true});
     await loadMonth();
