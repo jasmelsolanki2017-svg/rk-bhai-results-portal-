@@ -1,4 +1,4 @@
-const CACHE_NAME = "rk-bhai-shell-v8-js-fix";
+const CACHE_NAME = "rk-bhai-shell-v9-official-theme";
 const APP_BASE = new URL("./", self.location.href);
 const APP_SHELL = ["", "index.html", "style.css", "app.js", "clock.js", "manifest.json", "icon.svg"].map(path => new URL(path, APP_BASE).toString());
 
