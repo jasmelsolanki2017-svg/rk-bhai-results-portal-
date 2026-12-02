@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-12-02T10:38:31.605Z",
-  "syncCheckedAt": "2026-12-02T10:38:30.241Z",
+  "generatedAt": "2026-12-02T10:40:14.341Z",
+  "syncCheckedAt": "2026-12-02T10:40:11.947Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -22,8 +22,7 @@
       ],
       "parserDomains": [
         "sattafree.com",
-        "satta-king-gali.com",
-        "galidisawer.com"
+        "satta-king-gali.com"
       ],
       "parserObservations": [
         {
@@ -39,13 +38,6 @@
           "url": "https://satta-king-gali.com/",
           "parser": "same_row_explicit_today_yesterday_table",
           "pass": "first_check"
-        },
-        {
-          "value": "65",
-          "host": "galidisawer.com",
-          "url": "https://galidisawer.com/",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
         }
       ],
       "aiValues": [],
@@ -60,11 +52,10 @@
       "parserDomains": [
         "sattafree.com",
         "satta-king-gali.com",
-        "galidisawer.com",
-        "satta-king-fast.com",
+        "satta.live",
         "www.realsattaking.com",
         "www.faridabadlucky.com",
-        "satta.live",
+        "satta-king-fast.com",
         "www.delhilucky.com",
         "sattaking.live",
         "1xsatta.today"
@@ -86,15 +77,8 @@
         },
         {
           "value": "72",
-          "host": "galidisawer.com",
-          "url": "https://galidisawer.com/",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "72",
-          "host": "satta-king-fast.com",
-          "url": "https://satta-king-fast.com/",
+          "host": "satta.live",
+          "url": "https://satta.live/record_chart/disawar_record_chart.php",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
@@ -114,8 +98,8 @@
         },
         {
           "value": "72",
-          "host": "satta.live",
-          "url": "https://satta.live/record_chart/disawar_record_chart.php",
+          "host": "satta-king-fast.com",
+          "url": "https://satta-king-fast.com/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
@@ -175,14 +159,13 @@
       "parserDomains": [
         "sattafree.com",
         "satta-king-gali.com",
-        "galidisawer.com",
-        "satta-king-fast.com",
         "satta-superfast.com",
+        "satta.live",
         "www.realsattaking.com",
         "www.faridabadlucky.com",
-        "satta.live",
-        "www.delhilucky.com",
         "satta-fast.com",
+        "satta-king-fast.com",
+        "www.delhilucky.com",
         "sattaking.live",
         "1xsatta.today"
       ],
@@ -202,24 +185,17 @@
           "pass": "first_check"
         },
         {
-          "value": "06",
-          "host": "galidisawer.com",
-          "url": "https://galidisawer.com/",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "06",
-          "host": "satta-king-fast.com",
-          "url": "https://satta-king-fast.com/",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
           "value": "81",
           "host": "satta-superfast.com",
           "url": "https://satta-superfast.com/",
           "parser": "satta_superfast_exact_market_today_yesterday_table",
+          "pass": "first_check"
+        },
+        {
+          "value": "06",
+          "host": "satta.live",
+          "url": "https://satta.live/record_chart/disawar_record_chart.php",
+          "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
         {
@@ -238,8 +214,15 @@
         },
         {
           "value": "06",
-          "host": "satta.live",
-          "url": "https://satta.live/record_chart/disawar_record_chart.php",
+          "host": "satta-fast.com",
+          "url": "https://satta-fast.com/satta-king-chart-december-2026",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "06",
+          "host": "satta-king-fast.com",
+          "url": "https://satta-king-fast.com/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
@@ -247,13 +230,6 @@
           "value": "06",
           "host": "www.delhilucky.com",
           "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "06",
-          "host": "satta-fast.com",
-          "url": "https://satta-fast.com/satta-king-chart-december-2026",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
