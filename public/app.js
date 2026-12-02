@@ -614,6 +614,51 @@ function formatPopupAdDescription(value){
   const input=document.getElementById("robotChatInput"), messages=document.getElementById("robotChatMessages");
   const send=document.getElementById("robotChatSend");
   if(!toggle||!panel||!form||!input||!messages||!send)return;
+  const githubDataBase="https://raw.githubusercontent.com/jasmelsolanki2017-svg/rk-bhai-results-portal-/public-data/data/";
+  const monthNumber=(value)=>{
+    const names={jan:1,january:1,feb:2,february:2,mar:3,march:3,apr:4,april:4,may:5,jun:6,june:6,jul:7,july:7,aug:8,august:8,sep:9,sept:9,september:9,oct:10,october:10,nov:11,november:11,dec:12,december:12,"जनवरी":1,"फरवरी":2,"मार्च":3,"अप्रैल":4,"मई":5,"जून":6,"जुलाई":7,"अगस्त":8,"सितंबर":9,"अक्टूबर":10,"नवंबर":11,"दिसंबर":12};
+    return names[String(value||"").toLowerCase()]||0;
+  };
+  const dateKey=(value)=>{
+    const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(value));
+    const get=type=>parts.find(part=>part.type===type)?.value||"";
+    return get("year")+"-"+get("month")+"-"+get("day");
+  };
+  const loadRobotRecords=async(question)=>{
+    let month="",exactDay="";
+    let match=question.match(/(20\d{2})[-/.](0?[1-9]|1[0-2])[-/.](0?[1-9]|[12]\d|3[01])/);
+    if(match){month=match[1]+"-"+String(match[2]).padStart(2,"0");exactDay=month+"-"+String(match[3]).padStart(2,"0");}
+    if(!month){
+      match=question.match(/(0?[1-9]|[12]\d|3[01])[-/.](0?[1-9]|1[0-2])[-/.](20\d{2})/);
+      if(match){month=match[3]+"-"+String(match[2]).padStart(2,"0");exactDay=month+"-"+String(match[1]).padStart(2,"0");}
+    }
+    if(!month){
+      match=question.match(/(20\d{2})[-/.](0?[1-9]|1[0-2])(?:\b|$)/);
+      if(match)month=match[1]+"-"+String(match[2]).padStart(2,"0");
+    }
+    if(!month){
+      match=question.match(/\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+(20\d{2})\b/i)
+        || question.match(/(जनवरी|फरवरी|मार्च|अप्रैल|मई|जून|जुलाई|अगस्त|सितंबर|अक्टूबर|नवंबर|दिसंबर)\s*(20\d{2})/);
+      if(match){const n=monthNumber(match[1]);if(n)month=match[2]+"-"+String(n).padStart(2,"0");}
+    }
+    const file=month?"monthly/"+month+".json":"recent-results.json";
+    const response=await fetch(githubDataBase+file+"?v="+Math.floor(Date.now()/60000),{cache:"force-cache"});
+    if(!response.ok)throw new Error(month?"इस महीने का GitHub रिकॉर्ड अभी उपलब्ध नहीं है।":"GitHub रिजल्ट डेटा अभी उपलब्ध नहीं है।");
+    const payload=await response.json();
+    let rows=Array.isArray(payload.results)?payload.results:[];
+    if(exactDay)rows=rows.filter(row=>row.resultDate&&dateKey(row.resultDate)===exactDay);
+    const q=question.toLocaleLowerCase("hi");
+    const marketNames=[...new Set(rows.map(row=>String(row.title||"").trim()).filter(Boolean))];
+    const mentioned=marketNames.filter(name=>q.includes(name.toLocaleLowerCase("hi")));
+    if(mentioned.length)rows=rows.filter(row=>mentioned.includes(String(row.title||"").trim()));
+    rows.sort((a,b)=>new Date(b.resultDate||0)-new Date(a.resultDate||0));
+    const limit=exactDay?35:(month?60:20);
+    return rows.slice(0,limit).map(row=>({
+      market:String(row.title||"").slice(0,80),
+      result:String(row.resultText||"").slice(0,40),
+      date:row.resultDate?new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",day:"2-digit",month:"2-digit",year:"numeric"}).format(new Date(row.resultDate)):""
+    })).filter(row=>row.market&&row.result&&row.date);
+  };
   const addMessage=(text,who)=>{
     const node=document.createElement("p");node.className="robot-chat-bubble "+(who==="user"?"robot-chat-user":"robot-chat-bot");
     node.textContent=text;messages.appendChild(node);messages.scrollTop=messages.scrollHeight;
@@ -630,8 +675,9 @@ function formatPopupAdDescription(value){
     addMessage(message,"user");input.value="";send.disabled=true;send.textContent="…";
     const waiting=document.createElement("p");waiting.className="robot-chat-bubble robot-chat-bot";waiting.textContent="जवाब तैयार कर रहा हूँ…";messages.appendChild(waiting);messages.scrollTop=messages.scrollHeight;
     try{
+      const records=await loadRobotRecords(message);
       const response=await fetch("https://rk-bhai-results-portal.onrender.com/api/robot/chat",{
-        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})
+        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,records})
       });
       const data=await response.json().catch(()=>({}));
       waiting.remove();
