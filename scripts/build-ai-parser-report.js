@@ -40,6 +40,25 @@ async function main() {
   const parserByMarket = {};
   const aiByMarket = {};
 
+  // Keep verified AI observations in the comparison even when the latest sync
+  // cycle did not call AI. sourceDiagnostics is per-cycle; aiSavedResults is
+  // retained for 48 hours in auto-sync-status.json.
+  const aiSavedResults = status.aiSavedResults && typeof status.aiSavedResults === "object" ? status.aiSavedResults : {};
+  const aiCutoff = Date.now() - 2 * 86400000;
+  for (const item of Object.values(aiSavedResults)) {
+    if (!item || item.evidenceVerified !== true || !/^\\d{2}$/.test(String(item.value || ""))) continue;
+    const savedAt = Date.parse(item.savedAt || "");
+    if (!Number.isFinite(savedAt) || savedAt < aiCutoff) continue;
+    const market = String(item.market || "");
+    if (!market) continue;
+    const host = (() => { try { return new URL(item.sourceUrl).hostname.toLowerCase(); } catch { return item.sourceUrl || "AI saved result"; } })();
+    (aiByMarket[market] ||= []).push({
+      value: String(item.value), host, url: item.sourceUrl || "",
+      provider: item.aiProvider || "DeepSeek", model: item.aiModel || "",
+      savedAt: item.savedAt, resultDate: item.resultDate || ""
+    });
+  }
+
   for (const item of diagnostics) {
     const host = (() => { try { return new URL(item.url).hostname.toLowerCase(); } catch { return item.url || "unknown"; } })();
 
