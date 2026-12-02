@@ -1810,3 +1810,73 @@ body.theme-light .public-chart-panel .history-table thead th:not(.date-col){
   border-color:#f59e0b!important;
 }
 
+
+
+/* Refined monthly chart palette: warm market headers + calm result grid.
+   Backgrounds and borders only; all existing text colors are preserved. */
+.public-chart-panel .market-chart{
+  border:1px solid #f59e0b!important;
+  border-radius:15px!important;
+  background:linear-gradient(145deg,#172554 0%,#1e1b4b 58%,#312e81 100%)!important;
+  box-shadow:0 8px 22px rgba(2,6,23,.22)!important;
+  overflow:hidden!important;
+}
+.public-chart-panel .market-chart .table-scroll{
+  border:1px solid rgba(245,158,11,.55)!important;
+  border-radius:11px!important;
+  overflow-x:auto!important;
+}
+.public-chart-panel .history-table{
+  background:#111a35!important;
+  border-collapse:separate!important;
+  border-spacing:0!important;
+}
+.public-chart-panel .history-table thead th:not(.date-col){
+  background:linear-gradient(120deg,#f97316 0%,#c2410c 55%,#9a3412 100%)!important;
+  border-color:rgba(255,255,255,.22)!important;
+}
+.public-chart-panel .history-table thead th.date-col{
+  background:linear-gradient(120deg,#26365f,#3730a3)!important;
+  border-color:#6366f1!important;
+}
+.public-chart-panel .history-table tbody th.date-col{
+  background:linear-gradient(120deg,#202d50,#29245e)!important;
+  border-color:rgba(129,140,248,.45)!important;
+}
+.public-chart-panel .history-table tbody td{
+  background:#182448!important;
+  border-color:rgba(129,140,248,.32)!important;
+}
+.public-chart-panel .history-table tbody tr:nth-child(even) td{
+  background:#222653!important;
+}
+.public-chart-panel .history-table tbody tr:hover td,
+.public-chart-panel .history-table tbody tr:hover th.date-col{
+  background:#343064!important;
+}
+body.theme-light .public-chart-panel .market-chart{
+  background:linear-gradient(145deg,#fff7ed,#ffedd5 55%,#fef3c7)!important;
+  border-color:#f97316!important;
+}
+body.theme-light .public-chart-panel .history-table{
+  background:#fffaf5!important;
+}
+body.theme-light .public-chart-panel .history-table thead th:not(.date-col){
+  background:linear-gradient(120deg,#f97316,#c2410c,#9a3412)!important;
+}
+body.theme-light .public-chart-panel .history-table thead th.date-col{
+  background:#e0e7ff!important;
+}
+body.theme-light .public-chart-panel .history-table tbody th.date-col{
+  background:#eef2ff!important;
+}
+body.theme-light .public-chart-panel .history-table tbody td{
+  background:#fffaf5!important;
+}
+body.theme-light .public-chart-panel .history-table tbody tr:nth-child(even) td{
+  background:#ffedd5!important;
+}
+body.theme-light .public-chart-panel .history-table tbody tr:hover td,
+body.theme-light .public-chart-panel .history-table tbody tr:hover th.date-col{
+  background:#fed7aa!important;
+}
