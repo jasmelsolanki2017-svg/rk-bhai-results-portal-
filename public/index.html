@@ -31,6 +31,15 @@
     </div>
     
     <div id="newResultToast" class="new-result-toast" role="status" aria-live="polite" hidden></div>
+    <section id="robotChat" class="robot-chat" aria-label="रोबोट AI सहायक">
+      <button id="robotChatToggle" class="robot-chat-toggle" type="button" aria-expanded="false" aria-controls="robotChatPanel" aria-label="AI रोबोट से सवाल पूछें">🤖<span>सहायता</span></button>
+      <div id="robotChatPanel" class="robot-chat-panel" hidden>
+        <div class="robot-chat-head"><div><strong>🤖 स्मार्ट रोबोट</strong><small>DeepSeek AI · हिंदी सहायता</small></div><button id="robotChatClose" type="button" aria-label="चैट बंद करें">×</button></div>
+        <div id="robotChatMessages" class="robot-chat-messages" aria-live="polite"><p class="robot-chat-bubble robot-chat-bot">नमस्ते! मैं आज के प्रकाशित रिजल्ट, पुराने रिकॉर्ड और वेबसाइट इस्तेमाल करने में मदद कर सकता हूँ।</p></div>
+        <form id="robotChatForm" class="robot-chat-form"><input id="robotChatInput" type="text" maxlength="500" placeholder="अपना सवाल लिखें…" autocomplete="off" required><button id="robotChatSend" type="submit">भेजें</button></form>
+        <small class="robot-chat-note">केवल प्रकाशित रिकॉर्ड · भविष्यवाणी नहीं</small>
+      </div>
+    </section>
     <div id="popupAdDialog" class="popup-ad-overlay" role="dialog" aria-modal="false" aria-label="विज्ञापन" hidden><div class="popup-ad-card"><button type="button" id="popupAdClose" class="popup-ad-close" aria-label="विज्ञापन बंद करें">×</button><span class="popup-ad-label">ADVERTISEMENT</span><div id="popupAdContent"></div></div></div>
     <section id="publicPoster" class="public-poster-wrap" hidden></section>
     <section id="archive" class="chart-panel public-chart-panel" aria-labelledby="chartTitle"><div class="chart-heading"><h2 id="chartTitle">मासिक रिकॉर्ड चार्ट</h2><p>तारीख के अनुसार प्रकाशित रिकॉर्ड का पूरा इतिहास</p></div><div class="archive-filters"><label for="chartCity">शहर के अनुसार चार्ट</label><select id="chartCity"><option value="">सभी शहर / मार्केट</option></select><label for="historyDate">किसी तारीख का रिकॉर्ड देखें</label><input id="historyDate" type="date"><button id="clearDate" type="button" class="filter-clear">तारीख हटाएँ</button></div><div id="historyChart" class="history-chart"><p class="muted">चार्ट लोड हो रहा है…</p></div>
@@ -55,6 +64,6 @@
   </nav>
   <footer class="site-footer"><div class="site-footer-inner"><div class="site-footer-brand"><strong>👑 Satta king 👑</strong><p>प्रकाशित परिणाम और पुराने रिकॉर्ड — एक ही जगह।</p></div><nav class="footer-policy-links" aria-label="महत्वपूर्ण लिंक"><a href="#about">About Us</a><a href="#faq">FAQ</a><a href="./disclaimer.html">Disclaimer</a></nav><p class="footer-warning">यह वेबसाइट केवल जानकारी के लिए है। यहाँ दांव, भुगतान या भागीदारी की सुविधा उपलब्ध नहीं है। सट्टा और जुआ आर्थिक नुकसान का कारण बन सकते हैं। लागू कानूनों का पालन करें।</p><small>© <span id="year"></span> 👑 Satta king 👑 · All Rights Reserved.</small></div></footer>
   <script src="./clock.js"></script>
-  <script src="./app.js?v=20261127-robot-result-flag1"></script>
+  <script src="./app.js?v=20261202-deepseek-robot1"></script>
 <script src="./refresh-button.js?v=20261119ghpagesfix1"></script>
 </body></html>
