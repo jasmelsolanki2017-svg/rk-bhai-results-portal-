@@ -1,0 +1,159 @@
+const crypto = require("crypto");
+
+async function syncPublicSnapshots({ Result, City, token, repo, branch = "public-data" }) {
+  if (!token) throw new Error("GITHUB_TOKEN is not configured.");
+  const headers = {
+    Authorization: "Bearer " + token,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28"
+  };
+  const baseUrl = "https://api.github.com/repos/" + repo + "/contents/";
+  const api = async (path, options = {}) => fetch(baseUrl + path + (options.method ? "" : "?ref=" + encodeURIComponent(branch)), {
+    ...options,
+    headers: { ...headers, ...(options.headers || {}) }
+  });
+  const approvedCities = await City.find({ status: "approved" })
+    .select("cityName expectedTime").sort({ cityName: 1 }).lean();
+  const approvedCityIds = approvedCities.map(city => city._id);
+  const filter = {
+    published: true,
+    deleted: { $ne: true },
+    $or: [{ ownerUserId: null }, { ownerUserId: { $exists: false } }, { cityId: { $in: approvedCityIds } }]
+  };
+  const rows = await Result.find(filter)
+    .select("title resultText resultDate sourceUrl verificationMeta createdAt")
+    .sort({ resultDate: -1, title: 1 }).limit(20000).lean();
+  const results = rows.map(row => ({
+    _id: String(row._id),
+    title: row.title,
+    resultText: row.resultText,
+    resultDate: row.resultDate,
+    sourceUrl: row.sourceUrl || "",
+    verificationMeta: row.verificationMeta || null,
+    createdAt: row.createdAt || null
+  }));
+
+  const cityMap = new Map();
+  for (const city of approvedCities) {
+    cityMap.set(String(city.cityName).trim().toLocaleLowerCase("en"), {
+      cityName: city.cityName, expectedTime: city.expectedTime || ""
+    });
+  }
+  for (const row of rows) {
+    const key = String(row.title || "").trim().toLocaleLowerCase("en");
+    if (key && !cityMap.has(key)) cityMap.set(key, { cityName: String(row.title).trim(), expectedTime: "" });
+  }
+  const cities = [...cityMap.values()].sort((a, b) => a.cityName.localeCompare(b.cityName));
+
+  const byMonth = new Map();
+  for (const row of results) {
+    const date = new Date(row.resultDate);
+    if (Number.isNaN(date.getTime())) continue;
+    const month = date.toISOString().slice(0, 7);
+    if (!byMonth.has(month)) byMonth.set(month, []);
+    byMonth.get(month).push(row);
+  }
+
+  const todayKey = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit"
+  }).format(new Date());
+  const todayStart = new Date(todayKey + "T00:00:00.000Z");
+  const yesterdayStart = new Date(todayStart.getTime() - 86400000);
+  const tomorrowStart = new Date(todayStart.getTime() + 86400000);
+  const recentRows = results.filter(row => {
+    const date = new Date(row.resultDate);
+    return date >= yesterdayStart && date < tomorrowStart;
+  });
+
+  async function existingSha(path) {
+    const response = await api(path);
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error("GitHub lookup failed for " + path + ": HTTP " + response.status);
+    const data = await response.json();
+    return data.sha || null;
+  }
+  function blobSha(content) {
+    const buffer = Buffer.from(content, "utf8");
+    return crypto.createHash("sha1").update("blob " + buffer.length + "\0").update(buffer).digest("hex");
+  }
+  async function putJson(path, value, message, sha) {
+    const content = JSON.stringify(value, null, 2) + "\n";
+    if (sha && blobSha(content) === sha) return "unchanged";
+    const payload = {
+      message, content: Buffer.from(content, "utf8").toString("base64"), branch
+    };
+    if (sha) payload.sha = sha;
+    const response = await api(path, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (!response.ok) throw new Error("GitHub write failed for " + path + ": HTTP " + response.status + " " + (await response.text()).slice(0, 300));
+    return "updated";
+  }
+
+  const directoryResponse = await api("data/monthly");
+  let existingMonths = [];
+  if (directoryResponse.ok) {
+    const entries = await directoryResponse.json();
+    existingMonths = Array.isArray(entries)
+      ? entries.filter(entry => entry.type === "file" && /^\d{4}-\d{2}\.json$/.test(entry.name))
+      : [];
+  } else if (directoryResponse.status !== 404) {
+    throw new Error("GitHub monthly snapshot directory lookup failed: HTTP " + directoryResponse.status);
+  }
+  const existingByName = new Map(existingMonths.map(entry => [entry.name, entry]));
+  let updated = 0;
+  let unchanged = 0;
+  for (const [month, monthRows] of byMonth) {
+    const fileName = month + ".json";
+    const status = await putJson(
+      "data/monthly/" + fileName,
+      { app: "rk-bhai-results-portal", month, results: monthRows },
+      "Update monthly results snapshot " + month,
+      existingByName.get(fileName)?.sha || null
+    );
+    if (status === "updated") updated++; else unchanged++;
+    existingByName.delete(fileName);
+  }
+
+  let deleted = 0;
+  for (const [fileName, entry] of existingByName) {
+    const response = await api("data/monthly/" + fileName, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: "Remove empty monthly results snapshot " + fileName,
+        sha: entry.sha,
+        branch
+      })
+    });
+    if (!response.ok) throw new Error("GitHub delete failed for " + fileName + ": HTTP " + response.status + " " + (await response.text()).slice(0, 300));
+    deleted++;
+  }
+
+  const citySha = await existingSha("data/public-cities.json");
+  const recentSha = await existingSha("data/recent-results.json");
+  const cityStatus = await putJson(
+    "data/public-cities.json",
+    { app: "rk-bhai-results-portal", cities },
+    "Update public city list",
+    citySha
+  );
+  const recentStatus = await putJson(
+    "data/recent-results.json",
+    { app: "rk-bhai-results-portal", results: recentRows },
+    "Update recent public results snapshot",
+    recentSha
+  );
+  console.log(
+    "Monthly public snapshots synced:",
+    updated, "updated,", unchanged, "unchanged,", deleted, "removed;",
+    "recent:", recentRows.length, "records;",
+    "cities:", cities.length, "cities;",
+    "metadata:", cityStatus, recentStatus
+  );
+  return { updated, unchanged, deleted, recentCount: recentRows.length, cityCount: cities.length };
+}
+
+module.exports = { syncPublicSnapshots };
