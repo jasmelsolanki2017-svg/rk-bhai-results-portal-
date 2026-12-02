@@ -116,11 +116,28 @@ async function loadAutoSyncStatus(){
     const numbers=shownMarkets.length?shownMarkets.map(m=>{const hasValue=/^\d{2}$/.test(String(values[m]||""));const verified=exactEvidence&&found.includes(m)&&hasValue;return '<span style="display:inline-flex;gap:5px;align-items:center;padding:5px 8px;border:1px solid var(--border,#444);border-radius:7px;font-size:12px"><strong>'+esc(m)+'</strong><strong style="font-size:16px;color:'+(verified?'#35c979':hasValue?'#e7b84c':'var(--muted,#999)')+'">'+esc(hasValue?values[m]:"—")+'</strong><span style="color:'+(verified?'#35c979':hasValue?'#e7b84c':'var(--muted,#999)')+'">'+(verified?'Evidence verified':hasValue?'AI candidate · verify नहीं हुआ':'नंबर नहीं मिला')+'</span></span>';}).join(""):'<span class="muted">AI ने कोई मार्केट request नहीं की</span>';
     return '<article style="padding:11px 0;border-top:1px solid var(--border,#333)"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>'+esc(host)+'</strong><span style="font-size:12px;color:'+(ok?'#35c979':'#e7b84c')+'">'+esc(status)+'</span></div><p class="muted" style="font-size:12px;margin:5px 0">Pass: '+esc(item.pass||"—")+' · Chart data: '+esc(item.chartChars??"—")+' characters · Truncated: '+(item.chartWasTruncated?"हाँ":"नहीं")+'</p><div style="display:flex;flex-wrap:wrap;gap:6px">'+numbers+'</div>'+(item.detail?'<p class="muted" style="font-size:12px;overflow-wrap:anywhere">'+esc(item.detail)+'</p>':"")+'</article>';
    }).join(""):'<p class="muted">इस Sync cycle में AI का कोई attempt दर्ज नहीं है। AI सिर्फ चुनी हुई websites पर चलता है।</p>';
-   const savedAi=Object.values(data.aiSavedResults&&typeof data.aiSavedResults==="object"?data.aiSavedResults:{}).filter(item=>item&&item.evidenceVerified&&/^\\d{2}$/.test(String(item.value||"")));
+   const savedAi=Object.values(data.aiSavedResults&&typeof data.aiSavedResults==="object"?data.aiSavedResults:{}).filter(item=>item&&item.evidenceVerified&&/^\d{2}$/.test(String(item.value||"")));
    if(savedAi.length){
     const savedHtml='<section style="margin:8px 0 12px;padding:10px;border:1px solid var(--border,#444);border-radius:9px"><h3 style="font-size:14px;margin:0 0 8px">सेव किए गए AI रिजल्ट</h3>'+savedAi.sort((a,b)=>String(b.savedAt||"").localeCompare(String(a.savedAt||""))).map(item=>'<div style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--border,#333)"><strong>'+esc(item.market||"Market")+'</strong><strong style="color:#35c979;font-size:18px">'+esc(item.value)+'</strong><span class="muted" style="font-size:11px">'+esc(item.resultDate||"")+' · Saved</span></div>').join("")+'</section>';
     aiBox.innerHTML=savedHtml+aiBox.innerHTML;
    }
+   try{
+    const reportUrl="https://raw.githubusercontent.com/jasmelsolanki2017-svg/rk-bhai-results-portal-/public-data/data/ai-parser-comparison-report.json?ts="+Date.now();
+    const reportResponse=await fetch(reportUrl,{cache:"no-store",signal:AbortSignal.timeout(10000)});
+    if(reportResponse.ok){
+     const report=await reportResponse.json();
+     const summary=report.summary||{};
+     const verdictNames={MATCH:"Parser और AI में मिलान",CONFLICT:"Parser और AI में अंतर",AI_ONLY:"केवल AI डेटा",PARSER_ONLY:"केवल Parser डेटा",NO_DATA:"कोई डेटा नहीं"};
+     const marketRows=(Array.isArray(report.markets)?report.markets:[]).map(item=>{
+      const parser=Array.isArray(item.parserValues)?item.parserValues.join(" / "):"—";
+      const ai=Array.isArray(item.aiValues)?item.aiValues.join(" / "):"—";
+      const hosts=Array.isArray(item.aiObservations)?item.aiObservations.map(x=>x.host).filter(Boolean).join(", "):"";
+      return '<div style="padding:9px 0;border-top:1px solid var(--border,#333)"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><strong>'+esc(item.market||"Market")+'</strong><span class="muted" style="font-size:12px">'+esc(verdictNames[item.verdict]||item.verdict||"—")+'</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;font-size:13px"><div>Parser: <strong>'+esc(parser)+'</strong></div><div>AI: <strong>'+esc(ai)+'</strong></div></div>'+(hosts?'<div class="muted" style="font-size:11px;margin-top:4px">AI source: '+esc(hosts)+'</div>':"")+'</div>';
+     }).join("");
+     const generated=report.generatedAt?new Date(report.generatedAt).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Kolkata"}):"समय उपलब्ध नहीं";
+     aiBox.innerHTML+='<section style="margin:12px 0;padding:10px;border:1px solid var(--border,#8b7445);border-radius:9px"><h3 style="font-size:14px;margin:0 0 5px">AI और Parser तुलना रिपोर्ट</h3><p class="muted" style="font-size:11px;margin:0 0 8px">Report: '+esc(generated)+' · कुल '+esc(summary.marketsCompared??0)+' मार्केट</p><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;font-size:12px"><span>मिलान: '+esc(summary.matches??0)+'</span><span>अंतर: '+esc(summary.conflicts??0)+'</span><span>AI only: '+esc(summary.aiOnly??0)+'</span><span>Parser only: '+esc(summary.parserOnly??0)+'</span><span>No data: '+esc(summary.noData??0)+'</span></div>'+marketRows+'</section>';
+    }
+   }catch(reportError){console.warn("AI/parser comparison report could not load:",reportError.message);}
   }
   box.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0"><strong style="color:'+color+'">'+esc(labels[data.status]||data.status||"Unknown")+'</strong><span class="muted">Last check: '+esc(when)+'</span></div><p style="margin:6px 0;white-space:pre-wrap">'+esc(data.message||"कोई विवरण नहीं")+'</p><p class="muted" style="margin:4px 0">कुल Source Requests: '+esc(data.attempts??diagnostics.length)+' · हर वेबसाइट की स्थिति नीचे</p>'+buildSourceCityChart(diagnostics);
  }catch(error){
