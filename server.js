@@ -8,6 +8,7 @@ const jwt = require("jsonwebtoken");
 const path = require("path");
 const XLSX = require("xlsx");
 const { createResultCardPng } = require("./scripts/telegram-result-card");
+const { syncPublicSnapshots } = require("./scripts/public-snapshot");
 
 const app = express();
 // Render runs behind one trusted proxy; use the original client IP for login throttling.
@@ -1886,112 +1887,11 @@ function syncPublicSnapshot() {
 async function syncPublicSnapshotOnce() {
   const token = process.env.GITHUB_TOKEN;
   if (!token) {
-    console.warn("GITHUB_TOKEN is not configured; public static snapshot was not updated.");
+    console.warn("GITHUB_TOKEN is not configured; public static snapshots were not updated.");
     return false;
   }
   const repo = process.env.GITHUB_REPO || "jasmelsolanki2017-svg/rk-bhai-results-portal-";
-  // Snapshot must use the same approved-city visibility rule as the live public API.
-  const approvedCities = await City.find({ status: "approved" })
-    .select("cityName expectedTime").sort({ cityName: 1 }).lean();
-  const approvedCityIds = approvedCities.map(c => c._id);
-  const filter = {
-    published: true,
-    deleted: { $ne: true },
-    $or: [{ ownerUserId: null }, { ownerUserId: { $exists: false } }, { cityId: { $in: approvedCityIds } }]
-  };
-  const results = await Result.find(filter)
-    .select("title resultText resultDate sourceUrl verificationMeta createdAt")
-    .sort({ resultDate: -1, title: 1 }).limit(20000).lean();
-  const cityMap = new Map();
-  for (const c of approvedCities) cityMap.set(String(c.cityName).trim().toLocaleLowerCase("en"), { cityName: c.cityName, expectedTime: c.expectedTime || "" });
-  for (const r of results) {
-    const key = String(r.title || "").trim().toLocaleLowerCase("en");
-    if (key && !cityMap.has(key)) cityMap.set(key, { cityName: String(r.title).trim(), expectedTime: "" });
-  }
-  const cities = [...cityMap.values()].sort((a,b) => a.cityName.localeCompare(b.cityName));
-  const snapshot = {
-    app: "rk-bhai-results-portal",
-    updatedAt: new Date().toISOString(),
-    results: results.map(r => ({
-      _id: String(r._id),
-      title: r.title,
-      resultText: r.resultText,
-      resultDate: r.resultDate,
-      sourceUrl: r.sourceUrl || "",
-      verificationMeta: r.verificationMeta || null,
-      createdAt: r.createdAt || null
-    })),
-    cities
-  };
-  // Keep public data on its own branch so snapshot updates do not redeploy this Render service.
-  const snapshotBranch = "public-data";
-  const apiUrl = "https://api.github.com/repos/" + repo + "/contents/data/public-results.json";
-  const headers = {
-    "Authorization": "Bearer " + token,
-    "Accept": "application/vnd.github+json",
-    "X-GitHub-Api-Version": "2022-11-28"
-  };
-  const currentResponse = await fetch(apiUrl + "?ref=" + snapshotBranch, { headers });
-  let sha;
-  if (currentResponse.ok) {
-    const current = await currentResponse.json();
-    sha = current.sha;
-
-    // The Contents API may omit content for large files. Read the exact blob
-    // instead; never treat an unavailable body as an empty snapshot.
-    let currentText = "";
-    if (current.encoding === "base64" && current.content) {
-      currentText = Buffer.from(String(current.content).replace(/\n/g, ""), "base64").toString("utf8");
-    } else if (current.git_url) {
-      const blobResponse = await fetch(current.git_url, { headers });
-      if (!blobResponse.ok) {
-        throw new Error("GitHub snapshot blob read failed: HTTP " + blobResponse.status);
-      }
-      const blob = await blobResponse.json();
-      if (blob.encoding === "base64" && blob.content) {
-        currentText = Buffer.from(String(blob.content).replace(/\n/g, ""), "base64").toString("utf8");
-      }
-    }
-
-    // Fail closed: do not overwrite a published snapshot unless its full body
-    // was retrieved and parsed successfully.
-    if (!currentText.trim()) {
-      throw new Error("Existing public snapshot body unavailable; refusing unsafe overwrite.");
-    }
-    let currentSnapshot;
-    try {
-      currentSnapshot = JSON.parse(currentText);
-    } catch (compareError) {
-      throw new Error("Existing public snapshot is unreadable; refusing overwrite: " + compareError.message);
-    }
-    const stablePublicData = value => JSON.stringify({
-      app: value.app,
-      results: value.results,
-      cities: value.cities
-    });
-    if (stablePublicData(currentSnapshot) === stablePublicData(snapshot)) {
-      console.log("Public results snapshot unchanged; GitHub commit skipped:", results.length, "results");
-      return true;
-    }
-  } else if (currentResponse.status !== 404) {
-    throw new Error("GitHub file lookup returned " + currentResponse.status);
-  }
-  const payload = {
-    message: "Update public results snapshot",
-    content: Buffer.from(JSON.stringify(snapshot, null, 2) + "\n", "utf8").toString("base64"),
-    branch: snapshotBranch
-  };
-  if (sha) payload.sha = sha;
-  const writeResponse = await fetch(apiUrl, {
-    method: "PUT",
-    headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
-  if (!writeResponse.ok) {
-    const detail = await writeResponse.text();
-    throw new Error("GitHub snapshot update returned " + writeResponse.status + ": " + detail.slice(0, 300));
-  }
-  console.log("Public results snapshot updated on GitHub:", results.length, "results");
+  await syncPublicSnapshots({ Result, City, token, repo, branch: "public-data" });
   return true;
 }
 
