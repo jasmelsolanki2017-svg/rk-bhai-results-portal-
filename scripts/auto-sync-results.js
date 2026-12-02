@@ -44,6 +44,7 @@ function runDeepSeekSequentially(task) {
 const sourceDiagnostics = [];
 const REPO = process.env.GITHUB_REPOSITORY || "jasmelsolanki2017-svg/rk-bhai-results-portal-";
 const SNAPSHOT_BRANCH = "public-data";
+const { syncPublicSnapshots } = require("./public-snapshot");
 const STATUS_FILE = "data/auto-sync-status.json";
 let sourceFetchAttempts = 0;
 let sourceHttpStatus = null;
@@ -1004,100 +1005,7 @@ function buildConsensus(observations) {
 async function updatePublicSnapshot() {
   const token = process.env.GITHUB_TOKEN;
   if (!token) throw new Error("GitHub Actions token is missing.");
-  const approvedCities = await City.find({ status: "approved" })
-    .select("cityName expectedTime").sort({ cityName: 1 }).lean();
-  const approvedCityIds = approvedCities.map(city => city._id);
-  const filter = {
-    published: true,
-    deleted: { $ne: true },
-    $or: [{ ownerUserId: null }, { ownerUserId: { $exists: false } }, { cityId: { $in: approvedCityIds } }]
-  };
-  const results = await Result.find(filter)
-    .select("title resultText resultDate sourceUrl verificationMeta createdAt")
-    .sort({ resultDate: -1, title: 1 }).limit(20000).lean();
-  const cityMap = new Map();
-  for (const city of approvedCities) {
-    cityMap.set(String(city.cityName).trim().toLowerCase(), {
-      cityName: city.cityName, expectedTime: city.expectedTime || ""
-    });
-  }
-  for (const row of results) {
-    const key = String(row.title || "").trim().toLowerCase();
-    if (key && !cityMap.has(key)) cityMap.set(key, { cityName: row.title, expectedTime: "" });
-  }
-  const snapshot = {
-    app: "rk-bhai-results-portal",
-    updatedAt: new Date().toISOString(),
-    results: results.map(row => ({
-      _id: String(row._id), title: row.title, resultText: row.resultText,
-      resultDate: row.resultDate, sourceUrl: row.sourceUrl || "", verificationMeta: row.verificationMeta || null, createdAt: row.createdAt || null
-    })),
-    cities: [...cityMap.values()].sort((a, b) => a.cityName.localeCompare(b.cityName))
-  };
-
-  const apiUrl = "https://api.github.com/repos/" + REPO + "/contents/data/public-results.json";
-  const headers = {
-    Authorization: "Bearer " + token,
-    Accept: "application/vnd.github+json",
-    "X-GitHub-Api-Version": "2022-11-28"
-  };
-  const currentResponse = await fetch(apiUrl + "?ref=" + SNAPSHOT_BRANCH, { headers });
-  let sha;
-  if (currentResponse.ok) {
-    const current = await currentResponse.json();
-    sha = current.sha;
-
-    // GitHub Contents API omits the file body for larger files. Read the exact
-    // blob by SHA instead of treating a missing body as an empty snapshot.
-    let oldText = "";
-    if (current.encoding === "base64" && current.content) {
-      oldText = Buffer.from(String(current.content).replace(/\\n/g, ""), "base64").toString("utf8");
-    } else if (current.git_url) {
-      const blobResponse = await fetch(current.git_url, { headers });
-      if (!blobResponse.ok) {
-        throw new Error("GitHub snapshot blob read failed: HTTP " + blobResponse.status);
-      }
-      const blob = await blobResponse.json();
-      if (blob.encoding === "base64" && blob.content) {
-        oldText = Buffer.from(String(blob.content).replace(/\\n/g, ""), "base64").toString("utf8");
-      }
-    }
-
-    // Fail closed: never replace an existing snapshot unless its current
-    // contents were successfully read and parsed.
-    if (!oldText.trim()) {
-      throw new Error("Existing public snapshot body unavailable; refusing unsafe overwrite.");
-    }
-    let old;
-    try {
-      old = JSON.parse(oldText);
-    } catch (error) {
-      throw new Error("Existing public snapshot is unreadable; refusing overwrite: " + error.message);
-    }
-    const stableSnapshot = value => JSON.stringify({
-      app: value.app, results: value.results, cities: value.cities
-    });
-    if (stableSnapshot(old) === stableSnapshot(snapshot)) {
-      console.log("Public snapshot unchanged; GitHub write skipped.");
-      return;
-    }
-  } else if (currentResponse.status !== 404) {
-    throw new Error("GitHub snapshot lookup failed: HTTP " + currentResponse.status);
-  }
-
-  const payload = {
-    message: "Auto-sync published results",
-    content: Buffer.from(JSON.stringify(snapshot, null, 2) + "\n", "utf8").toString("base64"),
-    branch: SNAPSHOT_BRANCH
-  };
-  if (sha) payload.sha = sha;
-  const write = await fetch(apiUrl, {
-    method: "PUT",
-    headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
-  });
-  if (!write.ok) throw new Error("GitHub snapshot write failed: HTTP " + write.status + " " + (await write.text()).slice(0, 300));
-  console.log("Public GitHub Pages snapshot updated:", results.length, "records.");
+  await syncPublicSnapshots({ Result, City, token, repo: REPO, branch: SNAPSHOT_BRANCH });
 }
 
 async function main() {
