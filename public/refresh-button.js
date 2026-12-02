@@ -2,7 +2,9 @@
   if (document.getElementById("globalRefreshButton")) return;
   const style = document.createElement("style");
   style.textContent = `
-    #globalRefreshButton{position:fixed;right:18px;bottom:22px;z-index:9998;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 17px;border:1px solid #d7ad55;border-radius:999px;background:linear-gradient(145deg,#493719,#21190e);color:#ffe5a5;font:700 14px system-ui,Arial,sans-serif;box-shadow:0 5px 22px #0009;cursor:pointer}
+    #globalRefreshButton{position:fixed;right:18px;bottom:22px;z-index:9998;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 17px;border:1px solid rgba(255,255,255,.48);border-radius:999px;background:linear-gradient(120deg,#087cf0 0%,#6938d7 52%,#d6339b 100%);color:#fff;font:800 14px system-ui,Arial,sans-serif;box-shadow:0 6px 22px rgba(51,75,210,.42),inset 0 1px 0 rgba(255,255,255,.3);cursor:pointer;transition:transform .18s,filter .18s}
+    #globalRefreshButton:hover{filter:brightness(1.12);transform:translateY(-2px)}
+    #globalRefreshButton:disabled{opacity:.8;cursor:wait;filter:saturate(.75)}
     #globalRefreshButton:active{transform:scale(.96)}
     #globalRefreshButton .refresh-icon{font-size:20px;line-height:1}
     #globalRefreshButton:focus-visible{outline:3px solid #fff;outline-offset:3px}
