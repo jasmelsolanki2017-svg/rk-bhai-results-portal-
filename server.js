@@ -72,9 +72,6 @@ const publicFrontendApiPaths = new Set([
   "/api/public/popup-ad",
   "/api/public/popup-ads",
   "/api/public/blink-messages",
-  "/api/visitor/track",
-  "/api/visitor/heartbeat",
-  "/api/public/online",
   "/api/robot/chat"
 ]);
 app.use((req, res, next) => {
@@ -108,7 +105,7 @@ async function hasAdminSession(req) {
 // Admin HTML routes are gated before static files are served. Without a valid
 // admin cookie, only the standalone username/password page is returned.
 app.use((req, res, next) => {
-  const adminPages = new Set(["/admin", "/admin/audit", "/admin/", "/admin/advertisements", "/admin.html", "/admin/export.html", "/admin/backup.html", "/visitors.html", "/admin-demo-redeem.html", "/admin-demo-users.html", "/admin-demo-all-users.html", "/admin-demo-plays.html", "/admin-demo-ledger.html", "/admin-demo-approval.html", "/admin-demo-user-view.html", "/admin-chandigarh-points.html"]);
+  const adminPages = new Set(["/admin", "/admin/audit", "/admin/", "/admin/advertisements", "/admin.html", "/admin/export.html", "/admin/backup.html", "/admin-demo-redeem.html", "/admin-demo-users.html", "/admin-demo-all-users.html", "/admin-demo-plays.html", "/admin-demo-ledger.html", "/admin-demo-approval.html", "/admin-demo-user-view.html", "/admin-chandigarh-points.html"]);
   if (!adminPages.has(req.path)) return next();
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
   res.setHeader("Pragma", "no-cache");
@@ -302,21 +299,6 @@ async function notifyTelegramPublishedResult(row) {
     console.error("Telegram photo publish notification failed:", error.message);
   }
 }
-
-// Store one record for every public page load from either frontend.
-const VisitorVisit = mongoose.model("VisitorVisit", new mongoose.Schema({
-  site: { type: String, enum: ["github_pages", "render"], required: true },
-  visitorId: { type: String, default: "", index: true },
-  createdAt: { type: Date, default: Date.now, index: true }
-}, { versionKey: false }));
-
-// One active presence record per browser tab; no IP or personal details are stored.
-const OnlineVisitor = mongoose.model("OnlineVisitor", new mongoose.Schema({
-  sessionId: { type: String, required: true, unique: true },
-  site: { type: String, enum: ["github_pages", "render"], required: true },
-  lastSeen: { type: Date, default: Date.now, index: true }
-}, { versionKey: false }));
-
 
 // Prefer a pre-generated bcrypt hash. ADMIN_PASSWORD is supported for simple
 // Render setup and is converted to a bcrypt hash once when the process starts.
@@ -1119,138 +1101,6 @@ function indiaDateKey(date) {
   }).format(date);
 }
 
-// Public endpoint: intentionally stores no IP address, cookie, or personal identifier.
-app.post("/api/visitor/track", async (req, res) => {
-  try {
-    const site = req.body?.site;
-    const visitorId = req.body?.visitorId;
-    if (!["github_pages", "render"].includes(site)) {
-      return res.status(400).json({ error: "Invalid visitor source." });
-    }
-    if (typeof visitorId !== "string" || !/^[a-f0-9-]{20,64}$/i.test(visitorId)) {
-      return res.status(400).json({ error: "Invalid visitor identifier." });
-    }
-    await VisitorVisit.create({ site, visitorId });
-    res.setHeader("Cache-Control", "no-store");
-    res.status(202).json({ ok: true });
-  } catch (error) {
-    console.error("Visitor tracking failed:", error.message);
-    res.status(503).json({ error: "Visitor tracking temporarily unavailable." });
-  }
-});
-
-// Heartbeat refreshes active presence; a tab is online while seen in the last 90 seconds.
-app.post("/api/visitor/heartbeat", async (req, res) => {
-  try {
-    const { site, sessionId } = req.body || {};
-    if (!["github_pages", "render"].includes(site) || typeof sessionId !== "string" || !/^[a-f0-9-]{20,64}$/i.test(sessionId)) {
-      return res.status(400).json({ error: "Invalid online session." });
-    }
-    await OnlineVisitor.updateOne({ sessionId }, { $set: { site, lastSeen: new Date() } }, { upsert: true });
-    res.setHeader("Cache-Control", "no-store");
-    res.status(202).json({ ok: true });
-  } catch (error) {
-    console.error("Online heartbeat failed:", error.message);
-    res.status(503).json({ error: "Online status temporarily unavailable." });
-  }
-});
-
-app.get("/api/public/online", async (req, res) => {
-  try {
-    const activeSince = new Date(Date.now() - 90 * 1000);
-    const count = await OnlineVisitor.countDocuments({ lastSeen: { $gte: activeSince } });
-    res.setHeader("Cache-Control", "no-store");
-    res.json({ online: count });
-  } catch (error) {
-    console.error("Online count failed:", error.message);
-    res.status(503).json({ online: null });
-  }
-});
-
-app.get("/api/admin/visitors", adminOnly, async (req, res) => {
-  try {
-    const todayKey = indiaDateKey(new Date());
-    const todayStart = indiaDayStart(todayKey);
-    const tomorrowStart = new Date(todayStart.getTime() + 86400000);
-    const yesterdayStart = new Date(todayStart.getTime() - 86400000);
-    const last7Start = new Date(todayStart.getTime() - 6 * 86400000);
-    const last30Start = new Date(todayStart.getTime() - 29 * 86400000);
-    const activeStart = new Date(Date.now() - 5 * 60 * 1000);
-    const [facet] = await VisitorVisit.aggregate([{
-      $facet: {
-        totals: [{
-          $group: {
-            _id: null,
-            total: { $sum: 1 },
-            today: { $sum: { $cond: [{ $and: [{ $gte: ["$createdAt", todayStart] }, { $lt: ["$createdAt", tomorrowStart] }] }, 1, 0] } },
-            yesterday: { $sum: { $cond: [{ $and: [{ $gte: ["$createdAt", yesterdayStart] }, { $lt: ["$createdAt", todayStart] }] }, 1, 0] } },
-            last7: { $sum: { $cond: [{ $gte: ["$createdAt", last7Start] }, 1, 0] } },
-            last30: { $sum: { $cond: [{ $gte: ["$createdAt", last30Start] }, 1, 0] } }
-          }
-        }],
-        todayBySite: [
-          { $match: { createdAt: { $gte: todayStart, $lt: tomorrowStart } } },
-          { $group: { _id: "$site", count: { $sum: 1 } } }
-        ],
-        allBySite: [
-          { $group: { _id: "$site", count: { $sum: 1 } } }
-        ],
-        recent5m: [
-          { $match: { createdAt: { $gte: activeStart } } },
-          { $count: "count" }
-        ],
-        daily: [
-          { $match: { createdAt: { $gte: last7Start, $lt: tomorrowStart } } },
-          { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Kolkata" } }, count: { $sum: 1 } } },
-          { $sort: { _id: 1 } }
-        ]
-      }
-    }]);
-    // Count one anonymous browser identifier once per India calendar day.
-    const uniqueDaily = await VisitorVisit.aggregate([
-      { $match: { visitorId: { $type: "string", $ne: "" }, createdAt: { $gte: last30Start, $lt: tomorrowStart } } },
-      { $group: {
-        _id: {
-          day: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Kolkata" } },
-          visitorId: "$visitorId"
-        }
-      }},
-      { $group: { _id: "$_id.day", count: { $sum: 1 } } },
-      { $sort: { _id: 1 } }
-    ]);
-    const totals = facet?.totals?.[0] || {};
-    const countFor = (rows, key) => rows.find(row => row._id === key)?.count || 0;
-    const uniqueToday = countFor(uniqueDaily, todayKey);
-    const uniqueYesterday = countFor(uniqueDaily, indiaDateKey(yesterdayStart));
-    const uniqueLast7 = uniqueDaily.filter(row => row._id >= indiaDateKey(last7Start) && row._id <= todayKey).reduce((sum, row) => sum + row.count, 0);
-    const uniqueLast30 = uniqueDaily.reduce((sum, row) => sum + row.count, 0);
-    res.setHeader("Cache-Control", "no-store");
-    res.json({
-      timezone: "Asia/Kolkata",
-      today: totals.today || 0,
-      yesterday: totals.yesterday || 0,
-      last7: totals.last7 || 0,
-      last30: totals.last30 || 0,
-      total: totals.total || 0,
-      recent5m: facet?.recent5m?.[0]?.count || 0,
-      newVisitors: {
-        today: uniqueToday,
-        yesterday: uniqueYesterday,
-        last7: uniqueLast7,
-        last30: uniqueLast30,
-        daily: uniqueDaily.filter(row => row._id >= indiaDateKey(last7Start))
-      },
-      sites: {
-        github_pages: { today: countFor(facet?.todayBySite || [], "github_pages"), total: countFor(facet?.allBySite || [], "github_pages") },
-        render: { today: countFor(facet?.todayBySite || [], "render"), total: countFor(facet?.allBySite || [], "render") }
-      },
-      daily: facet?.daily || []
-    });
-  } catch (error) {
-    console.error("Visitor analytics failed:", error.message);
-    res.status(503).json({ error: "Visitor analytics load nahi ho paya." });
-  }
-});
 app.get("/api/admin/export.xlsx", adminOnly, async (req, res) => {
   const [users, cities, results] = await Promise.all([
     User.find().select("name username mobile email active expiresAt createdAt").lean(),
