@@ -1,6 +1,49 @@
 <!doctype html>
-<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><title>👑 Satta king 👑 | 👑 Super User Management</title><link rel="stylesheet" href="/style.css"></head>
-<body><header class="pro-header"><div class="pro-brand"><div class="brand-mark">👑 Satta king 👑</div><div><div class="brand">👑 Satta king 👑</div><p>PORTAL CONTROL CENTER</p></div></div><div class="pro-header-right"><span class="admin-live-dot">ADMIN WORKSPACE</span><a class="pro-nav-link" href="/">View Website ↗</a></div></header><main class="pro-main">
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><title>👑 Satta king 👑 | 👑 Super User Management</title><link rel="stylesheet" href="/style.css?v=20261202-compact-superusers"><style>
+/* Compact layout only for Super User / Account Control pages */
+.superuser-management-page .pro-main{width:min(1040px,96%);margin:14px auto}
+.superuser-management-page .pro-welcome{padding:12px 16px;margin:0 0 12px;gap:12px;border-radius:14px}
+.superuser-management-page .pro-welcome h1{font-size:clamp(21px,4vw,28px);margin:3px 0}
+.superuser-management-page .pro-welcome p{font-size:12px;margin:4px 0}
+.superuser-management-page .pro-shortcuts{gap:7px;margin:8px 0 12px}
+.superuser-management-page .pro-shortcuts a{padding:8px 10px;font-size:12px;border-radius:9px}
+.superuser-management-page .admin-box{padding:13px;margin-bottom:12px;border-radius:13px}
+.superuser-management-page .admin-box h2{font-size:17px;margin:2px 0 8px}
+.superuser-management-page .admin-box h3{font-size:15px;margin:2px 0 6px}
+.superuser-management-page .admin-box p{font-size:12px;line-height:1.45;margin:5px 0 9px}
+.superuser-management-page .section-kicker{font-size:10px;margin-bottom:4px}
+.superuser-management-page form{gap:7px}
+.superuser-management-page label{font-size:12px;margin:3px 0}
+.superuser-management-page input:not([type=checkbox]),.superuser-management-page select,.superuser-management-page textarea{min-height:37px;padding:8px 10px;font-size:13px;border-radius:8px}
+.superuser-management-page button,.superuser-management-page .actions a{min-height:34px;padding:7px 10px;font-size:12px;border-radius:8px}
+.superuser-management-page .user-manage-card{padding:12px;margin:9px 0;border-radius:12px;gap:9px}
+.superuser-management-page .user-card-head{gap:8px;margin-bottom:8px}
+.superuser-management-page .user-identity h3{font-size:16px;margin:2px 0}
+.superuser-management-page .user-number,.superuser-management-page .username-tag,.superuser-management-page .account-status{font-size:10px;padding:3px 7px}
+.superuser-management-page .user-details-grid{gap:7px;margin:7px 0}
+.superuser-management-page .user-details-grid>div{padding:7px 9px;border-radius:8px}
+.superuser-management-page .user-details-grid small{font-size:10px}
+.superuser-management-page .user-details-grid b{font-size:12px;overflow-wrap:anywhere}
+.superuser-management-page .expiry-controls{gap:8px;margin-top:8px}
+.superuser-management-page .expiry-field{gap:5px;padding:8px;border-radius:9px}
+.superuser-management-page .expiry-field label{font-size:11px}
+.superuser-management-page .expiry-field input{min-height:34px}
+.superuser-management-page .actions{gap:6px}
+.superuser-management-page .form-grid{gap:7px}
+.superuser-management-page #usersList{display:grid;gap:8px}
+.superuser-management-page #usersList .user-manage-card{margin:0}
+.superuser-management-page .pro-back{padding:7px 10px;font-size:12px}
+@media(max-width:600px){
+ .superuser-management-page .pro-main{width:96%;margin:10px auto}
+ .superuser-management-page .pro-welcome{padding:10px 12px}
+ .superuser-management-page .admin-box{padding:10px}
+ .superuser-management-page .user-details-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .superuser-management-page .expiry-controls{grid-template-columns:1fr}
+ .superuser-management-page .user-card-head{align-items:flex-start}
+ .superuser-management-page .actions button{flex:1 1 auto}
+}
+</style></head>
+<body class="superuser-management-page"><header class="pro-header"><div class="pro-brand"><div class="brand-mark">👑 Satta king 👑</div><div><div class="brand">👑 Satta king 👑</div><p>PORTAL CONTROL CENTER</p></div></div><div class="pro-header-right"><span class="admin-live-dot">ADMIN WORKSPACE</span><a class="pro-nav-link" href="/">View Website ↗</a></div></header><main class="pro-main">
 <section class="pro-welcome"><div><span class="eyebrow">ACCOUNT CONTROL</span><h1 id="userManagementTitle">User Management</h1><p id="userManagementDescription">Users, access duration और city approval requests manage करें।</p></div><a class="pro-back" href="/admin">← Dashboard</a></section><details id="demoQuickMenu" class="demo-quick-menu" hidden><summary aria-label="Demo User Management menu">⋮</summary><nav><a href="/admin-demo-all-users.html">👥 All Demo Users</a><a href="/admin-demo-plays.html">🛑 Plays / Not OK</a><a href="/admin-demo-ledger.html">📅 User-wise हिसाब</a><a href="/admin-demo-approval.html">✅ Approval & Wallet</a></nav></details><style>.demo-quick-menu{position:relative;display:flex;justify-content:flex-end;margin:-8px 0 12px}.demo-quick-menu[hidden]{display:none}.demo-quick-menu>summary{list-style:none;cursor:pointer;width:44px;height:44px;border:1px solid #8c7540;border-radius:50%;display:grid;place-items:center;font-size:29px;color:#f4d58b;background:#211a0d}.demo-quick-menu>summary::-webkit-details-marker{display:none}.demo-quick-menu nav{position:absolute;z-index:20;right:0;top:50px;min-width:230px;padding:8px;border:1px solid #8c7540;border-radius:12px;background:#171208;box-shadow:0 12px 28px #0009}.demo-quick-menu nav a{display:block;padding:12px 10px;color:#f4e5bd;text-decoration:none;border-bottom:1px solid #ffffff18}.demo-quick-menu nav a:last-child{border-bottom:0}.demo-quick-menu nav a:active{background:#59451d}</style><nav class="pro-shortcuts"><a href="/admin"><span>▦</span> Dashboard</a><a href="/admin-superusers.html">👑 Super User Management</a><a href="/admin-demo-users.html">🎮 Demo User Management</a></nav>
 <section id="loginBox" class="admin-box" hidden><h2>Admin Login</h2><form id="loginForm"><input name="username" autocomplete="username" placeholder="Username" required><input name="password" type="password" autocomplete="current-password" placeholder="Password" required><button type="submit">Login</button></form><p id="loginMsg" class="muted"></p></section>
 <div id="managePanel" hidden>
