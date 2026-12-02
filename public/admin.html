@@ -66,10 +66,12 @@
 #recordSection,#chartSection{padding:10px!important;margin-bottom:10px!important;border-radius:11px!important}
 #recordSection .section-kicker{font-size:9px!important;line-height:1.15;margin:0 0 2px!important;letter-spacing:.9px}
 #recordSection h2,#chartSection .admin-top h2{font-size:15px!important;line-height:1.2!important;margin:2px 0 7px!important}
-#resultForm{display:grid!important;grid-template-columns:1fr!important;gap:3px!important;margin:0!important}
-#resultForm>label{font-size:11px!important;line-height:1.2!important;margin:3px 0 0!important}
-#resultForm input:not([type="hidden"]){box-sizing:border-box!important;width:100%!important;min-height:34px!important;height:34px!important;padding:6px 9px!important;font-size:12px!important;margin:0!important;border-radius:8px!important}
-#resultForm .city-picker{margin:0!important}
+#resultForm{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px 10px!important;margin:0!important;align-items:end!important}
+#resultForm .record-field{display:flex!important;flex-direction:column!important;gap:3px!important;min-width:0!important}
+#resultForm .record-field>label{font-size:11px!important;line-height:1.2!important;margin:0!important}
+#resultForm input:not([type="hidden"]){box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:34px!important;height:34px!important;padding:6px 9px!important;font-size:12px!important;margin:0!important;border-radius:8px!important}
+#resultForm .city-picker{margin:0!important;width:100%!important;min-width:0!important}
+#resultForm .check,#resultForm .form-actions{grid-column:1/-1!important}
 #resultForm .check{display:flex!important;align-items:center;gap:7px!important;margin:4px 0!important;font-size:11px!important}
 #resultForm .check input{width:16px!important;height:16px!important;min-height:16px!important;margin:0!important}
 #resultForm .form-actions{display:flex!important;gap:6px!important;margin-top:4px!important}
@@ -88,6 +90,8 @@
 @media(max-width:600px){
  #recordSection,#chartSection{padding:8px!important}
  #resultForm input:not([type="hidden"]){height:32px!important;min-height:32px!important;font-size:11px!important}
+ #resultForm{gap:7px 8px!important}
+ #resultForm .record-field>label{font-size:10px!important}
  #chartSection .archive-filters{padding:7px!important;gap:4px 6px!important}
  #chartSection .archive-filters label{font-size:9px!important}
  #chartSection .archive-filters select,#chartSection .archive-filters input{height:31px!important;min-height:31px!important;font-size:10px!important}
@@ -110,10 +114,10 @@
     <div class="section-kicker">RECORD MANAGEMENT</div><h2 id="formTitle">नया रिकॉर्ड जोड़ें</h2>
     <form id="resultForm">
       <input name="editId" type="hidden">
-      <label>शहर / मार्केट / शीर्षक</label><div class="city-picker"><input name="title" id="resultTitle" placeholder="शहर का नाम लिखें या यहाँ टैप करें" maxlength="100" autocomplete="off" required aria-autocomplete="list" aria-controls="titleSuggestions"><div id="titleSuggestions" class="city-suggestions" hidden></div></div>
-      <label>परिणाम / रिकॉर्ड</label><input name="resultText" placeholder="परिणाम / सूचना" maxlength="300" required>
-      <label>तारीख</label><input name="resultDate" type="date" required>
-      <label>सोर्स लिंक (वैकल्पिक)</label><input name="sourceUrl" type="url" placeholder="https://...">
+      <div class="record-field"><label>शहर / मार्केट / शीर्षक</label><div class="city-picker"><input name="title" id="resultTitle" placeholder="शहर का नाम लिखें या यहाँ टैप करें" maxlength="100" autocomplete="off" required aria-autocomplete="list" aria-controls="titleSuggestions"><div id="titleSuggestions" class="city-suggestions" hidden></div></div></div>
+      <div class="record-field"><label>परिणाम / रिकॉर्ड</label><input name="resultText" placeholder="परिणाम / सूचना" maxlength="300" required></div>
+      <div class="record-field"><label>तारीख</label><input name="resultDate" type="date" required></div>
+      <div class="record-field"><label>सोर्स लिंक (वैकल्पिक)</label><input name="sourceUrl" type="url" placeholder="https://..."></div>
       <label class="check"><input name="published" type="checkbox"> प्रकाशित करें</label>
       <div class="form-actions"><button id="saveRecord" type="submit">रिकॉर्ड सेव करें</button><button id="cancelEdit" type="button" class="secondary" hidden>एडिट रद्द करें</button></div>
     </form>
