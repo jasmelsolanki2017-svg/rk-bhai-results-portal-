@@ -1800,26 +1800,13 @@ body.theme-light .site-footer-inner>small{color:#475569!important}
 }
 
 
-/* Colorful market-name headers in the monthly history chart */
+/* Monthly chart market-name cell background matches the notice box; text color stays unchanged */
 .public-chart-panel .history-table thead th:not(.date-col){
-  background:linear-gradient(125deg,#0e7490 0%,#4338ca 52%,#a21caf 100%)!important;
-  color:#fff!important;
-  border-color:#818cf8!important;
-  text-shadow:0 1px 3px rgba(0,0,0,.28)!important;
-  font-weight:800!important;
+  background:linear-gradient(110deg,#78350f,#7c2d12)!important;
+  border-color:#f59e0b!important;
 }
 body.theme-light .public-chart-panel .history-table thead th:not(.date-col){
-  background:linear-gradient(125deg,#0891b2 0%,#6366f1 52%,#c026d3 100%)!important;
-  color:#fff!important;
+  background:linear-gradient(110deg,#78350f,#7c2d12)!important;
+  border-color:#f59e0b!important;
 }
 
-
-/* Match monthly chart market-name text to the warm notice-box text */
-.public-chart-panel .history-table tbody th{
-  color:#fef3c7!important;
-  text-shadow:0 1px 2px rgba(0,0,0,.28)!important;
-}
-body.theme-light .public-chart-panel .history-table tbody th{
-  color:#92400e!important;
-  text-shadow:none!important;
-}
