@@ -7,6 +7,8 @@ on:
       - 'scripts/auto-sync-results.js'
       - 'scripts/public-snapshot.js'
       - 'scripts/build-ai-parser-report.js'
+      - 'server.js'
+      - 'public/admin.js'
       - '.github/workflows/automatic-result-sync.yml'
   workflow_dispatch:
   schedule:
@@ -37,6 +39,7 @@ jobs:
           node --check scripts/import-historical-results.js
           node --check server.js
           node --check public/app.js
+          node --check public/admin.js
           node --check scripts/build-ai-parser-report.js
 
   sync:
