@@ -1759,3 +1759,42 @@ body.theme-light .site-footer-inner>small{color:#475569!important}
  .public-chart-panel{border-radius:14px!important}
  .site-info-panel{border-radius:12px!important}
 }
+
+
+/* Colorful dedicated styling for the "अगला आने वाला रिजल्ट" box */
+#nextResultHighlight .next-market-card{
+  border:1px solid rgba(91,210,255,.85)!important;
+  background:linear-gradient(118deg,#123b70 0%,#35216f 48%,#6b245e 100%)!important;
+  box-shadow:0 7px 24px rgba(25,105,210,.28),inset 0 1px 0 rgba(255,255,255,.18)!important;
+  color:#fff!important;
+}
+#nextResultHighlight .next-market-card:before{
+  width:5px!important;
+  background:linear-gradient(180deg,#63f5df,#ffe36e,#ff80c8)!important;
+}
+#nextResultHighlight .next-market-kicker{color:#9ff8ee!important}
+#nextResultHighlight .next-market-main h3{color:#fff!important;text-shadow:0 2px 12px #0005}
+#nextResultHighlight .next-market-main p{color:#e2e8ff!important}
+#nextResultHighlight .next-market-time{
+  border:1px solid rgba(255,226,119,.9)!important;
+  background:linear-gradient(145deg,#ffe88b,#ffad55)!important;
+  color:#35204f!important;
+  box-shadow:0 3px 12px rgba(0,0,0,.2)!important;
+}
+#nextResultHighlight .next-market-foot{
+  border-top-color:rgba(255,255,255,.25)!important;
+  color:#e4eaff!important;
+}
+#nextResultHighlight .next-market-pulse{
+  background:#75ffd0!important;
+  box-shadow:0 0 0 4px rgba(117,255,208,.2),0 0 12px #75ffd0!important;
+}
+#nextResultHighlight .next-market-empty{
+  border:1px solid #57c9f4!important;
+  background:linear-gradient(115deg,#123b70,#42216f 58%,#6b245e)!important;
+  color:#fff!important;
+  box-shadow:0 5px 18px rgba(25,105,210,.22)!important;
+}
+@media(max-width:600px){
+  #nextResultHighlight .next-market-card{border-radius:13px!important}
+}
