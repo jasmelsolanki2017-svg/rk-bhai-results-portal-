@@ -31,6 +31,36 @@
  .dashboard-latest-results .top-result-card h3{font-size:13px!important}
  .dashboard-latest-results .top-result-values{font-size:20px!important}
 }
+
+/* Premium colourful Admin Menu buttons */
+.dashboard-side-menu{background:linear-gradient(165deg,#17130d 0%,#090909 72%)!important;border:1px solid #8f6b2d!important;box-shadow:0 18px 55px #000c, inset 0 1px #f7d98a22!important}
+.dashboard-menu-head{padding:15px 14px!important;border-bottom:1px solid #80602d!important;background:linear-gradient(100deg,#39280e,#17120a)!important}
+.dashboard-menu-head strong{color:#ffdf91!important;letter-spacing:1.3px}
+.dashboard-menu-head button{background:#4a1717!important;border:1px solid #a94c4c!important;color:#fff!important;border-radius:9px!important;width:34px;height:34px}
+.dashboard-side-menu>a,.dashboard-side-menu>button{display:flex!important;align-items:center;gap:9px;min-height:43px;margin:7px 10px!important;padding:10px 12px!important;border:1px solid #ffffff20!important;border-left:4px solid var(--menu-accent,#d6ad55)!important;border-radius:11px!important;background:linear-gradient(110deg,var(--menu-bg,#292116),#17130e 82%)!important;color:var(--menu-text,#fff0cb)!important;font-size:13px!important;font-weight:800!important;text-decoration:none!important;box-shadow:0 3px 9px #0006,inset 0 1px #ffffff12!important;transition:transform .16s ease,filter .16s ease,border-color .16s ease}
+.dashboard-side-menu>a:nth-of-type(6n+1){--menu-accent:#e7b94f;--menu-bg:#45300d;--menu-text:#ffe6a4}
+.dashboard-side-menu>a:nth-of-type(6n+2){--menu-accent:#32c58a;--menu-bg:#103b2b;--menu-text:#c9ffe7}
+.dashboard-side-menu>a:nth-of-type(6n+3){--menu-accent:#a78bfa;--menu-bg:#302052;--menu-text:#e7dcff}
+.dashboard-side-menu>a:nth-of-type(6n+4){--menu-accent:#45b8ee;--menu-bg:#10344b;--menu-text:#d6f3ff}
+.dashboard-side-menu>a:nth-of-type(6n+5){--menu-accent:#fb9b52;--menu-bg:#49230f;--menu-text:#ffe0c4}
+.dashboard-side-menu>a:nth-of-type(6n){--menu-accent:#f16b83;--menu-bg:#471b29;--menu-text:#ffdce4}
+.dashboard-side-menu>a:hover,.dashboard-side-menu>button:hover{filter:brightness(1.22);transform:translateX(2px);border-color:var(--menu-accent,#d6ad55)!important}
+.dashboard-side-menu>a:active,.dashboard-side-menu>button:active{transform:scale(.98)}
+.dashboard-side-menu>button[data-dashboard-logout]{--menu-accent:#ff6868!important;--menu-bg:#501919!important;--menu-text:#ffe0e0!important;justify-content:center!important;margin-top:13px!important}
+.dashboard-menu-trigger{border:1px solid #d5a94d!important;border-radius:10px!important;background:linear-gradient(145deg,#50370e,#211707)!important;color:#ffe5a3!important;box-shadow:0 3px 12px #0008!important}
+.pro-shortcuts{gap:9px!important}
+.pro-shortcuts>a{display:flex!important;align-items:center;gap:8px;min-height:44px;padding:10px 12px!important;border:1px solid #d5ad5b55!important;border-left:4px solid var(--shortcut-accent,#d6ad55)!important;border-radius:11px!important;background:linear-gradient(115deg,var(--shortcut-bg,#35250d),#17130d 88%)!important;color:var(--shortcut-text,#ffebbb)!important;font-size:12px!important;font-weight:850!important;text-decoration:none!important;box-shadow:0 4px 12px #0005,inset 0 1px #ffffff12!important;transition:transform .16s ease,filter .16s ease}
+.pro-shortcuts>a:nth-child(1){--shortcut-accent:#e7b94f;--shortcut-bg:#49330d;--shortcut-text:#ffe8ac}
+.pro-shortcuts>a:nth-child(2){--shortcut-accent:#32c58a;--shortcut-bg:#103b2b;--shortcut-text:#d0ffea}
+.pro-shortcuts>a:nth-child(3){--shortcut-accent:#a78bfa;--shortcut-bg:#302052;--shortcut-text:#e8deff}
+.pro-shortcuts>a:nth-child(4){--shortcut-accent:#45b8ee;--shortcut-bg:#10344b;--shortcut-text:#d8f4ff}
+.pro-shortcuts>a:nth-child(5){--shortcut-accent:#fb9b52;--shortcut-bg:#49230f;--shortcut-text:#ffe2c8}
+.pro-shortcuts>a:hover{filter:brightness(1.2);transform:translateY(-2px);border-color:var(--shortcut-accent)!important}
+.pro-shortcuts>a:active{transform:scale(.98)}
+.pro-shortcuts>a>span{font-size:17px;line-height:1}
+.dashboard-side-menu a:focus-visible,.dashboard-side-menu button:focus-visible,.pro-shortcuts a:focus-visible{outline:2px solid #ffe08a;outline-offset:2px}
+@media(max-width:600px){.dashboard-side-menu>a,.dashboard-side-menu>button{min-height:41px;margin:6px 9px!important;padding:9px 11px!important;font-size:12px!important}.pro-shortcuts{gap:7px!important}.pro-shortcuts>a{min-height:41px;padding:9px!important;font-size:11px!important}}
+
 </style></head>
 <body>
 <header class="pro-header"><div class="pro-brand"><div class="brand-mark"><img src="/brand-crown.svg" alt="" aria-hidden="true"></div><div><div class="brand">SATTA <span>KING 👑</span></div><p>PORTAL CONTROL CENTER</p></div></div><div class="pro-header-right"><span class="admin-live-dot">ADMIN WORKSPACE</span><button id="installAdminApp" type="button" hidden style="border:1px solid #80632d;border-radius:9px;padding:8px 11px;background:#21190e;color:#ffe5a5;font-weight:800">📲 Install App</button><a class="pro-nav-link" href="/">View Website ↗</a><button class="dashboard-menu-trigger" id="dashboardMenuOpen" type="button" aria-label="Open menu" aria-expanded="false">⋮</button></div></header>
