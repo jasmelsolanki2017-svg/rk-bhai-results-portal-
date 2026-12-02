@@ -621,6 +621,10 @@ function formatPopupAdDescription(value){
   const setOpen=(open)=>{panel.hidden=!open;toggle.setAttribute("aria-expanded",String(open));if(open)input.focus();};
   toggle.addEventListener("click",()=>setOpen(panel.hidden));
   close?.addEventListener("click",()=>setOpen(false));
+  document.getElementById("robotChatQuick")?.addEventListener("click",event=>{
+    const question=event.target.closest("[data-chat-question]")?.getAttribute("data-chat-question");
+    if(!question)return;input.value=question;form.requestSubmit();
+  });
   form.addEventListener("submit",async event=>{
     event.preventDefault();const message=input.value.trim();if(!message)return;
     addMessage(message,"user");input.value="";send.disabled=true;send.textContent="…";
