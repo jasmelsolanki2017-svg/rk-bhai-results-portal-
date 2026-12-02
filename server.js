@@ -1676,7 +1676,7 @@ app.post("/api/robot/chat", async (req, res) => {
     }
     const publicCityIds = await City.find({ status: "approved" }).distinct("_id");
     const publicFilter = { published: true, deleted: { $ne: true }, $or: [{ ownerUserId: null }, { ownerUserId: { $exists: false } }, { cityId: { $in: publicCityIds } }] };
-    rows = await Result.find({ ...publicFilter, ...dateFilter }).sort({ resultDate: -1 }).limit(dateFilter.resultDate ? 80 : 25).select("title resultText resultDate").lean();
+    rows = await Result.find({ ...publicFilter, ...dateFilter }).sort({ resultDate: -1 }).limit(dateFilter.resultDate ? 35 : 12).select("title resultText resultDate").lean();
     const records = rows.map(row => ({
       market: String(row.title || ""),
       result: String(row.resultText || ""),
