@@ -108,14 +108,13 @@ async function hasAdminSession(req) {
 // Admin HTML routes are gated before static files are served. Without a valid
 // admin cookie, only the standalone username/password page is returned.
 app.use((req, res, next) => {
-  const adminPages = new Set(["/admin", "/admin/audit", "/admin/", "/admin/advertisements", "/admin/users", "/admin.html", "/admin-users.html", "/admin/export.html", "/admin/backup.html", "/visitors.html", "/admin-demo-redeem.html", "/admin-demo-users.html", "/admin-demo-all-users.html", "/admin-demo-plays.html", "/admin-demo-ledger.html", "/admin-demo-approval.html", "/admin-demo-user-view.html", "/admin-chandigarh-points.html"]);
+  const adminPages = new Set(["/admin", "/admin/audit", "/admin/", "/admin/advertisements", "/admin.html", "/admin/export.html", "/admin/backup.html", "/visitors.html", "/admin-demo-redeem.html", "/admin-demo-users.html", "/admin-demo-all-users.html", "/admin-demo-plays.html", "/admin-demo-ledger.html", "/admin-demo-approval.html", "/admin-demo-user-view.html", "/admin-chandigarh-points.html"]);
   if (!adminPages.has(req.path)) return next();
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
   res.setHeader("Pragma", "no-cache");
   hasAdminSession(req).then(valid => {
     if (!valid) return res.sendFile(path.join(__dirname, "public", "admin-login.html"));
     if (req.path === "/admin.html") return res.sendFile(path.join(__dirname, "public", "admin.html"));
-    if (req.path === "/admin/users" || req.path === "/admin-users.html") return res.sendFile(path.join(__dirname, "public", "admin-users.html"));
     next();
   }).catch(() => res.sendFile(path.join(__dirname, "public", "admin-login.html")));
   return;
@@ -126,7 +125,6 @@ app.get("/admin/audit", (req, res) => res.sendFile(path.join(__dirname, "reports
 app.get("/admin", (req, res) => res.sendFile(path.join(__dirname, "public", "admin.html")));
 app.get("/admin/advertisements", (req, res) => res.sendFile(path.join(__dirname, "public", "admin.html")));
 app.get("/user", (req, res) => res.sendFile(path.join(__dirname, "public", "user.html")));
-app.get("/admin/users", (req, res) => res.sendFile(path.join(__dirname, "public", "admin-users.html")));
 
 const User = mongoose.model("PortalUser", new mongoose.Schema({
   name: { type: String, default: "", trim: true, maxlength: 80 },
