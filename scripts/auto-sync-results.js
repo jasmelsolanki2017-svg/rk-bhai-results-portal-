@@ -160,7 +160,7 @@ async function loadSavedAiMarketResults() {
     if (!response.ok) return;
     const data = await response.json();
     const saved = data.aiSavedResults && typeof data.aiSavedResults === "object" ? data.aiSavedResults : {};
-    const cutoff = Date.now() - 14 * 86400000;
+    const cutoff = Date.now() - 2 * 86400000;
     savedAiMarketResults = Object.fromEntries(Object.entries(saved).filter(([, item]) =>
       item && Date.parse(item.savedAt || item.checkedAt || "") >= cutoff
     ));
