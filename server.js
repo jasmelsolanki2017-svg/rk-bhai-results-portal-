@@ -1091,16 +1091,6 @@ app.delete("/api/admin/blink-messages/:id",adminOnly,async(req,res)=>{if(!mongoo
 app.put("/api/admin/poster",adminOnly,async(req,res)=>{const {heading,description,buttonText,buttonUrl,enabled}=req.body||{};if(!String(heading||"").trim()&&!String(description||"").trim())return res.status(400).json({error:"Ad का message लिखें।"});if(buttonUrl&&!/^https:\/\//i.test(buttonUrl))return res.status(400).json({error:"Button link https:// से शुरू होना चाहिए।"});const p=await Poster.findOneAndUpdate({},{$set:{heading:String(heading||"").slice(0,120),description:String(description||"").slice(0,1000),buttonText:String(buttonText||"").slice(0,50),buttonUrl:String(buttonUrl||"").slice(0,500),design:req.body.design&&typeof req.body.design==="object"?req.body.design:{},enabled:!!enabled,updatedAt:new Date()},$unset:{imageData:1}},{upsert:true,new:true});res.json({ok:true,enabled:p.enabled});});
 app.get("/api/admin/session", adminOnly, (req, res) => res.json({ ok: true, role: "admin" }));
 
-function indiaDayStart(dateKey) {
-  const [year, month, day] = dateKey.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day) - 330 * 60 * 1000);
-}
-function indiaDateKey(date) {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit"
-  }).format(date);
-}
-
 app.get("/api/admin/export.xlsx", adminOnly, async (req, res) => {
   const [users, cities, results] = await Promise.all([
     User.find().select("name username mobile email active expiresAt createdAt").lean(),
