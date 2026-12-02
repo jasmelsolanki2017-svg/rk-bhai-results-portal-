@@ -1,6 +1,7 @@
 const $=s=>document.querySelector(s);
 const msg=$("#msg");
 let allRows=[];
+let adminSummary={recentRows:[],cityStats:[]};
 let cityNames=[];
 let hiddenCityNames=new Set();
 let selectedMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
@@ -197,7 +198,8 @@ async function refresh(){
   }).catch(error=>{ console.warn("Hidden city status could not be loaded:",error.message); hiddenCityNames=new Set(); });
   const monthTask = hiddenTask.then(()=>loadMonth());
   try {
-    allRows = await api("/api/admin/results", {signal:AbortSignal.timeout(15000)});
+    const summaryTask = api("/api/admin/results?summary=1", {signal:AbortSignal.timeout(15000)});
+    adminSummary = await summaryTask;
     await renderAdminTopResults();
     await hiddenTask;
     renderCityLinks();
@@ -222,7 +224,7 @@ async function refresh(){
 async function renderAdminTopResults(){
  const box=$("#adminTopResultCards");if(!box)return;
  try{
-  const [rows,cities]=await Promise.all([Promise.resolve(allRows),api("/api/public/cities")]);
+  const [rows,cities]=await Promise.all([Promise.resolve(adminSummary.recentRows||[]),api("/api/public/cities")]);
   const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   const todayStart=new Date(today+"T00:00:00.000Z"),yesterday=new Date(todayStart.getTime()-86400000).toISOString().slice(0,10);
   const byCity=new Map();
@@ -326,9 +328,11 @@ if(adminResultBox)adminResultBox.addEventListener("click",event=>{
 });
 
 function renderCityLinks(){
- const cities=[...new Set(allRows.map(x=>String(x.title||"").trim()).filter(name=>name&&!hiddenCityNames.has(name)))].sort((a,b)=>{const ac=/chandigarh/i.test(a),bc=/chandigarh/i.test(b);return ac!==bc?(ac?1:-1):a.localeCompare(b,"hi");});
+ const stats=Array.isArray(adminSummary.cityStats)?adminSummary.cityStats:[];
+ const cities=[...new Set(stats.map(x=>String(x.title||"").trim()).filter(name=>name&&!hiddenCityNames.has(name)))].sort((a,b)=>{const ac=/chandigarh/i.test(a),bc=/chandigarh/i.test(b);return ac!==bc?(ac?1:-1):a.localeCompare(b,"hi");});
  cityNames=cities;
- $("#cityLinks").innerHTML=cities.map(city=>"<a class=\"city-link\" href=\"/city.html?name="+encodeURIComponent(city)+"\"><strong>"+esc(city)+"</strong><span>"+allRows.filter(x=>x.title===city).length+" रिकॉर्ड</span></a>").join("")||"<p class=\"muted\">अभी कोई शहर/मार्केट रिकॉर्ड नहीं है।</p>";
+ const counts=new Map(stats.map(x=>[String(x.title||"").trim(),Number(x.count)||0]));
+ $("#cityLinks").innerHTML=cities.map(city=>"<a class=\"city-link\" href=\"/city.html?name="+encodeURIComponent(city)+"\"><strong>"+esc(city)+"</strong><span>"+(counts.get(city)||0)+" रिकॉर्ड</span></a>").join("")||"<p class=\"muted\">अभी कोई शहर/मार्केट रिकॉर्ड नहीं है।</p>";
 }
 function populateAdminChartCityFilter(rows){
  const select=$("#chartCity");if(!select)return;const current=select.value;
