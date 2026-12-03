@@ -227,32 +227,26 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   });
   function indiaDateFor(value){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value));}
   async function settleOne(key,p,result){
-    const isLine=p.playType==="LINE", pairs=String(result.resultText||"").match(/\d{2}/g)||[];
-    const win=isLine?pairs.some(x=>x.endsWith(String(p.lineDigit))):pairs.includes(String(p.number).padStart(2,"0"));
-    const stake=Number(p.points||0), reward=win?stake*(isLine?9.7:97):0, stamp=now();
-    const pRef=usersRef().child(p.playerId), playRef=playsRef().child(key);
+    const pairs=String(result.resultText||"").match(/\d{2}/g)||[], selections=Array.isArray(p.selections)&&p.selections.length?p.selections:[{number:p.number,playType:p.playType,lineDigit:p.lineDigit,points:p.points,status:p.status}], stamp=now();
+    const evaluated=selections.map(item=>{
+      const isLine=item.playType==="LINE",win=isLine?pairs.some(x=>x.endsWith(String(item.lineDigit))):pairs.includes(String(item.number).padStart(2,"0"));
+      const stake=Number(item.points||0),reward=win?stake*(isLine?9.7:97):0;
+      return {...item,status:win?"WIN":"NO MATCH",result:String(result.resultText||""),reward};
+    });
+    const reward=evaluated.reduce((sum,x)=>sum+Number(x.reward||0),0),stake=evaluated.reduce((sum,x)=>sum+Number(x.points||0),0);
+    const allDone=evaluated.every(x=>x.status!=="PENDING"),status=allDone?(evaluated.some(x=>x.status==="WIN")?"WIN":"NO MATCH"):"PENDING";
+    const pRef=usersRef().child(p.playerId),playRef=playsRef().child(key);
     if(reward){
-      // Read a server snapshot first: RTDB can call the updater with null while its
-      // local cache is empty. The settledPlayIds marker makes retries idempotent.
-      const walletBefore=await read(pRef);
-      if(!walletBefore)throw new Error("Demo wallet settlement user missing");
+      const walletBefore=await read(pRef);if(!walletBefore)throw new Error("Demo wallet settlement user missing");
       const wallet=await pRef.transaction(current=>{
-        const account=current===null?walletBefore:current;
-        if(!account)return;
-        const settled=account.settledPlayIds||{};
-        if(settled[key])return account;
+        const account=current===null?walletBefore:current;if(!account)return;
+        const settled=account.settledPlayIds||{};if(settled[key])return account;
         return {...account,walletPoints:Number(account.walletPoints||0)+reward,settledPlayIds:{...settled,[key]:true}};
       });
       if(!wallet.committed)throw new Error("Demo wallet settlement transaction failed");
-      // A deterministic ledger key repairs a missing transaction record on retry
-      // without ever adding the winning reward to the wallet twice.
-      await txRef().child("settlement_"+key).set({
-        playerId:p.playerId,type:"CREDIT",amount:reward,
-        reason:"Winning reward · "+p.market+" · "+(isLine?"Line "+p.lineDigit:p.number),
-        createdAt:stamp
-      });
+      await txRef().child("settlement_"+key).set({playerId:p.playerId,type:"CREDIT",amount:reward,reason:"Winning reward · "+p.market+" · "+evaluated.filter(x=>x.status==="WIN").map(x=>x.playType==="LINE"?"Line "+x.lineDigit:x.number).join(", "),createdAt:stamp});
     }
-    await playRef.transaction(current=>current&&current.status==="PENDING"?{...current,status:win?"WIN":"NO MATCH",result:String(result.resultText||""),resolvedAt:stamp}:current);
+    await playRef.transaction(current=>current&&current.status==="PENDING"?{...current,selections:evaluated.map(({reward,...x})=>x),status,result:String(result.resultText||""),rewardPoints:reward,resolvedAt:stamp}:current);
   }
 
   router.get("/notifications",player,noCache,async(req,res)=>{
@@ -305,11 +299,12 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const [plays,tx]=await Promise.all([read(playsRef().orderByChild("playerId").equalTo(req.params.id)),read(txRef().orderByChild("playerId").equalTo(req.params.id))]);
     const rows=list(plays).filter(x=>String(x.playDate||"").startsWith(month)).sort((a,b)=>a.playDate.localeCompare(b.playDate)||a.market.localeCompare(b.market));
     const markets=new Map(),totals={plays:0,staked:0,returned:0,wins:0,losses:0,pending:0,net:0};
-    for(const x of rows){const m=x.market||"अन्य";if(!markets.has(m))markets.set(m,{market:m,days:new Map(),totals:{plays:0,staked:0,returned:0,wins:0,losses:0,pending:0,net:0}});
+    for(const x of rows){
+      const selections=Array.isArray(x.selections)&&x.selections.length?x.selections:[{number:x.number,playType:x.playType,lineDigit:x.lineDigit,points:x.points,status:x.status}],stake=selections.reduce((n,v)=>n+Number(v.points||0),0),returned=selections.reduce((n,v)=>n+(v.status==="WIN"?Number(v.points||0)*(v.playType==="LINE"?9.7:97):v.status==="NOT OK"?Number(v.points||0):0),0),wins=selections.filter(v=>v.status==="WIN").length,losses=selections.filter(v=>v.status==="NO MATCH").length,pending=selections.filter(v=>v.status==="PENDING").length;
+      const m=x.market||"अन्य";if(!markets.has(m))markets.set(m,{market:m,days:new Map(),totals:{plays:0,staked:0,returned:0,wins:0,losses:0,pending:0,net:0}});
       const group=markets.get(m);if(!group.days.has(x.playDate))group.days.set(x.playDate,{date:x.playDate,plays:0,staked:0,returned:0,wins:0,losses:0,pending:0,net:0,details:[]});
-      const returned=x.status==="WIN"?Number(x.points)*(x.playType==="LINE"?9.7:97):x.status==="NOT OK"?Number(x.points):0;
-      const detail={playType:x.playType,number:x.number,lineDigit:x.lineDigit,points:x.points,status:x.status,result:x.result,createdAt:x.createdAt};group.days.get(x.playDate).details.push(detail);
-      for(const row of [group.days.get(x.playDate),group.totals,totals]){row.plays++;row.staked+=Number(x.points||0);row.returned+=returned;row.wins+=x.status==="WIN"?1:0;row.losses+=x.status==="NO MATCH"?1:0;row.pending+=x.status==="PENDING"?1:0;row.net=row.returned-row.staked;}
+      const detail={selections,points:stake,status:x.status,result:x.result,createdAt:x.createdAt};group.days.get(x.playDate).details.push(detail);
+      for(const row of [group.days.get(x.playDate),group.totals,totals]){row.plays+=selections.length;row.staked+=stake;row.returned+=returned;row.wins+=wins;row.losses+=losses;row.pending+=pending;row.net=row.returned-row.staked;}
     }
     const txRows=list(tx).filter(x=>String(x.createdAt||"").startsWith(month)).map(x=>({date:indiaDateFor(x.createdAt),type:x.type,amount:x.amount,reason:String(x.reason||"").replace(/^Demo Play\s*·\s*/i,"")}));
     res.json({ok:true,player:{name:p.name,mobile:p.mobile},month,totals,markets:[...markets.values()].map(x=>({...x,days:[...x.days.values()]})),walletTransactions:txRows});
@@ -372,21 +367,18 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const ref=playsRef().child(req.params.id),play=await read(ref);
     if(!play)return res.status(404).json({error:"Play नहीं मिली।"});
     if(play.status!=="PENDING")return res.status(409).json({error:"यह Play पहले ही settle हो चुकी है।"});
-    const wallet=usersRef().child(play.playerId);
-    const walletBefore=await read(wallet);
+    const wallet=usersRef().child(play.playerId),walletBefore=await read(wallet);
     if(!walletBefore)return res.status(404).json({error:"Demo User Wallet नहीं मिला।"});
-    const alreadyRefunded=!!walletBefore.refundedPlayIds?.[req.params.id];
+    const amount=Number(play.totalPoints??play.points??0),alreadyRefunded=!!walletBefore.refundedPlayIds?.[req.params.id];
     const credit=await transactionWithSnapshot(wallet,current=>{
-      const refunded=current.refundedPlayIds||{};
-      if(refunded[req.params.id])return current;
-      return {...current,walletPoints:Number(current.walletPoints||0)+Number(play.points||0),refundedPlayIds:{...refunded,[req.params.id]:true}};
+      const refunded=current.refundedPlayIds||{};if(refunded[req.params.id])return current;
+      return {...current,walletPoints:Number(current.walletPoints||0)+amount,refundedPlayIds:{...refunded,[req.params.id]:true}};
     });
     if(!credit.committed)return res.status(404).json({error:"Demo User Wallet update नहीं हो पाया।"});
     const didRefund=!alreadyRefunded&&!!credit.snapshot.val()?.refundedPlayIds?.[req.params.id];
-    if(didRefund)await txRef().child("refund_"+req.params.id).set({playerId:play.playerId,type:"CREDIT",amount:Number(play.points||0),reason:"Not OK refund · "+play.market,createdAt:now()});
-    await ref.transaction(current=>current&&current.status==="PENDING"?{...current,status:"NOT OK",resolvedAt:now()}:current);
-    const account=credit.snapshot.val();
-    res.json({ok:true,refunded:didRefund?Number(play.points||0):0,player:{name:account?.name||"Demo User",walletPoints:Number(account?.walletPoints||0)}});
+    if(didRefund)await txRef().child("refund_"+req.params.id).set({playerId:play.playerId,type:"CREDIT",amount,reason:"Not OK refund · "+play.market,createdAt:now()});
+    await ref.transaction(current=>current&&current.status==="PENDING"?{...current,status:"NOT OK",selections:Array.isArray(current.selections)?current.selections.map(x=>({...x,status:"NOT OK"})):current.selections,resolvedAt:now()}:current);
+    const account=credit.snapshot.val();res.json({ok:true,refunded:didRefund?amount:0,player:{name:account?.name||"Demo User",walletPoints:Number(account?.walletPoints||0)}});
   });
   adminRouter.get("/demo-redeem-requests",adminOnly,async(req,res)=>{
     const status=clean(req.query.status||"ALL").toUpperCase();
