@@ -2197,35 +2197,12 @@ const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`RK portal running on ${port}`));
 
 let databaseStartupTasksDone = false;
-let firebaseSettlementInterval = null;
-let firebaseSettlementRunning = false;
-async function runFirebaseDemoSettlement(trigger) {
-  if (firebaseSettlementRunning || mongoose.connection.readyState !== 1) return;
-  firebaseSettlementRunning = true;
-  try {
-    const summary = await firebaseDemoRoutes.settlePendingResults();
-    if (summary && summary.settled) {
-      console.log("Firebase Demo pending settlement completed:", JSON.stringify({ trigger, ...summary }));
-    }
-  } catch (err) {
-    console.error("Firebase Demo pending settlement failed:", trigger, err.message);
-  } finally {
-    firebaseSettlementRunning = false;
-  }
-}
+// Firebase Demo plays are settled only when their matching result is published.
+ // Avoid background polling and startup-wide Firebase reads to keep Render/Firebase traffic low.
 async function connectDatabaseWithRetry() {
   try {
     await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
     console.log("MongoDB connected");
-    // Demo settlement is essential runtime work, not optional archive/startup maintenance.
-    // Run once after MongoDB reconnects and retry pending plays periodically.
-    if (!firebaseSettlementInterval) {
-      firebaseSettlementInterval = setInterval(() => {
-        runFirebaseDemoSettlement("periodic").catch(err => console.error("Firebase Demo settlement timer failed:", err.message));
-      }, 60 * 1000);
-      if (firebaseSettlementInterval.unref) firebaseSettlementInterval.unref();
-    }
-    await runFirebaseDemoSettlement("startup");
     if (!databaseStartupTasksDone && process.env.SKIP_STARTUP_MAINTENANCE !== "true") {
       try {
         // Remove the legacy one-city-per-user unique index so one account can own multiple cities.
