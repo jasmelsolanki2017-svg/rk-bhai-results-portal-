@@ -381,12 +381,14 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     for(const group of groups.values()){
       const [year,month,day]=group.date.split("-").map(Number);
       const start=new Date(Date.UTC(year,month-1,day)-330*60000),end=new Date(start.getTime()+86400000);
-      const result=await Result.findOne({title:new RegExp("^"+group.market.replace(/[.*+?^${}()|[\\]\\]/g,"\\  async function settleResult(result) {")+"$","i"),published:true,deleted:{$ne:true},resultDate:{$gte:start,$lt:end}}).select("title resultText resultDate published deleted").lean();
+      const results=await Result.find({published:true,deleted:{$ne:true},resultDate:{$gte:start,$lt:end}}).select("title resultText resultDate published deleted").lean();
+      const result=results.find(row=>clean(row.title).toLowerCase()===String(group.market).toLowerCase());
       if(!result)continue;
       for(const p of group.plays){await settleOne(p._id,p,result);settled++;const row=await read(playsRef().child(p._id));if(row?.status==="WIN")wins++;else losses++;}
     }
     return {settled,wins,losses};
   }
+
   async function settleResult(result) {
     if (!result || result.published !== true || result.deleted === true) return { settled: 0, wins: 0, losses: 0 };
     const market = clean(result.title), date = indiaDateFor(result.resultDate);
