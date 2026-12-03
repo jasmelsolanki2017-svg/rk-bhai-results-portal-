@@ -197,7 +197,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
   adminRouter.put("/demo-game-settings",async(req,res)=>{
     const old=await read(settingsRef())||{};
     const next={enabled:typeof req.body?.enabled==="boolean"?req.body.enabled:old.enabled!==false,minPoints:Number(req.body?.minPoints??old.minPoints??1),maxPoints:Number(req.body?.maxPoints??old.maxPoints??1000000),marketTimes:req.body?.marketTimes||old.marketTimes||{},updatedAt:now()};
-    if(!Number.isSafeInteger(next.minPoints)||!Number.isSafeInteger(next.maxPoints)||next.minPoints<1||next.maxPoints>next.maxPoints||next.maxPoints>1000000) return res.status(400).json({error:"Points सीमा सही रखें।"});
+    if(!Number.isSafeInteger(next.minPoints)||!Number.isSafeInteger(next.maxPoints)||next.minPoints<1||next.minPoints>next.maxPoints||next.maxPoints>1000000) return res.status(400).json({error:"Points सीमा सही रखें।"});
     await settingsRef().set(next);res.json(next);
   });
   adminRouter.get("/demo-players",async(req,res)=>res.setHeader("Cache-Control","no-store").json(list(await read(usersRef())).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).map(p=>({...p,passwordHash:undefined}))));
@@ -237,7 +237,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
     const status=clean(req.body?.status);if(!["pending","approved","rejected","disabled"].includes(status))return res.status(400).json({error:"Invalid Demo User status"});
     const next={...p,status,approvedAt:status==="approved"?(p.approvedAt||now()):p.approvedAt};await ref.set(next);res.json({ok:true});
   });
-  adminRouter.patch("/demo-players/:id/points",async(req,res)=>{
+  adminRouter.post("/demo-players/:id/points",async(req,res)=>{
     const amount=Number(req.body?.points);if(!Number.isSafeInteger(amount)||amount===0||Math.abs(amount)>1000000)return res.status(400).json({error:"Points सही लिखें।"});
     const ref=usersRef().child(req.params.id),change=await ref.transaction(p=>p&&Number(p.walletPoints||0)+amount>=0?{...p,walletPoints:Number(p.walletPoints||0)+amount}:undefined);
     if(!change.committed)return res.status(400).json({error:"Wallet balance पर्याप्त नहीं या User नहीं मिला।"});
@@ -261,7 +261,8 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
     const p=claim.snapshot.val(),wallet=usersRef().child(p.playerId);
     const updated=await wallet.transaction(u=>u?{...u,walletPoints:Number(u.walletPoints||0)+Number(p.points||0)}:u);
     await writeTx(p.playerId,"CREDIT",Number(p.points||0),"Not OK refund · "+p.market);
-    res.json({ok:true,walletPoints:updated.snapshot.val()?.walletPoints});
+    const account=updated.snapshot.val();
+    res.json({ok:true,refunded:Number(p.points||0),player:{name:account?.name||"Demo User",walletPoints:Number(account?.walletPoints||0)}});
   });
   adminRouter.get("/demo-redeem-requests",async(req,res)=>{
     const rows=list(await read(redeemRef())).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
@@ -295,6 +296,22 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
     const detail=plays.map(x=>{const line=x.playType==="LINE",n=line?String(x.lineDigit):String(x.number),label=line?"Line "+n:"Number "+n,stake=Number(x.points||0),reward=x.status==="WIN"?stake*(line?9.7:97):0;total+=stake;if(x.status==="PENDING")pending+=stake;returned+=reward;if(x.status==="WIN")net+=reward-stake;else if(x.status==="NO MATCH")net-=stake;const key=(line?"L":"N")+n;if(!groups.has(key))groups.set(key,{label,number:n,playType:line?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,plays:0});const g=groups.get(key);g.totalPoints+=stake;g.plays++;if(x.status==="PENDING")g.pendingPoints+=stake;return {...x,label,reward,net:x.status==="PENDING"?null:reward-stake};});
     res.json({ok:true,market:"Chandigarh City",date,player:{id:req.params.id,name:p.name},plays:detail,numbers:[...groups.values()],totals:{plays:plays.length,points:total,pendingPoints:pending,returnedPoints:returned,actualNet:net,settledPoints:plays.filter(x=>x.status!=="PENDING").reduce((s,x)=>s+Number(x.points||0),0)}});
   });
-  return { router, adminRouter, userRouter };
+  async function settleResult(result) {
+    if (!result || result.published !== true || result.deleted === true) return { settled: 0, wins: 0, losses: 0 };
+    const market = clean(result.title), date = indiaDateFor(result.resultDate);
+    const rows = list(await playsRef().orderByChild("market").equalTo(market));
+    const pending = rows.filter(x => x.playDate === date && x.status === "PENDING");
+    const out = { settled: 0, wins: 0, losses: 0 };
+    for (const p of pending) {
+      await settleOne(p._id, p, result);
+      const after = await read(playsRef().child(p._id));
+      if (after && after.status !== "PENDING") {
+        out.settled++;
+        if (after.status === "WIN") out.wins++; else out.losses++;
+      }
+    }
+    return out;
+  }
+  return { router, adminRouter, userRouter, settleResult };
 }
 module.exports = { createFirebaseDemoRoutes };
