@@ -52,9 +52,11 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   async function getMarketTime(market) {
     const key = clean(market).toLowerCase();
     if (key === "chandigarh city" || key === "chandigarh") return "20:30";
+    const settings = await read(settingsRef()) || {};
+    const configured = settings.marketTimes && (settings.marketTimes[market] || settings.marketTimes[key]);
     const approved = await City.find({ status: "approved" }).select("cityName expectedTime").lean();
     const city = approved.find(item => clean(item.cityName).toLowerCase() === key);
-    const raw = clean(city?.expectedTime);
+    const raw = clean(configured || city?.expectedTime);
     const ampm = raw.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
     if (ampm) { let h = Number(ampm[1]) % 12; if (ampm[3].toUpperCase() === "PM") h += 12; return String(h).padStart(2,"0")+":"+ampm[2]; }
     return /^([01]\d|2[0-3]):[0-5]\d$/.test(raw) ? raw : marketFallback[key] || "";
@@ -370,6 +372,21 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const detail=plays.map(x=>{const line=x.playType==="LINE",n=line?String(x.lineDigit):String(x.number),label=line?"Line "+n:"Number "+n,stake=Number(x.points||0),reward=x.status==="WIN"?stake*(line?9.7:97):0;total+=stake;if(x.status==="PENDING")pending+=stake;returned+=reward;if(x.status==="WIN")net+=reward-stake;else if(x.status==="NO MATCH")net-=stake;const key=(line?"L":"N")+n;if(!groups.has(key))groups.set(key,{label,number:n,playType:line?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,plays:0});const g=groups.get(key);g.totalPoints+=stake;g.plays++;if(x.status==="PENDING")g.pendingPoints+=stake;return {...x,label,reward,net:x.status==="PENDING"?null:reward-stake};});
     res.json({ok:true,market:"Chandigarh City",date,player:{id:req.params.id,name:p.name},plays:detail,numbers:[...groups.values()],totals:{plays:plays.length,points:total,pendingPoints:pending,returnedPoints:returned,actualNet:net,settledPoints:plays.filter(x=>x.status!=="PENDING").reduce((s,x)=>s+Number(x.points||0),0)}});
   });
+  async function settlePendingResults() {
+    const all=list(await read(playsRef()));
+    const pending=all.filter(x=>x.status==="PENDING");
+    const groups=new Map();
+    for(const p of pending){const key=String(p.playDate)+"|"+String(p.market).toLowerCase();if(!groups.has(key))groups.set(key,{date:p.playDate,market:p.market,plays:[]});groups.get(key).plays.push(p);}
+    let settled=0,wins=0,losses=0;
+    for(const group of groups.values()){
+      const [year,month,day]=group.date.split("-").map(Number);
+      const start=new Date(Date.UTC(year,month-1,day)-330*60000),end=new Date(start.getTime()+86400000);
+      const result=await Result.findOne({title:new RegExp("^"+group.market.replace(/[.*+?^${}()|[\\]\\]/g,"\\  async function settleResult(result) {")+"$","i"),published:true,deleted:{$ne:true},resultDate:{$gte:start,$lt:end}}).select("title resultText resultDate published deleted").lean();
+      if(!result)continue;
+      for(const p of group.plays){await settleOne(p._id,p,result);settled++;const row=await read(playsRef().child(p._id));if(row?.status==="WIN")wins++;else losses++;}
+    }
+    return {settled,wins,losses};
+  }
   async function settleResult(result) {
     if (!result || result.published !== true || result.deleted === true) return { settled: 0, wins: 0, losses: 0 };
     const market = clean(result.title), date = indiaDateFor(result.resultDate);
@@ -386,6 +403,6 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     }
     return out;
   }
-  return { router, adminRouter, userRouter, settleResult };
+  return { router, adminRouter, userRouter, settleResult, settlePendingResults };
 }
 module.exports = { createFirebaseDemoRoutes };
