@@ -388,7 +388,7 @@ function demoRateLimit(req, res, next) {
 // Firebase is the source of truth for Demo Users, wallets, plays and redemptions.
 // These routers are mounted before the Mongo availability guard so Demo gameplay
 // continues to use Firebase even when MongoDB is temporarily unavailable.
-const firebaseDemoRoutes = createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result });
+const firebaseDemoRoutes = createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, City, Result });
 app.use("/api/demo", firebaseDemoRoutes.router);
 app.use("/api/admin", firebaseDemoRoutes.adminRouter);
 app.use("/api/user", firebaseDemoRoutes.userRouter);
