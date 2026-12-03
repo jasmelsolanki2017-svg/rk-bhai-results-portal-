@@ -383,8 +383,8 @@ function renderMonthChart(rows,month){
  const days=Array.from({length:count},(_,i)=>i+1).filter(d=>!chosen||String(d).padStart(2,"0")===chosen.slice(8,10));
  const groups=[];for(let i=0;i<titles.length;i+=7)groups.push(titles.slice(i,i+7));
  const summary='<div class="chart-summary"><strong>'+titles.length+' शहर/मार्केट</strong>'+(chosen?'<span>तारीख: '+esc(new Date(chosen+"T00:00:00").toLocaleDateString("hi-IN"))+'</span>':'')+'<span>'+rows.length+' रिकॉर्ड · एंट्री एडिट करने के लिए टैप करें</span></div>';
- const tables=groups.map((g,i)=>{const head='<tr><th class="date-col">तारीख</th>'+g.map(t=>'<th>'+esc(t)+'</th>').join("")+'</tr>';
- const body=days.map(d=>{const values=byDay.get(d)||{};return '<tr><th class="date-col">'+String(d).padStart(2,"0")+'</th>'+g.map(t=>{const r=values[t];return '<td>'+(r?'<button class="chart-edit" type="button" data-edit="'+r._id+'" aria-label="Edit '+esc(t)+' '+d+'">'+esc(r.resultText)+'</button>':'—')+'</td>';}).join("")+'</tr>';}).join("");
+ const tables=groups.map((g,i)=>{const blankSlots=Array(Math.max(0,7-g.length)).fill('<th class="empty-market-slot" aria-hidden="true"></th>').join("");const head='<tr><th class="date-col">तारीख</th>'+g.map(t=>'<th>'+esc(t)+'</th>').join("")+blankSlots+'</tr>';
+ const body=days.map(d=>{const values=byDay.get(d)||{};return '<tr><th class="date-col">'+String(d).padStart(2,"0")+'</th>'+g.map(t=>{const r=values[t];return '<td>'+(r?'<button class="chart-edit" type="button" data-edit="'+r._id+'" aria-label="Edit '+esc(t)+' '+d+'">'+esc(r.resultText)+'</button>':'—')+'</td>';}).join("")+Array(Math.max(0,7-g.length)).fill('<td class="empty-market-slot" aria-hidden="true"></td>').join("")+'</tr>';}).join("");
  return '<section class="market-chart"><h3>चार्ट '+(i+1)+' / '+groups.length+'</h3><div class="table-scroll"><table class="history-table"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div></section>';}).join("");
  $("#adminChart").innerHTML=summary+tables;
  if(chosen&&monthKey(new Date(chosen+"T00:00:00"))!==monthKey(month))$("#adminChart").innerHTML='<p class="muted">चुनी गई तारीख इस महीने में नहीं है। उस महीने पर जाने के लिए ऊपर महीना बदलें।</p>';
