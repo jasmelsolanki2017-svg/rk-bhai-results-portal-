@@ -65,7 +65,10 @@ async function readOwnProfileData(uid){
  return {
   player:{name:nameSnap.val()||"Demo Player",mobile:mobileSnap.val()||""},
   walletPoints:Number(walletSnap.val()||0),
-  plays:rowsFromSnapshot(playsSnap).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)),
+  plays:rowsFromSnapshot(playsSnap).flatMap(group=>{
+   const items=Array.isArray(group.selections)&&group.selections.length?group.selections:null;
+   return items?items.map((item,index)=>({...group,...item,_id:group._id+"_"+index,groupId:group._id,groupStatus:group.status,selectionStatus:item.status||group.status,status:group.status,points:Number(item.points||0),playType:item.playType||"NUMBER"})):[group];
+  }).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)),
   transactions:rowsFromSnapshot(txSnap).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)),
   requests:rowsFromSnapshot(redeemSnap).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt))
  };
@@ -79,7 +82,7 @@ async function load(){
   const uid=await timed(signInDemoWithServerToken(token,API),"Firebase Login");
   const data=await timed(readOwnProfileData(uid),"Firebase Profile data",20000),p=data.player,rows=uniquePlayRows(data.plays);
   $("name").textContent=p.name;$("mobile").textContent="Mobile: "+p.mobile;
-  const wins=rows.filter(x=>x.status==="WIN"),loss=rows.filter(x=>x.status==="NO MATCH"),pending=rows.filter(x=>x.status==="PENDING"),staked=rows.reduce((n,x)=>n+Number(x.points||0),0),earned=wins.reduce((n,x)=>n+Number(x.points||0)*(x.playType==="LINE"?9.7:97),0);
+  const wins=rows.filter(x=>x.status==="WIN"),loss=rows.filter(x=>x.status==="NO MATCH"),pending=rows.filter(x=>x.status==="PENDING"),staked=rows.reduce((n,x)=>n+Number(x.points||0),0),earned=rows.reduce((n,x)=>n+(x.selectionStatus==="WIN"?Number(x.points||0)*(x.playType==="LINE"?9.7:97):0),0);
   $("wallet").textContent=fmt(data.walletPoints);$("played").textContent=fmt(rows.length);$("wins").textContent=fmt(wins.length);$("losses").textContent=fmt(loss.length);$("staked").textContent=fmt(staked);$("pending").textContent=fmt(pending.length);$("rate").textContent=(rows.length?Math.round(wins.length/rows.length*100):0)+"%";$("earned").textContent=fmt(earned);
   window.demoPlayRows=rows;renderPlayHistory();renderActivePlays(rows);renderMarketSummary(rows);
   window.demoTransactions=data.transactions;$("transactions").innerHTML=renderWalletTransactions(window.demoTransactions);renderProfitLoss(window.demoTransactions);renderRefundHistory(window.demoTransactions);renderRedeemRequests(data.requests);
@@ -150,7 +153,7 @@ function renderActivePlays(rows){
  $("activePlays").innerHTML=groups.length?groups.map(g=>{
   const x=g.first,count=g.rows.length,total=g.rows.reduce((sum,r)=>sum+Number(r.points||0),0);
   const numbers=[...new Set(g.rows.map(r=>String(r.number??"").trim()).filter(Boolean))];
-  const label=x.playType==="LINE"?"Line "+x.lineDigit:(count>1?numbers.join(", "):String(x.number));
+  const label=g.rows.map(r=>r.playType==="LINE"?"Line "+r.lineDigit:String(r.number)).join(", ");
   const points=count>1?fmt(x.points)+" × "+count+" = "+fmt(total):fmt(total);
   return '<article class="item"><div><strong>'+esc(x.market)+' · '+esc(label)+'</strong><small>'+points+' Demo Points · '+new Date(x.createdAt).toLocaleString("hi-IN")+'</small></div><span class="pill">Pending · '+count+' Plays</span></article>';
  }).join(""):'<p class="empty">अभी कोई Active Play नहीं है।</p>';
@@ -198,7 +201,7 @@ function uniquePlayRows(rows){const seen=new Set();return [...(rows||[])].sort((
 function groupedPlayRows(rows){
  const batches=new Map();
  [...rows].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt)).forEach(row=>{
-  const key=[row.market,row.status,row.playType||"NUMBER",localDateKey(row.createdAt)].join("|");
+  const key=row.groupId?"GROUP:"+row.groupId:[row.market,row.status,row.playType||"NUMBER",localDateKey(row.createdAt)].join("|");
   if(!batches.has(key))batches.set(key,[]);
   batches.get(key).push(row);
  });
@@ -212,9 +215,9 @@ function renderPlayHistory(){
  $("history").innerHTML=[...markets.entries()].sort((a,b)=>a[0].localeCompare(b[0],"hi")).map(([market,items])=>{
   const playCount=items.reduce((n,g)=>n+g.rows.length,0),points=items.reduce((n,g)=>n+g.rows.reduce((v,r)=>v+Number(r.points||0),0),0);
   const cards=items.map(g=>{
-   const x=g.first,count=g.rows.length,total=g.rows.reduce((sum,r)=>sum+Number(r.points||0),0),numbers=[...new Set(g.rows.map(r=>String(r.number??"").trim()).filter(Boolean))],range=x.playType==="LINE"?"Line "+x.lineDigit:(count>1?numbers.join(", "):String(x.number)),time=new Date(x.createdAt).toLocaleString("en-IN");
+   const x=g.first,count=g.rows.length,total=g.rows.reduce((sum,r)=>sum+Number(r.points||0),0),labels=g.rows.map(r=>r.playType==="LINE"?"Line "+r.lineDigit:String(r.number)),range=labels.join(", "),time=new Date(x.createdAt).toLocaleString("en-IN");
    const byNumber=new Map();g.rows.forEach(r=>{const label=r.playType==="LINE"?"Line "+r.lineDigit:String(r.number);byNumber.set(label,(byNumber.get(label)||0)+Number(r.points||0));});const stakeGroups=new Map();byNumber.forEach((points,label)=>{const k=String(points);if(!stakeGroups.has(k))stakeGroups.set(k,[]);stakeGroups.get(k).push(label);});const amount=[...stakeGroups.entries()].map(([points,labels])=>'<span style="display:block;margin:4px 0;line-height:1.6">' + labels.map(esc).join(", ")+" — "+fmt(points)+" Points</span>").join("")+'<span style="display:block;margin-top:6px;font-weight:900">कुल '+fmt(total)+" Demo Points</span>";
-   return '<article class="item"><div><strong>'+esc(market)+' · '+esc(range)+'</strong><small>'+time+' · '+amount+(x.result?' · Result: '+esc(x.result):"")+'</small></div><span class="pill '+(x.status==="WIN"?"win":x.status==="NO MATCH"?"loss":"") +'">'+(x.status==="WIN"?"जीत · +"+fmt(total*(x.playType==="LINE"?9.7:97)):x.status==="NO MATCH"?"मैच नहीं":x.status==="NOT OK"?"Not OK · Points वापस":"Pending")+'</span></article>';
+   return '<article class="item"><div><strong>'+esc(market)+' · '+esc(range)+'</strong><small>'+time+' · '+amount+(x.result?' · Result: '+esc(x.result):"")+'</small></div><span class="pill '+(x.status==="WIN"?"win":x.status==="NO MATCH"?"loss":"") +'">'+(x.status==="WIN"?"जीत · +"+fmt(g.rows.reduce((sum,r)=>sum+(r.selectionStatus==="WIN"?Number(r.points||0)*(r.playType==="LINE"?9.7:97):0),0)):x.status==="NO MATCH"?"मैच नहीं":x.status==="NOT OK"?"Not OK · Points वापस":"Pending")+'</span></article>';
   }).join("");
   return '<details class="panel" style="padding:10px;margin-bottom:8px"><summary style="color:#f4d58b;font-weight:900;cursor:pointer;padding:5px">📁 '+esc(market)+' <span class="pill">'+playCount+' Plays · '+fmt(points)+' Points</span></summary><div class="history" style="margin-top:10px">'+cards+'</div></details>';
  }).join("");
