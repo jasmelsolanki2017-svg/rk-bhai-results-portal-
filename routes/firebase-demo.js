@@ -219,20 +219,28 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   async function settleOne(key,p,result){
     const isLine=p.playType==="LINE", pairs=String(result.resultText||"").match(/\d{2}/g)||[];
     const win=isLine?pairs.some(x=>x.endsWith(String(p.lineDigit))):pairs.includes(String(p.number).padStart(2,"0"));
-    const reward=win?Number(p.points||0)*(isLine?9.7:97):0, stamp=now();
+    const stake=Number(p.points||0), reward=win?stake*(isLine?9.7:97):0, stamp=now();
     const pRef=usersRef().child(p.playerId), playRef=playsRef().child(key);
     if(reward){
-      let didCredit=false;
+      // Read a server snapshot first: RTDB can call the updater with null while its
+      // local cache is empty. The settledPlayIds marker makes retries idempotent.
+      const walletBefore=await read(pRef);
+      if(!walletBefore)throw new Error("Demo wallet settlement user missing");
       const wallet=await pRef.transaction(current=>{
-        didCredit=false;
-        if(!current)return current;
-        const settled=current.settledPlayIds||{};
-        if(settled[key])return current;
-        didCredit=true;
-        return {...current,walletPoints:Number(current.walletPoints||0)+reward,settledPlayIds:{...settled,[key]:true}};
+        const account=current===null?walletBefore:current;
+        if(!account)return;
+        const settled=account.settledPlayIds||{};
+        if(settled[key])return account;
+        return {...account,walletPoints:Number(account.walletPoints||0)+reward,settledPlayIds:{...settled,[key]:true}};
       });
       if(!wallet.committed)throw new Error("Demo wallet settlement transaction failed");
-      if(didCredit)await writeTx(p.playerId,"CREDIT",reward,"Winning reward · "+p.market+" · "+(isLine?"Line "+p.lineDigit:p.number));
+      // A deterministic ledger key repairs a missing transaction record on retry
+      // without ever adding the winning reward to the wallet twice.
+      await txRef().child("settlement_"+key).set({
+        playerId:p.playerId,type:"CREDIT",amount:reward,
+        reason:"Winning reward · "+p.market+" · "+(isLine?"Line "+p.lineDigit:p.number),
+        createdAt:stamp
+      });
     }
     await playRef.transaction(current=>current&&current.status==="PENDING"?{...current,status:win?"WIN":"NO MATCH",result:String(result.resultText||""),resolvedAt:stamp}:current);
   }
