@@ -1453,10 +1453,21 @@ app.get("/api/public/cities", async (req, res) => {
     })
   ]);
   const byName = new Map();
-  for (const c of approved) byName.set(String(c.cityName).trim().toLocaleLowerCase("en"), { cityName: c.cityName, expectedTime: c.expectedTime || "" });
+  const canonicalMarketName = value => {
+    const name = String(value || "").trim().replace(/\s+/g, " ");
+    const key = name.toLocaleLowerCase("en");
+    return key === "metro" || key === "metro city" ? "Metro City" : name;
+  };
+  for (const c of approved) {
+    const cityName = canonicalMarketName(c.cityName);
+    const key = cityName.toLocaleLowerCase("en");
+    const current = byName.get(key);
+    if (!current || (!current.expectedTime && c.expectedTime)) byName.set(key, { cityName, expectedTime: c.expectedTime || "" });
+  }
   for (const title of globalTitles) {
-    const key = String(title || "").trim().toLocaleLowerCase("en");
-    if (key && !byName.has(key)) byName.set(key, { cityName: String(title).trim(), expectedTime: "" });
+    const cityName = canonicalMarketName(title);
+    const key = cityName.toLocaleLowerCase("en");
+    if (key && !byName.has(key)) byName.set(key, { cityName, expectedTime: "" });
   }
   res.setHeader("Cache-Control", "no-store");
   res.json([...byName.values()].sort((a,b) => a.cityName.localeCompare(b.cityName)));
@@ -1694,7 +1705,8 @@ app.post("/api/admin/results", adminOnly, async (req, res) => {
   const submittedDate = new Date(resultDate);
   const dayStart = new Date(Date.UTC(submittedDate.getUTCFullYear(), submittedDate.getUTCMonth(), submittedDate.getUTCDate()));
   const dayEnd = new Date(dayStart.getTime() + 86400000);
-  const cleanTitle = String(title).trim();
+  const rawTitle = String(title).trim().replace(/\s+/g, " ");
+  const cleanTitle = /^(metro|metro\s+city)$/i.test(rawTitle) ? "Metro City" : rawTitle;
   const duplicate = await Result.exists({ title: cleanTitle, deleted: { $ne: true }, resultDate: { $gte: dayStart, $lt: dayEnd } });
   if (duplicate) return res.status(409).json({ error: "इस शहर/मार्केट का इस तारीख का रिकॉर्ड पहले से मौजूद है। पुराने रिकॉर्ड को edit करें।" });
   // Automatically attach the result to the user who owns this approved city.
