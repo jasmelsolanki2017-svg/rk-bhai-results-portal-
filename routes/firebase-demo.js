@@ -119,7 +119,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       const admin = getFirebaseAdmin();
       const firebaseToken = await admin.auth().createCustomToken(req.demoPlayer.id, { role: "demo_player" });
       res.setHeader("Cache-Control", "no-store");
-      return res.json({ ok: true, firebaseToken, uid: req.demoPlayer.id });
+      return res.json({ ok: true, firebaseToken, uid: req.demoPlayer.id, firebaseRoot });
     } catch (error) {
       console.error("Firebase Demo custom-token exchange failed:", error.message);
       return res.status(503).json({ error: "Firebase direct login अभी उपलब्ध नहीं है।" });
