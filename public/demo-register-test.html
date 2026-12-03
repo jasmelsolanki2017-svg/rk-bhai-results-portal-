@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demo User Registration - Test</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#101827;color:#f4f6fb;font-family:Arial,sans-serif;display:grid;place-items:center;padding:18px}.card{width:100%;max-width:420px;background:#1b2638;border:1px solid #34445d;border-radius:16px;padding:24px;box-shadow:0 12px 35px #0005}h1{font-size:23px;margin:0 0 8px;text-align:center}p{color:#b8c5d8;line-height:1.5;font-size:14px}.tag{display:block;text-align:center;color:#ffd36a;font-size:12px;margin-bottom:16px}label{display:block;margin:14px 0 6px;font-size:14px}input{width:100%;padding:13px;border-radius:9px;border:1px solid #52627a;background:#111b2a;color:white;font-size:16px}button{width:100%;margin-top:20px;padding:14px;border:0;border-radius:9px;background:#d9a441;color:#171717;font-weight:700;font-size:16px}button:disabled{opacity:.6}#msg{margin-top:16px;padding:12px;border-radius:8px;display:none;white-space:pre-wrap}.note{font-size:12px;color:#a9b7ca;margin-top:14px}
+</style>
+</head>
+<body><main class="card">
+<span class="tag">TEST SERVICE ONLY · MAIN WEBSITE UNCHANGED</span>
+<h1>Demo User Registration</h1>
+<p>Firebase टेस्ट के लिए नया अकाउंट बनाएँ। यह अकाउंट approval के बाद ही login कर सकेगा।</p>
+<form id="reg">
+<label for="name">नाम</label><input id="name" name="name" minlength="2" maxlength="80" required autocomplete="name">
+<label for="mobile">टेस्ट मोबाइल नंबर</label><input id="mobile" name="mobile" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" required placeholder="10 अंकों का नंबर">
+<label for="email">Email (वैकल्पिक)</label><input id="email" name="email" type="email" autocomplete="email">
+<label for="password">नया पासवर्ड (कम से कम 8 अक्षर)</label><input id="password" name="password" type="password" minlength="8" maxlength="100" required autocomplete="new-password">
+<button id="submit" type="submit">Registration करें</button>
+</form>
+<div id="msg" role="status"></div>
+<p class="note">केवल अलग टेस्ट मोबाइल नंबर इस्तेमाल करें। असली यूज़र का अकाउंट या पासवर्ड यहाँ न डालें।</p>
+</main>
+<script>
+const form=document.getElementById('reg'),msg=document.getElementById('msg'),btn=document.getElementById('submit');
+form.addEventListener('submit',async e=>{e.preventDefault();btn.disabled=true;btn.textContent='कृपया प्रतीक्षा करें…';msg.style.display='none';
+const data=Object.fromEntries(new FormData(form).entries());
+try{const r=await fetch('/api/demo/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});const out=await r.json().catch(()=>({error:'Server से सही जवाब नहीं मिला।'}));msg.textContent=r.ok?(out.message||'Registration सफल।'): (out.error||'Registration नहीं हो पाया।');msg.style.display='block';msg.style.background=r.ok?'#164b3a':'#612d35';if(r.ok)form.reset();}
+catch(err){msg.textContent='Server से संपर्क नहीं हो पाया। थोड़ी देर बाद फिर कोशिश करें।';msg.style.display='block';msg.style.background='#612d35';}
+finally{btn.disabled=false;btn.textContent='Registration करें';}
+});
+</script></body></html>

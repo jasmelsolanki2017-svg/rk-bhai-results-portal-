@@ -9,6 +9,7 @@ const path = require("path");
 const XLSX = require("xlsx");
 const { createResultCardPng } = require("./scripts/telegram-result-card");
 const { syncPublicSnapshots } = require("./scripts/public-snapshot");
+const { createFirebaseDemoRoutes } = require("./routes/firebase-demo");
 
 const app = express();
 // Render runs behind one trusted proxy; use the original client IP for login throttling.
@@ -64,6 +65,7 @@ const publicFrontendApiPaths = new Set([
   "/api/demo/leaderboard",
   "/api/demo/results",
   "/api/demo/config",
+  "/api/demo/auth-token",
   "/api/results",
   "/api/public/cities",
   "/api/public/export.csv",
@@ -384,6 +386,33 @@ function demoRateLimit(req, res, next) {
 
 
 
+// Firebase is the source of truth for Demo Users, wallets, plays and redemptions.
+// These routers are mounted before the Mongo availability guard so Demo gameplay
+// continues to use Firebase even when MongoDB is temporarily unavailable.
+const firebaseDemoRoutes = createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, City, Result });
+app.use("/api/demo", firebaseDemoRoutes.router);
+app.use("/api/admin", firebaseDemoRoutes.adminRouter);
+app.use("/api/user", firebaseDemoRoutes.userRouter);
+
+// A staging instance may share production MongoDB for read-only City/Result lookups.
+// Block every non-Demo write so Super User, published results, and other Mongo data stay untouched.
+app.use("/api", (req, res, next) => {
+  if (process.env.STAGING_READ_ONLY_MODE !== "true" || !["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) return next();
+  const pathParts = req.path.split("/").filter(Boolean);
+  const isDemoPlayerItem = pathParts[0] === "admin" && pathParts[1] === "demo-players" && pathParts.length === 3;
+  const isDemoRedeemItem = pathParts[0] === "admin" && pathParts[1] === "demo-redeem-requests" && pathParts.length === 3;
+  const isDemoSettings = req.path === "/admin/demo-game-settings";
+  const isDemoPoints = pathParts[0] === "admin" && pathParts[1] === "demo-players" && pathParts.length === 4 && pathParts[3] === "points";
+  const isDemoNotOk = pathParts[0] === "admin" && pathParts[1] === "demo-plays" && pathParts.length === 4 && pathParts[3] === "not-ok";
+  const allowed =
+    (req.method === "POST" && ["/admin/login", "/demo/register", "/demo/login", "/demo/plays", "/demo/redeem-requests"].includes(req.path)) ||
+    (req.method === "PATCH" && (isDemoSettings || isDemoPlayerItem || isDemoRedeemItem)) ||
+    (req.method === "POST" && (isDemoPoints || isDemoNotOk)) ||
+    (req.method === "DELETE" && isDemoPlayerItem);
+  if (!allowed) return res.status(403).json({ error: "Staging safety lock: this non-Demo write route is disabled." });
+  next();
+});
+
 // Keep API requests from querying MongoDB while Atlas is disconnected.
 // This prevents async route failures from restarting the web process during outages.
 app.use("/api", (req, res, next) => {
@@ -552,6 +581,8 @@ app.post("/api/demo/plays", demoPlayerOnly, async (req, res) => {
 });
 
 async function settleDemoPlaysForResult(result) {
+  // Demo User plays and wallet settlement now live in Firebase; published Results remain in MongoDB.
+  if (firebaseDemoRoutes?.settleResult) return firebaseDemoRoutes.settleResult(result);
   if (!result || result.published !== true || result.deleted === true) return { settled: 0, wins: 0, losses: 0 };
   const market = String(result.title || "").trim();
   const pairs = String(result.resultText || "").match(/[0-9]{2}/g) || [];
@@ -1423,10 +1454,21 @@ app.get("/api/public/cities", async (req, res) => {
     })
   ]);
   const byName = new Map();
-  for (const c of approved) byName.set(String(c.cityName).trim().toLocaleLowerCase("en"), { cityName: c.cityName, expectedTime: c.expectedTime || "" });
+  const canonicalMarketName = value => {
+    const name = String(value || "").trim().replace(/\s+/g, " ");
+    const key = name.toLocaleLowerCase("en");
+    return key === "metro" || key === "metro city" ? "Metro City" : name;
+  };
+  for (const c of approved) {
+    const cityName = canonicalMarketName(c.cityName);
+    const key = cityName.toLocaleLowerCase("en");
+    const current = byName.get(key);
+    if (!current || (!current.expectedTime && c.expectedTime)) byName.set(key, { cityName, expectedTime: c.expectedTime || "" });
+  }
   for (const title of globalTitles) {
-    const key = String(title || "").trim().toLocaleLowerCase("en");
-    if (key && !byName.has(key)) byName.set(key, { cityName: String(title).trim(), expectedTime: "" });
+    const cityName = canonicalMarketName(title);
+    const key = cityName.toLocaleLowerCase("en");
+    if (key && !byName.has(key)) byName.set(key, { cityName, expectedTime: "" });
   }
   res.setHeader("Cache-Control", "no-store");
   res.json([...byName.values()].sort((a,b) => a.cityName.localeCompare(b.cityName)));
@@ -1664,8 +1706,10 @@ app.post("/api/admin/results", adminOnly, async (req, res) => {
   const submittedDate = new Date(resultDate);
   const dayStart = new Date(Date.UTC(submittedDate.getUTCFullYear(), submittedDate.getUTCMonth(), submittedDate.getUTCDate()));
   const dayEnd = new Date(dayStart.getTime() + 86400000);
-  const cleanTitle = String(title).trim();
-  const duplicate = await Result.exists({ title: cleanTitle, deleted: { $ne: true }, resultDate: { $gte: dayStart, $lt: dayEnd } });
+  const rawTitle = String(title).trim().replace(/\s+/g, " ");
+  const cleanTitle = /^(metro|metro\s+city)$/i.test(rawTitle) ? "Metro City" : rawTitle;
+  const duplicateTitle = cleanTitle === "Metro City" ? { $regex: "^metro(?:\\s+city)?$", $options: "i" } : cleanTitle;
+  const duplicate = await Result.exists({ title: duplicateTitle, deleted: { $ne: true }, resultDate: { $gte: dayStart, $lt: dayEnd } });
   if (duplicate) return res.status(409).json({ error: "इस शहर/मार्केट का इस तारीख का रिकॉर्ड पहले से मौजूद है। पुराने रिकॉर्ड को edit करें।" });
   // Automatically attach the result to the user who owns this approved city.
   const approvedCities = await City.find({ status: "approved" }).select("_id userId cityName").lean();
@@ -1708,6 +1752,10 @@ app.patch("/api/admin/results/:id", adminOnly, async (req, res) => {
   const allowed = {};
   for (const key of ["title", "resultText", "resultDate", "published", "sourceUrl"])
     if (req.body && Object.prototype.hasOwnProperty.call(req.body, key)) allowed[key] = req.body[key];
+  if (allowed.title !== undefined) {
+    const rawTitle = String(allowed.title).trim().replace(/\\s+/g, " ");
+    allowed.title = /^(metro|metro\\s+city)$/i.test(rawTitle) ? "Metro City" : rawTitle;
+  }
   // Any admin edit is an explicit manual override and must be protected from auto-sync.
   allowed.resultSource = "manual";
   const existing = await Result.findById(req.params.id);
@@ -2167,11 +2215,13 @@ const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`RK portal running on ${port}`));
 
 let databaseStartupTasksDone = false;
+// Firebase Demo plays are settled only when their matching result is published.
+ // Avoid background polling and startup-wide Firebase reads to keep Render/Firebase traffic low.
 async function connectDatabaseWithRetry() {
   try {
     await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
     console.log("MongoDB connected");
-    if (!databaseStartupTasksDone) {
+    if (!databaseStartupTasksDone && process.env.SKIP_STARTUP_MAINTENANCE !== "true") {
       try {
         // Remove the legacy one-city-per-user unique index so one account can own multiple cities.
         try {
@@ -2184,7 +2234,6 @@ async function connectDatabaseWithRetry() {
         } catch (indexError) {
           if (indexError.code !== 27 && indexError.codeName !== "IndexNotFound") throw indexError;
         }
-        await settlePendingDemoPlaysAgainstPublishedResults();
         await importHistoricalArchive();
         await importEarly2026Archive();
         await importMetroCityRandomDemo2026();

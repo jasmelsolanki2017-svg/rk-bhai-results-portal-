@@ -1,0 +1,513 @@
+"use strict";
+
+const express = require("express");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
+const { getFirebaseAdmin, getDatabase } = require("../lib/firebase-admin");
+
+const id = () => crypto.randomUUID();
+const now = () => new Date().toISOString();
+const indiaDate = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+const clean = v => String(v ?? "").trim();
+const safe = (row, key) => row ? { ...row, _id: key } : null;
+
+function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, City, Result }) {
+  const router = express.Router();
+  const adminRouter = express.Router();
+  const userRouter = express.Router();
+  const firebaseRoot = String(process.env.FIREBASE_DEMO_ROOT || "").replace(/^\/+|\/+$/g, "");
+  const db = () => firebaseRoot ? getDatabase().ref(firebaseRoot) : getDatabase().ref();
+  const usersRef = () => db().child("demoUsers");
+  const playsRef = () => db().child("demoPlays");
+  const txRef = () => db().child("demoTransactions");
+  const redeemRef = () => db().child("demoRedeemRequests");
+  const settingsRef = () => db().child("demoGameSettings/global");
+  const mobileKey = mobile => mobile;
+  const read = async ref => (await ref.once("value")).val();
+  const list = value => Object.entries(value || {}).map(([key, value]) => safe(value, key));
+  const writeTx = async (playerId, type, amount, reason) => {
+    const key = txRef().push().key;
+    await txRef().child(key).set({ playerId, type, amount, reason, createdAt: now() });
+    return key;
+  };
+  // Prime RTDB's local cache before transactions so an initial null callback
+  // cannot incorrectly abort a valid wallet or request update.
+  const transactionWithSnapshot = async (ref, updater) => {
+    const before = await read(ref);
+    if (before === null || before === undefined) return { committed: false, snapshot: { val: () => null } };
+    return ref.transaction(current => updater(current === null ? before : current));
+  };
+  async function playerAuth(req, res, next) {
+    try {
+      const header = String(req.get("Authorization") || "");
+      const token = header.startsWith("Bearer ") ? header.slice(7) : "";
+      if (!token) return res.status(401).json({ error: "Demo account में login करें।" });
+      const payload = jwt.verify(token, process.env.JWT_SECRET);
+      if (payload.role !== "demo_player" || !payload.sub) return res.status(403).json({ error: "Demo access denied." });
+      const player = await read(usersRef().child(payload.sub));
+      if (!player || player.status !== "approved") return res.status(403).json({ error: "आपका Demo account approved नहीं है या बंद कर दिया गया है।" });
+      req.demoPlayer = { id: payload.sub, name: player.name, mobile: player.mobile };
+      next();
+    } catch (e) {
+      if (e.status) return res.status(e.status).json({ error: e.message });
+      return res.status(401).json({ error: "Demo session समाप्त हो गया। दोबारा login करें।" });
+    }
+  }
+  const player = playerAuth;
+  const noCache = (req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); };
+  const marketFallback = { "disawar":"05:00", "desawar":"05:00", "delhi bazar":"15:15", "shree ganesh":"16:45", "shri ganesh":"16:45", "faridabad":"18:20", "chandigarh city":"20:30", "chandigarh":"20:30", "ghaziabad":"22:05", "gali":"00:05", "metro":"19:00", "metro city":"19:00" };
+  async function getMarketTime(market) {
+    const key = clean(market).toLowerCase();
+    if (key === "chandigarh city" || key === "chandigarh") return "20:30";
+    const settings = await read(settingsRef()) || {};
+    const configured = settings.marketTimes && (settings.marketTimes[market] || settings.marketTimes[key]);
+    const approved = await City.find({ status: "approved" }).select("cityName expectedTime").lean();
+    const city = approved.find(item => clean(item.cityName).toLowerCase() === key);
+    const raw = clean(configured || city?.expectedTime);
+    const ampm = raw.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+    if (ampm) { let h = Number(ampm[1]) % 12; if (ampm[3].toUpperCase() === "PM") h += 12; return String(h).padStart(2,"0")+":"+ampm[2]; }
+    return /^([01]\d|2[0-3]):[0-5]\d$/.test(raw) ? raw : marketFallback[key] || "";
+  }
+
+  router.post("/register", demoRateLimit, async (req, res) => {
+    try {
+      const name = clean(req.body?.name), mobile = clean(req.body?.mobile).replace(/\D/g, "");
+      const email = clean(req.body?.email).toLowerCase(), password = String(req.body?.password || "");
+      if (name.length < 2 || name.length > 80) return res.status(400).json({ error: "नाम 2 से 80 अक्षर में लिखें।" });
+      if (!/^[6-9]\d{9}$/.test(mobile)) return res.status(400).json({ error: "सही 10 अंकों का मोबाइल नंबर लिखें।" });
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Email सही लिखें या खाली छोड़ें।" });
+      if (password.length < 8 || password.length > 100) return res.status(400).json({ error: "Password कम से कम 8 अक्षर का रखें।" });
+      const passwordHash = await bcrypt.hash(password, 12);
+      const indexRef = db().child("demoMobileIndex").child(mobile);
+      const uid = id();
+      const reserved = await indexRef.transaction(current => current === null ? uid : undefined);
+      if (!reserved.committed) return res.status(409).json({ error: "इस मोबाइल नंबर से Demo account पहले से बना है।" });
+      const timestamp = now();
+      const account = { name, mobile, email, passwordHash, status: "pending", walletPoints: 500, createdAt: timestamp, approvedAt: null };
+      try {
+        await usersRef().child(uid).set(account);
+        await writeTx(uid, "CREDIT", 500, "नया Demo Wallet शुरू किया");
+      } catch (e) {
+        await indexRef.remove().catch(() => {});
+        await usersRef().child(uid).remove().catch(() => {});
+        throw e;
+      }
+      return res.status(201).json({ ok: true, status: "pending", message: "Registration सफल। Admin approval के बाद आप login कर सकेंगे।" });
+    } catch (e) { console.error("Firebase Demo registration:", e.message); return res.status(503).json({ error: "Firebase पर Registration पूरा नहीं हो पाया। Retry करें।" }); }
+  });
+
+  router.post("/login", demoRateLimit, async (req, res) => {
+    try {
+      const mobile = clean(req.body?.mobile).replace(/\D/g, ""), password = String(req.body?.password || "");
+      const uid = await read(db().child("demoMobileIndex").child(mobile));
+      const account = uid ? await read(usersRef().child(uid)) : null;
+      if (!account || !(await bcrypt.compare(password, account.passwordHash || ""))) return res.status(401).json({ error: "मोबाइल नंबर या Password गलत है।" });
+      if (account.status === "pending") return res.status(403).json({ status: "pending", error: "आपका account Admin approval का इंतजार कर रहा है।" });
+      if (account.status === "rejected") return res.status(403).json({ status: "rejected", error: "आपका registration approve नहीं हुआ। Admin से संपर्क करें।" });
+      if (account.status !== "approved") return res.status(403).json({ status: "disabled", error: "आपका Demo account बंद है। Admin से संपर्क करें।" });
+      const token = jwt.sign({ role: "demo_player", sub: uid }, process.env.JWT_SECRET, { expiresIn: "12h" });
+      return res.json({ ok: true, token, player: { id: uid, name: account.name, mobile: account.mobile } });
+    } catch (e) { console.error("Firebase Demo login:", e.message); return res.status(503).json({ error: "Login सेवा अभी उपलब्ध नहीं है। Retry करें।" }); }
+  });
+
+  // Exchange the existing short-lived Demo JWT for a Firebase Auth custom token.
+  // The browser can then read only its own Firebase records under database.rules.json.
+  router.post("/auth-token", player, async (req, res) => {
+    try {
+      const admin = getFirebaseAdmin();
+      const firebaseToken = await admin.auth().createCustomToken(req.demoPlayer.id, { role: "demo_player" });
+      res.setHeader("Cache-Control", "no-store");
+      return res.json({ ok: true, firebaseToken, uid: req.demoPlayer.id });
+    } catch (error) {
+      console.error("Firebase Demo custom-token exchange failed:", error.message);
+      return res.status(503).json({ error: "Firebase direct login अभी उपलब्ध नहीं है।" });
+    }
+  });
+
+  router.get("/config", player, noCache, async (req, res) => {
+    const s = await read(settingsRef()) || { enabled: true, minPoints: 1, maxPoints: 1000000 };
+    res.json({ enabled: s.enabled !== false, minPoints: Number(s.minPoints || 1), maxPoints: Number(s.maxPoints || 1000000) });
+  });
+  router.get("/me", player, noCache, async (req, res) => {
+    const p = await read(usersRef().child(req.demoPlayer.id));
+    res.json({ ok: true, player: { ...req.demoPlayer, walletPoints: Number(p?.walletPoints || 0) } });
+  });
+  router.get("/plays", player, noCache, async (req, res) => {
+    const [p, all] = await Promise.all([read(usersRef().child(req.demoPlayer.id)), read(playsRef().orderByChild("playerId").equalTo(req.demoPlayer.id))]);
+    res.json({ ok: true, walletPoints: Number(p?.walletPoints || 0), plays: list(all).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,200) });
+  });
+  router.get("/transactions", player, noCache, async (req, res) => {
+    const rows = await read(txRef().orderByChild("playerId").equalTo(req.demoPlayer.id));
+    res.json({ transactions: list(rows).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,200) });
+  });
+  router.get("/redeem-requests", player, noCache, async (req, res) => {
+    const rows = await read(redeemRef().orderByChild("playerId").equalTo(req.demoPlayer.id));
+    res.json({ requests: list(rows).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,100) });
+  });
+  router.post("/redeem-requests", player, async (req, res) => {
+    const points = Number(req.body?.points);
+    if (!Number.isSafeInteger(points) || points < 1 || points > 1000000) return res.status(400).json({ error: "1 से 10,00,000 तक पूरे Demo Points लिखें।" });
+    const pRef = usersRef().child(req.demoPlayer.id);
+    const p = await read(pRef);
+    if (!p || points > Number(p.walletPoints || 0)) return res.status(400).json({ error: "आपके पास इतने उपलब्ध Demo Points नहीं हैं।" });
+    const all = await read(redeemRef().orderByChild("playerId").equalTo(req.demoPlayer.id));
+    if (list(all).some(x => ["PENDING","PROCESSING"].includes(x.status))) return res.status(409).json({ error: "आपकी एक Redeem Request पहले से Pending है। उसके निर्णय के बाद नई Request भेजें।" });
+    const key = redeemRef().push().key, request = { playerId: req.demoPlayer.id, points, status: "PENDING", adminNote: "", createdAt: now(), reviewedAt: null };
+    await redeemRef().child(key).set(request);
+    res.status(201).json({ ok: true, request: safe(request, key), message: "Redeem Request Admin को भेज दी गई है।" });
+  });
+
+  router.post("/plays", player, async (req, res) => {
+    const market = clean(req.body?.market);
+    const rawNumbers = Array.isArray(req.body?.numbers) ? req.body.numbers : [req.body?.number];
+    const numbers = [...new Set(rawNumbers.filter(v=>v!==undefined&&v!==null&&clean(v)).map(v=>clean(v).padStart(2,"0")))];
+    const lines = [...new Set((Array.isArray(req.body?.lines)?req.body.lines:[]).map(Number))];
+    const points = Number(req.body?.points);
+    const setting = await read(settingsRef()) || { enabled: true, minPoints: 1, maxPoints: 1000000 };
+    if (setting.enabled === false) return res.status(403).json({ error: "Demo Game अभी Admin ने बंद किया है।" });
+    if (market.length < 2 || market.length > 80) return res.status(400).json({ error: "सही मार्केट चुनें।" });
+    if (numbers.length+lines.length<1 || numbers.length+lines.length>100 || numbers.some(n=>!/^\d{2}$/.test(n)||Number(n)>99) || lines.some(n=>!Number.isInteger(n)||n<1||n>9)) return res.status(400).json({ error: "00 से 99 के नंबर या 1 से 9 तक की सही लाइन चुनें।" });
+    if (!Number.isSafeInteger(points)||points<Number(setting.minPoints||1)||points>Number(setting.maxPoints||1000000)) return res.status(400).json({ error: "हर नंबर/लाइन के Points सीमा सही रखें।" });
+    const selections=[...numbers.map(number=>({number,playType:"NUMBER",lineDigit:null})),...lines.map(lineDigit=>({number:String(lineDigit).padStart(2,"0"),playType:"LINE",lineDigit}))];
+    const total=points*selections.length;
+    if (!Number.isSafeInteger(total)||total>100000000) return res.status(400).json({error:"कुल Points सीमा से अधिक हैं।"});
+    const date=indiaDate();
+    const resultTime=await getMarketTime(market);
+    if (/^([01]\d|2[0-3]):[0-5]\d$/.test(resultTime)) {
+      const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date()).split(":").map(Number);
+      const current=parts[0]*60+parts[1],[rh,rm]=resultTime.split(":").map(Number),closeAt=rh*60+rm-30;
+      const [yy,mm,dd]=date.split("-").map(Number),dayStart=new Date(Date.UTC(yy,mm-1,dd)-330*60000);
+      const special=".+*?^$()[]{}|"+String.fromCharCode(92); const escaped=[...market].map(ch=>special.includes(ch)?String.fromCharCode(92)+ch:ch).join("");
+      const published=await Result.exists({title:new RegExp("^"+escaped+"$","i"),published:true,deleted:{$ne:true},resultDate:{$gte:dayStart,$lt:new Date(dayStart.getTime()+86400000)}});
+      const locked=!published&&(closeAt>=0?current>=closeAt:current>=1440+closeAt||current<rh*60+rm);
+      if(locked)return res.status(403).json({error:market+" का रिजल्ट आने से 30 मिनट पहले Play बंद है। रिजल्ट प्रकाशित होते ही यह Market फिर खुल जाएगा।"});
+    }
+    // Only fetch today's plays; never download this player's full historical play list
+    // just to merge a new selection. The date index bounds the Firebase read.
+    const todayRows=list(await playsRef().orderByChild("playDate").equalTo(date));
+    const marketRows=todayRows.filter(x=>x.playerId===req.demoPlayer.id&&x.status==="PENDING"&&clean(x.market).toLowerCase()===market.toLowerCase());
+    const merges=selections.map(selection=>marketRows.find(x=>x.playType===selection.playType&&x.number===selection.number&&(selection.playType!=="LINE"||Number(x.lineDigit)===selection.lineDigit))||null);
+    if(merges.some(x=>x&&Number(x.points||0)+points>1000000))return res.status(400).json({error:"इस नंबर/लाइन पर कुल Pending Play Points 10,00,000 से अधिक हो जाएंगे।"});
+    const pRef=usersRef().child(req.demoPlayer.id);
+    // Prime the Admin SDK's local RTDB cache before starting a transaction.
+    // Without this read, the first transaction callback can receive null and abort
+    // before the server snapshot is fetched.
+    const walletBefore=await read(pRef);
+    if(!walletBefore)return res.status(404).json({error:"Demo account record नहीं मिला। दोबारा Login करें।"});
+    let debitCheck = "not_checked";
+    const debit=await pRef.transaction(p=>{
+      // RTDB may invoke the transaction updater first with an empty local cache.
+      // Reuse the just-read server snapshot for that initial invocation; when the
+      // server has a newer value, RTDB retries this updater with the server value.
+      const current = p === null ? walletBefore : p;
+      if(!current){debitCheck="user_missing";return;}
+      if(String(current.status||"").toLowerCase()!=="approved"){debitCheck="not_approved";return;}
+      const balance=Number(current.walletPoints);
+      if(!Number.isFinite(balance)){debitCheck="invalid_wallet";return;}
+      if(balance<total){debitCheck="insufficient_points";return;}
+      debitCheck="ready";
+      return {...current,walletPoints:balance-total};
+    });
+    if(!debit.committed){
+      console.error("Firebase Demo wallet debit aborted:",{playerId:req.demoPlayer.id,reason:debitCheck,total});
+      const messages={user_missing:"Demo account record नहीं मिला।",not_approved:"Demo account अभी Approved नहीं है।",invalid_wallet:"Demo Wallet balance सही format में नहीं है।",insufficient_points:"Demo Wallet में पर्याप्त Points नहीं हैं।"};
+      return res.status(400).json({error:messages[debitCheck]||"Demo Wallet update नहीं हो पाया।"});
+    }
+    const writes={},stamp=now();let mergedCount=0;
+    for(let i=0;i<selections.length;i++){
+      const selection=selections[i],existing=merges[i],key=existing?existing._id:playsRef().push().key;
+      if(existing)mergedCount++;
+      writes["demoPlays/"+key]=existing?{...existing,points:Number(existing.points||0)+points}:{playerId:req.demoPlayer.id,market,number:selection.number,playType:selection.playType,lineDigit:selection.lineDigit,points,status:"PENDING",playDate:date,result:"",createdAt:stamp,resolvedAt:null};
+      const txKey=txRef().push().key;
+      writes["demoTransactions/"+txKey]={playerId:req.demoPlayer.id,type:"DEBIT",amount:points,reason:"Demo Play · "+market+" · "+(selection.playType==="LINE"?"Line "+selection.lineDigit:selection.number),createdAt:stamp};
+    }
+    try{await db().update(writes);}catch(e){await pRef.transaction(p=>p?{...p,walletPoints:Number(p.walletPoints||0)+total}:p);throw e;}
+    res.status(201).json({ok:true,walletPoints:Number(debit.snapshot.val().walletPoints),count:selections.length,totalPoints:total,mergedCount});
+  });
+
+  router.post("/settle", player, async (req,res) => {
+    // Settlement check is scoped to today's plays only; historical plays are not loaded.
+    const all=await read(playsRef().orderByChild("playDate").equalTo(indiaDate()));
+    const pending=list(all).filter(x=>x.playerId===req.demoPlayer.id&&x.status==="PENDING").slice(0,200);
+    const markets=[...new Set(pending.map(x=>x.market))];
+    const results=markets.length?await Result.find({published:true,deleted:{$ne:true},title:{$in:markets}}).select("title resultText resultDate").lean():[];
+    const dateKey=v=>indiaDateFor(v);
+    for(const p of pending){
+      const r=results.find(x=>clean(x.title).toLowerCase()===clean(p.market).toLowerCase()&&dateKey(x.resultDate)===p.playDate);
+      if(r) await settleOne(p._id,p,r);
+    }
+    const [p,plays]=await Promise.all([read(usersRef().child(req.demoPlayer.id)),read(playsRef().orderByChild("playDate").equalTo(indiaDate()))]);
+    res.setHeader("Cache-Control","no-store").json({ok:true,walletPoints:Number(p?.walletPoints||0),plays:list(plays).filter(x=>x.playerId===req.demoPlayer.id).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,200)});
+  });
+  function indiaDateFor(value){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value));}
+  async function settleOne(key,p,result){
+    const isLine=p.playType==="LINE", pairs=String(result.resultText||"").match(/\d{2}/g)||[];
+    const win=isLine?pairs.some(x=>x.endsWith(String(p.lineDigit))):pairs.includes(String(p.number).padStart(2,"0"));
+    const stake=Number(p.points||0), reward=win?stake*(isLine?9.7:97):0, stamp=now();
+    const pRef=usersRef().child(p.playerId), playRef=playsRef().child(key);
+    if(reward){
+      // Read a server snapshot first: RTDB can call the updater with null while its
+      // local cache is empty. The settledPlayIds marker makes retries idempotent.
+      const walletBefore=await read(pRef);
+      if(!walletBefore)throw new Error("Demo wallet settlement user missing");
+      const wallet=await pRef.transaction(current=>{
+        const account=current===null?walletBefore:current;
+        if(!account)return;
+        const settled=account.settledPlayIds||{};
+        if(settled[key])return account;
+        return {...account,walletPoints:Number(account.walletPoints||0)+reward,settledPlayIds:{...settled,[key]:true}};
+      });
+      if(!wallet.committed)throw new Error("Demo wallet settlement transaction failed");
+      // A deterministic ledger key repairs a missing transaction record on retry
+      // without ever adding the winning reward to the wallet twice.
+      await txRef().child("settlement_"+key).set({
+        playerId:p.playerId,type:"CREDIT",amount:reward,
+        reason:"Winning reward · "+p.market+" · "+(isLine?"Line "+p.lineDigit:p.number),
+        createdAt:stamp
+      });
+    }
+    await playRef.transaction(current=>current&&current.status==="PENDING"?{...current,status:win?"WIN":"NO MATCH",result:String(result.resultText||""),resolvedAt:stamp}:current);
+  }
+
+  router.get("/notifications",player,noCache,async(req,res)=>{
+    const [tx,plays]=await Promise.all([read(txRef().orderByChild("playerId").equalTo(req.demoPlayer.id)),read(playsRef().orderByChild("playerId").equalTo(req.demoPlayer.id))]);
+    const notifications=[...list(tx).map(x=>({title:x.type==="CREDIT"?"Wallet में Points जुड़े":"Wallet से Points कटे",detail:x.reason+" · "+x.amount+" Points",createdAt:x.createdAt})),...list(plays).filter(x=>["WIN","NO MATCH"].includes(x.status)).map(x=>({title:x.status==="WIN"?"आपकी Demo Play जीत गई":"Demo Play का Result आ गया",detail:x.market+" · "+x.number+" · "+x.status,createdAt:x.resolvedAt||x.createdAt}))].sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,50);
+    res.json({notifications});
+  });
+  router.get("/leaderboard",player,noCache,async(req,res)=>{
+    const all=await read(usersRef()), rows=list(all).filter(x=>x.status==="approved").sort((a,b)=>Number(b.walletPoints||0)-Number(a.walletPoints||0)).slice(0,20);
+    res.json({leaderboard:rows.map((x,i)=>({rank:i+1,name:x.name,points:Number(x.walletPoints||0)}))});
+  });
+  router.get("/results",player,noCache,async(req,res)=>{
+    const results=await Result.find({published:true,deleted:{$ne:true}}).select("title resultText resultDate").sort({resultDate:-1}).limit(100).lean();
+    res.json({results});
+  });
+
+  adminRouter.get("/demo-game-settings",adminOnly,async(req,res)=>{
+    const settings=await read(settingsRef())||{enabled:true,minPoints:1,maxPoints:1000000};
+    const names=["Disawar","Delhi Bazar","Shree Ganesh","Faridabad","Chandigarh City","Ghaziabad","Gali","Metro City"];
+    const marketTimes={};
+    for(const name of names)marketTimes[name]=await getMarketTime(name);
+    res.setHeader("Cache-Control","no-store").json({...settings,marketTimes});
+  });
+  adminRouter.patch("/demo-game-settings",adminOnly,async(req,res)=>{
+    const old=await read(settingsRef())||{};
+    const next={enabled:typeof req.body?.enabled==="boolean"?req.body.enabled:old.enabled!==false,minPoints:Number(req.body?.minPoints??old.minPoints??1),maxPoints:Number(req.body?.maxPoints??old.maxPoints??1000000),marketTimes:req.body?.marketTimes||old.marketTimes||{},updatedAt:now()};
+    if(!Number.isSafeInteger(next.minPoints)||!Number.isSafeInteger(next.maxPoints)||next.minPoints<1||next.minPoints>next.maxPoints||next.maxPoints>1000000) return res.status(400).json({error:"Points सीमा सही रखें।"});
+    await settingsRef().set(next);res.json(next);
+  });
+  adminRouter.get("/demo-players",adminOnly,async(req,res)=>res.setHeader("Cache-Control","no-store").json(list(await read(usersRef())).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).map(p=>({...p,passwordHash:undefined}))));
+  adminRouter.post("/demo-players/reset-all",adminOnly,async(req,res)=>{
+    if(req.body?.confirmation!=="DELETE ALL DEMO USERS")return res.status(400).json({error:"Reset confirmation missing."});
+    const [u,p,t,r]=await Promise.all([read(usersRef()),read(playsRef()),read(txRef()),read(redeemRef())]);
+    const deletes={};
+    for(const key of Object.keys(u||{})){const m=u[key]?.mobile;if(m)deletes["demoMobileIndex/"+m]=null;deletes["demoUsers/"+key]=null;}
+    for(const key of Object.keys(p||{}))deletes["demoPlays/"+key]=null;
+    for(const key of Object.keys(t||{}))deletes["demoTransactions/"+key]=null;
+    for(const key of Object.keys(r||{}))deletes["demoRedeemRequests/"+key]=null;
+    await db().update(deletes);
+    res.json({ok:true,deleted:{players:Object.keys(u||{}).length,plays:Object.keys(p||{}).length,walletTransactions:Object.keys(t||{}).length,redeemRequests:Object.keys(r||{}).length},message:"All Demo User records deleted. Demo game settings preserved."});
+  });
+  adminRouter.get("/demo-players/:id/account",adminOnly,async(req,res)=>{
+    const p=await read(usersRef().child(req.params.id));if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
+    const [plays,transactions,redeemRequests]=await Promise.all([read(playsRef().orderByChild("playerId").equalTo(req.params.id)),read(txRef().orderByChild("playerId").equalTo(req.params.id)),read(redeemRef().orderByChild("playerId").equalTo(req.params.id))]);
+    res.setHeader("Cache-Control","no-store").json({player:safe({...p,passwordHash:undefined},req.params.id),plays:list(plays),transactions:list(transactions),redeemRequests:list(redeemRequests)});
+  });
+  adminRouter.get("/demo-players/:id/ledger",adminOnly,async(req,res)=>{
+    const month=clean(req.query.month);if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return res.status(400).json({error:"सही महीना चुनें।"});
+    const p=await read(usersRef().child(req.params.id));if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
+    const [plays,tx]=await Promise.all([read(playsRef().orderByChild("playerId").equalTo(req.params.id)),read(txRef().orderByChild("playerId").equalTo(req.params.id))]);
+    const rows=list(plays).filter(x=>String(x.playDate||"").startsWith(month)).sort((a,b)=>a.playDate.localeCompare(b.playDate)||a.market.localeCompare(b.market));
+    const markets=new Map(),totals={plays:0,staked:0,returned:0,wins:0,losses:0,pending:0,net:0};
+    for(const x of rows){const m=x.market||"अन्य";if(!markets.has(m))markets.set(m,{market:m,days:new Map(),totals:{plays:0,staked:0,returned:0,wins:0,losses:0,pending:0,net:0}});
+      const group=markets.get(m);if(!group.days.has(x.playDate))group.days.set(x.playDate,{date:x.playDate,plays:0,staked:0,returned:0,wins:0,losses:0,pending:0,net:0,details:[]});
+      const returned=x.status==="WIN"?Number(x.points)*(x.playType==="LINE"?9.7:97):x.status==="NOT OK"?Number(x.points):0;
+      const detail={playType:x.playType,number:x.number,lineDigit:x.lineDigit,points:x.points,status:x.status,result:x.result,createdAt:x.createdAt};group.days.get(x.playDate).details.push(detail);
+      for(const row of [group.days.get(x.playDate),group.totals,totals]){row.plays++;row.staked+=Number(x.points||0);row.returned+=returned;row.wins+=x.status==="WIN"?1:0;row.losses+=x.status==="NO MATCH"?1:0;row.pending+=x.status==="PENDING"?1:0;row.net=row.returned-row.staked;}
+    }
+    const txRows=list(tx).filter(x=>String(x.createdAt||"").startsWith(month)).map(x=>({date:indiaDateFor(x.createdAt),type:x.type,amount:x.amount,reason:String(x.reason||"").replace(/^Demo Play\s*·\s*/i,"")}));
+    res.json({ok:true,player:{name:p.name,mobile:p.mobile},month,totals,markets:[...markets.values()].map(x=>({...x,days:[...x.days.values()]})),walletTransactions:txRows});
+  });
+  adminRouter.patch("/demo-players/:id",adminOnly,async(req,res)=>{
+    const ref=usersRef().child(req.params.id),p=await read(ref);if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
+    const status=clean(req.body?.status);if(!["pending","approved","rejected","disabled"].includes(status))return res.status(400).json({error:"Invalid Demo User status"});
+    const next={...p,status,approvedAt:status==="approved"?(p.approvedAt||now()):p.approvedAt};await ref.set(next);res.json({ok:true});
+  });
+  adminRouter.post("/demo-players/:id/points",adminOnly,async(req,res)=>{
+    const amount=Number(req.body?.points);if(!Number.isSafeInteger(amount)||amount===0||Math.abs(amount)>1000000)return res.status(400).json({error:"Points सही लिखें।"});
+    const ref=usersRef().child(req.params.id),change=await transactionWithSnapshot(ref,p=>p&&Number(p.walletPoints||0)+amount>=0?{...p,walletPoints:Number(p.walletPoints||0)+amount}:undefined);
+    if(!change.committed)return res.status(400).json({error:"Wallet balance पर्याप्त नहीं या User नहीं मिला।"});
+    await writeTx(req.params.id,amount>0?"CREDIT":"DEBIT",Math.abs(amount),"Admin wallet adjustment");res.json({ok:true,player:{name:change.snapshot.val().name,walletPoints:change.snapshot.val().walletPoints}});
+  });
+  adminRouter.delete("/demo-players/:id",adminOnly,async(req,res)=>{
+    const ref=usersRef().child(req.params.id),p=await read(ref);if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
+    const [plays,tx,redeems]=await Promise.all([read(playsRef().orderByChild("playerId").equalTo(req.params.id)),read(txRef().orderByChild("playerId").equalTo(req.params.id)),read(redeemRef().orderByChild("playerId").equalTo(req.params.id))]);
+    const updates={["demoUsers/"+req.params.id]:null,["demoMobileIndex/"+p.mobile]:null};
+    for(const key of Object.keys(plays||{}))updates["demoPlays/"+key]=null;for(const key of Object.keys(tx||{}))updates["demoTransactions/"+key]=null;for(const key of Object.keys(redeems||{}))updates["demoRedeemRequests/"+key]=null;
+    await db().update(updates);res.json({ok:true});
+  });
+  adminRouter.get("/chandigarh-number-report",adminOnly,async(req,res)=>{
+    const date=clean(req.query.date)||indiaDate();
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
+    const cityOwner=await City.findOne({cityName:/^Chandigarh City$/i,status:"approved"}).select("userId cityName").lean();
+    const superUser=cityOwner?.userId?await User.findById(cityOwner.userId).select("name username").lean():null;
+    const rows=list(await playsRef().orderByChild("playDate").equalTo(date)).filter(x=>clean(x.market).toLowerCase()==="chandigarh city"&&["PENDING","WIN","NO MATCH"].includes(x.status));
+    const grouped=new Map();
+    for(const play of rows){
+      const isLine=play.playType==="LINE",number=String(play.number??"").trim(),digit=Number(play.lineDigit);
+      if(isLine&&(!Number.isInteger(digit)||digit<0||digit>9))continue;
+      if(!isLine&&!/^\\d{2}$/.test(number))continue;
+      const points=Number(play.points||0),key=isLine?"LINE:"+digit:"NUMBER:"+number;
+      const label=isLine?"Line "+digit:"Number "+number,multiplier=isLine?9.7:97;
+      if(!grouped.has(key))grouped.set(key,{key,label,number:isLine?String(digit):number,playType:isLine?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,winningPoints:0,plays:0,users:new Set()});
+      const row=grouped.get(key);row.totalPoints+=points;
+      if(play.status==="PENDING"){row.pendingPoints+=points;row.winningPoints+=points*multiplier;}
+      else if(play.status==="WIN")row.winningPoints+=points*multiplier;
+      row.plays++;if(play.playerId)row.users.add(String(play.playerId));
+    }
+    const numbers=[...grouped.values()].map(row=>({label:row.label,number:row.number,playType:row.playType,totalPoints:row.totalPoints,pendingPoints:row.pendingPoints,winningPoints:Math.round(row.winningPoints*100)/100,plays:row.plays,users:row.users.size})).sort((a,b)=>b.totalPoints-a.totalPoints||a.label.localeCompare(b.label,"en",{numeric:true}));
+    res.setHeader("Cache-Control","no-store").json({ok:true,market:"Chandigarh City",date,superUser:superUser?{name:superUser.name||superUser.username,username:superUser.username}:null,numbers,totals:{numbers:numbers.length,points:numbers.reduce((s,x)=>s+x.totalPoints,0),winningPoints:Math.round(numbers.reduce((s,x)=>s+x.winningPoints,0)*100)/100,plays:numbers.reduce((s,x)=>s+x.plays,0)}});
+  });
+  adminRouter.post("/demo-plays/settle-all",adminOnly,async(req,res)=>{
+    try{
+      const result=await settlePendingResults();
+      res.setHeader("Cache-Control","no-store").json({ok:true,...result,message:"सभी उपलब्ध प्रकाशित Results के आधार पर Pending Demo Plays का मिलान पूरा हुआ।"});
+    }catch(error){
+      console.error("Manual all-user Demo settlement failed:",error.message);
+      res.status(503).json({error:"Settlement पूरा नहीं हो पाया। दोबारा Retry करें।"});
+    }
+  });
+  adminRouter.get("/demo-plays",adminOnly,async(req,res)=>{
+    const rows=list(await read(playsRef()));const status=clean(req.query.status)||"PENDING";
+    const plays=rows.filter(x=>!status||status==="ALL"||x.status===status).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,500);
+    const players=await read(usersRef());res.json({plays:plays.map(x=>({...x,playerId:{_id:x.playerId,name:players?.[x.playerId]?.name||"Deleted User",mobile:players?.[x.playerId]?.mobile||""}}))});
+  });
+  adminRouter.post("/demo-plays/:id/not-ok",adminOnly,async(req,res)=>{
+    const ref=playsRef().child(req.params.id),play=await read(ref);
+    if(!play)return res.status(404).json({error:"Play नहीं मिली।"});
+    if(play.status!=="PENDING")return res.status(409).json({error:"यह Play पहले ही settle हो चुकी है।"});
+    const wallet=usersRef().child(play.playerId);
+    const walletBefore=await read(wallet);
+    if(!walletBefore)return res.status(404).json({error:"Demo User Wallet नहीं मिला।"});
+    const alreadyRefunded=!!walletBefore.refundedPlayIds?.[req.params.id];
+    const credit=await transactionWithSnapshot(wallet,current=>{
+      const refunded=current.refundedPlayIds||{};
+      if(refunded[req.params.id])return current;
+      return {...current,walletPoints:Number(current.walletPoints||0)+Number(play.points||0),refundedPlayIds:{...refunded,[req.params.id]:true}};
+    });
+    if(!credit.committed)return res.status(404).json({error:"Demo User Wallet update नहीं हो पाया।"});
+    const didRefund=!alreadyRefunded&&!!credit.snapshot.val()?.refundedPlayIds?.[req.params.id];
+    if(didRefund)await txRef().child("refund_"+req.params.id).set({playerId:play.playerId,type:"CREDIT",amount:Number(play.points||0),reason:"Not OK refund · "+play.market,createdAt:now()});
+    await ref.transaction(current=>current&&current.status==="PENDING"?{...current,status:"NOT OK",resolvedAt:now()}:current);
+    const account=credit.snapshot.val();
+    res.json({ok:true,refunded:didRefund?Number(play.points||0):0,player:{name:account?.name||"Demo User",walletPoints:Number(account?.walletPoints||0)}});
+  });
+  adminRouter.get("/demo-redeem-requests",adminOnly,async(req,res)=>{
+    const status=clean(req.query.status||"ALL").toUpperCase();
+    const rows=list(await read(redeemRef())).filter(x=>status==="ALL"||x.status===status).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
+    const players=await read(usersRef());res.setHeader("Cache-Control","no-store").json({requests:rows.map(x=>({...x,player:{_id:x.playerId,name:players?.[x.playerId]?.name||"",mobile:players?.[x.playerId]?.mobile||""}}))});
+  });
+  adminRouter.patch("/demo-redeem-requests/:id",adminOnly,async(req,res)=>{
+    const ref=redeemRef().child(req.params.id),action=clean(req.body?.action||req.body?.status).toUpperCase();
+    if(!["APPROVE","REJECT","APPROVED","REJECTED"].includes(action))return res.status(400).json({error:"Invalid redeem action"});
+    const status=["APPROVE","APPROVED"].includes(action)?"APPROVED":"REJECTED";
+    const claim=await transactionWithSnapshot(ref,r=>r&&r.status==="PENDING"?{...r,status:"PROCESSING"}:undefined);
+    if(!claim.committed)return res.status(409).json({error:"Redeem request पहले ही process हो चुकी है।"});
+    const current=claim.snapshot.val();
+    if(status==="APPROVED"){
+      const wallet=usersRef().child(current.playerId);
+      const debit=await transactionWithSnapshot(wallet,u=>u&&Number(u.walletPoints||0)>=Number(current.points||0)?{...u,walletPoints:Number(u.walletPoints||0)-Number(current.points||0)}:undefined);
+      if(!debit.committed){
+        await ref.transaction(r=>r&&r.status==="PROCESSING"?{...r,status:"PENDING"}:r);
+        return res.status(409).json({error:"User के Wallet में अब requested Points उपलब्ध नहीं हैं।"});
+      }
+      await writeTx(current.playerId,"DEBIT",Number(current.points||0),"Redeem request approved");
+    }
+    const final=await transactionWithSnapshot(ref,r=>r&&r.status==="PROCESSING"?{...r,status,adminNote:clean(req.body?.adminNote??req.body?.note).slice(0,200),reviewedAt:now()}:r);
+    res.json({ok:true,request:safe(final.snapshot.val(),req.params.id)});
+  });
+
+  userRouter.get("/chandigarh-number-report",userOnly,async(req,res)=>{
+    const city=await City.findOne({userId:req.portalUserId,cityName:/^Chandigarh City$/i,status:"approved"}).select("_id cityName").lean();
+    if(!city)return res.status(403).json({error:"यह रिपोर्ट केवल Chandigarh City के assigned Super User के लिए है।"});
+    const date=clean(req.query.date)||indiaDate();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
+    const rows=list(await playsRef().orderByChild("playDate").equalTo(date)).filter(x=>clean(x.market).toLowerCase()==="chandigarh city");
+    const grouped=new Map();
+    for(const x of rows){
+      const line=x.playType==="LINE",number=String(x.number||""),digit=Number(x.lineDigit);
+      if(line&&(!Number.isInteger(digit)||digit<0||digit>9))continue;
+      if(!line&&!/^\d{2}$/.test(number))continue;
+      const points=Number(x.points||0),key=line?"LINE:"+digit:"NUMBER:"+number,label=line?"Line "+digit:"Number "+number,multiplier=line?9.7:97;
+      if(!grouped.has(key))grouped.set(key,{label,number:line?String(digit):number,playType:line?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,returnPoints:0,plays:0});
+      const row=grouped.get(key);row.totalPoints+=points;row.plays++;
+      if(x.status==="PENDING"){row.pendingPoints+=points;row.returnPoints+=points*multiplier;}
+      else if(x.status==="WIN")row.returnPoints+=points*multiplier;
+    }
+    const numbers=[...grouped.values()].map(x=>({...x,returnPoints:Math.round(x.returnPoints*100)/100})).sort((a,b)=>b.totalPoints-a.totalPoints||a.label.localeCompare(b.label,"en",{numeric:true}));
+    res.setHeader("Cache-Control","no-store").json({ok:true,market:"Chandigarh City",date,numbers,totals:{points:numbers.reduce((sum,x)=>sum+x.totalPoints,0),plays:numbers.reduce((sum,x)=>sum+x.plays,0),numbers:numbers.length}});
+  });
+  userRouter.get("/chandigarh-demo-users",userOnly,async(req,res)=>{
+    const city=await City.findOne({userId:req.portalUserId,cityName:/^Chandigarh City$/i,status:"approved"}).select("_id").lean();
+    if(!city)return res.status(403).json({error:"यह पेज केवल Chandigarh City के assigned Super User के लिए है।"});
+    const date=clean(req.query.date)||indiaDate();if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
+    const all=list(await playsRef().orderByChild("playDate").equalTo(date));const plays=all.filter(x=>x.market.toLowerCase()==="chandigarh city");
+    const grouped=new Map();for(const x of plays){const k=x.playerId;if(!grouped.has(k))grouped.set(k,{playerId:k,totalPoints:0,plays:0,pendingPoints:0,returnedPoints:0,actualNet:0});const g=grouped.get(k);g.totalPoints+=Number(x.points||0);g.plays++;if(x.status==="PENDING")g.pendingPoints+=Number(x.points||0);if(x.status==="WIN"){const reward=Number(x.points)*(x.playType==="LINE"?9.7:97);g.returnedPoints+=reward;g.actualNet+=reward-Number(x.points);}else if(x.status==="NO MATCH")g.actualNet-=Number(x.points);}
+    const allUsers=await read(usersRef());const users=[...grouped.values()].map(x=>({...x,name:allUsers?.[x.playerId]?.name||"Demo User"})).sort((a,b)=>b.totalPoints-a.totalPoints);
+    res.json({ok:true,market:"Chandigarh City",date,users,totals:{users:users.length,points:users.reduce((s,x)=>s+x.totalPoints,0),plays:users.reduce((s,x)=>s+x.plays,0)}});
+  });
+  userRouter.get("/chandigarh-demo-users/:id",userOnly,async(req,res)=>{
+    const city=await City.findOne({userId:req.portalUserId,cityName:/^Chandigarh City$/i,status:"approved"}).select("_id").lean();
+    if(!city)return res.status(403).json({error:"यह पेज केवल Chandigarh City के assigned Super User के लिए है।"});
+    const date=clean(req.query.date)||indiaDate(),p=await read(usersRef().child(req.params.id));if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
+    const all=list(await playsRef().orderByChild("playerId").equalTo(req.params.id));
+    const plays=all.filter(x=>x.market.toLowerCase()==="chandigarh city"&&x.playDate===date);
+    let total=0,pending=0,returned=0,net=0;const groups=new Map();
+    const detail=plays.map(x=>{const line=x.playType==="LINE",n=line?String(x.lineDigit):String(x.number),label=line?"Line "+n:"Number "+n,stake=Number(x.points||0),reward=x.status==="WIN"?stake*(line?9.7:97):0;total+=stake;if(x.status==="PENDING")pending+=stake;returned+=reward;if(x.status==="WIN")net+=reward-stake;else if(x.status==="NO MATCH")net-=stake;const key=(line?"L":"N")+n;if(!groups.has(key))groups.set(key,{label,number:n,playType:line?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,plays:0});const g=groups.get(key);g.totalPoints+=stake;g.plays++;if(x.status==="PENDING")g.pendingPoints+=stake;return {...x,label,reward,net:x.status==="PENDING"?null:reward-stake};});
+    res.json({ok:true,market:"Chandigarh City",date,player:{id:req.params.id,name:p.name},plays:detail,numbers:[...groups.values()],totals:{plays:plays.length,points:total,pendingPoints:pending,returnedPoints:returned,actualNet:net,settledPoints:plays.filter(x=>x.status!=="PENDING").reduce((s,x)=>s+Number(x.points||0),0)}});
+  });
+  async function settlePendingResults() {
+    // Full Firebase scan is performed only after an explicit Admin button click.
+    const all=list(await read(playsRef()));
+    const pending=all.filter(x=>x.status==="PENDING");
+    const groups=new Map();
+    for(const p of pending){const key=String(p.playDate)+"|"+String(p.market).toLowerCase();if(!groups.has(key))groups.set(key,{date:p.playDate,market:p.market,plays:[]});groups.get(key).plays.push(p);}
+    let settled=0,wins=0,losses=0,failed=0,unmatched=0;
+    for(const group of groups.values()){
+      const [year,month,day]=group.date.split("-").map(Number);
+      const start=new Date(Date.UTC(year,month-1,day)-330*60000),end=new Date(start.getTime()+86400000);
+      const results=await Result.find({published:true,deleted:{$ne:true},resultDate:{$gte:start,$lt:end}}).select("title resultText resultDate published deleted").lean();
+      const result=results.find(row=>clean(row.title).toLowerCase()===String(group.market).toLowerCase());
+      if(!result){unmatched+=group.plays.length;continue;}
+      for(const p of group.plays){
+        try{
+          await settleOne(p._id,p,result);
+          const row=await read(playsRef().child(p._id));
+          if(row&&row.status!=="PENDING"){settled++;if(row.status==="WIN")wins++;else losses++;}
+          else failed++;
+        }catch(error){failed++;console.error("Manual Demo settlement failed:",p._id,error.message);}
+      }
+    }
+    return {settled,wins,losses,unmatched,failed,pendingAtStart:pending.length};
+  }
+
+  async function settleResult(result) {
+    if (!result || result.published !== true || result.deleted === true) return { settled: 0, wins: 0, losses: 0 };
+    const market = clean(result.title), date = indiaDateFor(result.resultDate);
+    const rows = list(await playsRef().orderByChild("playDate").equalTo(date));
+    const pending = rows.filter(x => clean(x.market).toLowerCase() === market.toLowerCase() && x.status === "PENDING");
+    const out = { settled: 0, wins: 0, losses: 0 };
+    for (const p of pending) {
+      await settleOne(p._id, p, result);
+      const after = await read(playsRef().child(p._id));
+      if (after && after.status !== "PENDING") {
+        out.settled++;
+        if (after.status === "WIN") out.wins++; else out.losses++;
+      }
+    }
+    return out;
+  }
+  return { router, adminRouter, userRouter, settleResult, settlePendingResults };
+}
+module.exports = { createFirebaseDemoRoutes };
