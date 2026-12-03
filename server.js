@@ -2094,6 +2094,52 @@ async function importEarly2026Archive() {
   }));
 }
 
+async function importMetroCityRandomDemo2026() {
+  const importKey = "metro-city-random-demo-2026-through-dec-03-v1";
+  if (await HistoricalImport.findOne({ key: importKey }).lean()) {
+    console.log("Metro City random demo records already imported");
+    return;
+  }
+
+  const start = new Date(Date.UTC(2026, 0, 1));
+  const end = new Date(Date.UTC(2026, 11, 4));
+  const existing = await Result.find({
+    title: { $regex: "^\\s*metro(?:\\s+city)?\\s*$", $options: "i" },
+    resultDate: { $gte: start, $lt: end },
+    deleted: { $ne: true }
+  }).select("resultDate").lean();
+  const existingDays = new Set(existing.map(row => new Date(row.resultDate).toISOString().slice(0, 10)));
+  const records = [];
+  for (let day = new Date(start); day < end; day.setUTCDate(day.getUTCDate() + 1)) {
+    const dateKey = day.toISOString().slice(0, 10);
+    if (existingDays.has(dateKey)) continue;
+    const value = Math.floor(Math.random() * 100) + 1;
+    records.push({
+      title: "Metro City",
+      resultText: value === 100 ? "00" : String(value).padStart(2, "0"),
+      resultDate: new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate(), 12)),
+      published: true,
+      deleted: false,
+      sourceUrl: "random-demo://generated/2026 (not actual historical results)",
+      ownerUserId: null,
+      cityId: null,
+      createdAt: new Date()
+    });
+  }
+
+  if (records.length) await Result.insertMany(records, { ordered: false });
+  await HistoricalImport.create({
+    key: importKey,
+    recordCount: records.length,
+    declaredCount: records.length
+  });
+  console.log("Metro City random demo import complete:", JSON.stringify({
+    dateRange: "2026-01-01 to 2026-12-03",
+    inserted: records.length,
+    preservedExisting: existingDays.size
+  }));
+}
+
 async function seedHistoricalRecords() {
   const recordsPath = path.join(__dirname, "data", "historical-records.json");
   const records = JSON.parse(require("fs").readFileSync(recordsPath, "utf8"));
@@ -2140,6 +2186,7 @@ async function connectDatabaseWithRetry() {
         await settlePendingDemoPlaysAgainstPublishedResults();
         await importHistoricalArchive();
         await importEarly2026Archive();
+        await importMetroCityRandomDemo2026();
         await seedHistoricalRecords();
         await cleanupChandigarhDuplicates();
         try {
