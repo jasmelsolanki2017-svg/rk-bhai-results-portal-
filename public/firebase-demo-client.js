@@ -18,6 +18,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const database = getDatabase(app);
+export let FIREBASE_ROOT = sessionStorage.getItem("sattaking_demo_root") || "demo";
 export { ref, get, query, orderByChild, equalTo, limitToLast, signOut };
 
 export async function signInDemoWithServerToken(serverJwt, apiBase = "") {
@@ -34,6 +35,8 @@ export async function signInDemoWithServerToken(serverJwt, apiBase = "") {
   if (!response.ok || !data.firebaseToken) {
     throw new Error(data.error || "Firebase authentication token नहीं मिला।");
   }
+  FIREBASE_ROOT = data.firebaseRoot || "demo";
+  sessionStorage.setItem("sattaking_demo_root", FIREBASE_ROOT);
   await signInWithCustomToken(auth, data.firebaseToken);
   return data.uid;
 }
