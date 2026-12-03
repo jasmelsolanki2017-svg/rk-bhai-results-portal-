@@ -48,6 +48,17 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   }
   const player = playerAuth;
   const noCache = (req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); };
+  const marketFallback = { "disawar":"05:00", "desawar":"05:00", "delhi bazar":"15:15", "shree ganesh":"16:45", "shri ganesh":"16:45", "faridabad":"18:20", "chandigarh city":"20:30", "chandigarh":"20:30", "ghaziabad":"22:05", "gali":"00:05", "metro":"19:00", "metro city":"19:00" };
+  async function getMarketTime(market) {
+    const key = clean(market).toLowerCase();
+    if (key === "chandigarh city" || key === "chandigarh") return "20:30";
+    const city = await City.findOne({ status: "approved", cityName: new RegExp("^" + key.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\  const noCache = (req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); };
+") + "$", "i") }).select("expectedTime").lean();
+    const raw = clean(city?.expectedTime);
+    const ampm = raw.match(/^(\\d{1,2}):(\\d{2})\\s*(AM|PM)$/i);
+    if (ampm) { let h = Number(ampm[1]) % 12; if (ampm[3].toUpperCase() === "PM") h += 12; return String(h).padStart(2,"0")+":"+ampm[2]; }
+    return /^([01]\\d|2[0-3]):[0-5]\\d$/.test(raw) ? raw : marketFallback[key] || "";
+  }
 
   router.post("/register", demoRateLimit, async (req, res) => {
     try {
@@ -131,24 +142,38 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const setting = await read(settingsRef()) || { enabled: true, minPoints: 1, maxPoints: 1000000 };
     if (setting.enabled === false) return res.status(403).json({ error: "Demo Game अभी Admin ने बंद किया है।" });
     if (market.length < 2 || market.length > 80) return res.status(400).json({ error: "सही मार्केट चुनें।" });
-    if (numbers.length+lines.length<1 || numbers.length+lines.length>100 || numbers.some(n=>!/^\d{2}$/.test(n)||Number(n)>99) || lines.some(n=>!Number.isInteger(n)||n<1||n>9)) return res.status(400).json({ error: "00 से 99 के नंबर या 1 से 9 तक की सही लाइन चुनें।" });
+    if (numbers.length+lines.length<1 || numbers.length+lines.length>100 || numbers.some(n=>!/^\\d{2}$/.test(n)||Number(n)>99) || lines.some(n=>!Number.isInteger(n)||n<1||n>9)) return res.status(400).json({ error: "00 से 99 के नंबर या 1 से 9 तक की सही लाइन चुनें।" });
     if (!Number.isSafeInteger(points)||points<Number(setting.minPoints||1)||points>Number(setting.maxPoints||1000000)) return res.status(400).json({ error: "हर नंबर/लाइन के Points सीमा सही रखें।" });
     const selections=[...numbers.map(number=>({number,playType:"NUMBER",lineDigit:null})),...lines.map(lineDigit=>({number:String(lineDigit).padStart(2,"0"),playType:"LINE",lineDigit}))];
     const total=points*selections.length;
     if (!Number.isSafeInteger(total)||total>100000000) return res.status(400).json({error:"कुल Points सीमा से अधिक हैं।"});
+    const date=indiaDate();
+    const resultTime=await getMarketTime(market);
+    if (/^([01]\\d|2[0-3]):[0-5]\\d$/.test(resultTime)) {
+      const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date()).split(":").map(Number);
+      const current=parts[0]*60+parts[1],[rh,rm]=resultTime.split(":").map(Number),closeAt=rh*60+rm-30;
+      const [yy,mm,dd]=date.split("-").map(Number),dayStart=new Date(Date.UTC(yy,mm-1,dd)-330*60000);
+      const escaped=market.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\$&");
+      const published=await Result.exists({title:new RegExp("^"+escaped+"$","i"),published:true,deleted:{$ne:true},resultDate:{$gte:dayStart,$lt:new Date(dayStart.getTime()+86400000)}});
+      const locked=!published&&(closeAt>=0?current>=closeAt:current>=1440+closeAt||current<rh*60+rm);
+      if(locked)return res.status(403).json({error:market+" का रिजल्ट आने से 30 मिनट पहले Play बंद है। रिजल्ट प्रकाशित होते ही यह Market फिर खुल जाएगा।"});
+    }
+    const oldRows=list(await playsRef().orderByChild("playerId").equalTo(req.demoPlayer.id));
+    const merges=selections.map(selection=>oldRows.find(x=>x.status==="PENDING"&&x.playDate===date&&clean(x.market).toLowerCase()===market.toLowerCase()&&x.playType===selection.playType&&x.number===selection.number&&(selection.playType!=="LINE"||Number(x.lineDigit)===selection.lineDigit))||null);
+    if(merges.some(x=>x&&Number(x.points||0)+points>1000000))return res.status(400).json({error:"इस नंबर/लाइन पर कुल Pending Play Points 10,00,000 से अधिक हो जाएंगे।"});
     const pRef=usersRef().child(req.demoPlayer.id);
     const debit=await pRef.transaction(p=>p&&p.status==="approved"&&Number(p.walletPoints||0)>=total?{...p,walletPoints:Number(p.walletPoints||0)-total}:undefined);
-    if(!debit.committed) return res.status(400).json({error:"आपके Demo Wallet में कुल "+total+" Points नहीं हैं या account active नहीं है।"});
-    const date=indiaDate(), writes={}, stamp=now();
-    for(const s of selections){
-      const key=playsRef().push().key;
-      writes["demoPlays/"+key]={playerId:req.demoPlayer.id,market,number:s.number,playType:s.playType,lineDigit:s.lineDigit,points,status:"PENDING",playDate:date,result:"",createdAt:stamp,resolvedAt:null};
+    if(!debit.committed)return res.status(400).json({error:"आपके Demo Wallet में कुल "+total+" Points नहीं हैं या account active नहीं है।"});
+    const writes={},stamp=now();let mergedCount=0;
+    for(let i=0;i<selections.length;i++){
+      const selection=selections[i],existing=merges[i],key=existing?existing._id:playsRef().push().key;
+      if(existing)mergedCount++;
+      writes["demoPlays/"+key]=existing?{...existing,points:Number(existing.points||0)+points}:{playerId:req.demoPlayer.id,market,number:selection.number,playType:selection.playType,lineDigit:selection.lineDigit,points,status:"PENDING",playDate:date,result:"",createdAt:stamp,resolvedAt:null};
       const txKey=txRef().push().key;
-      writes["demoTransactions/"+txKey]={playerId:req.demoPlayer.id,type:"DEBIT",amount:points,reason:"Demo Play · "+market+" · "+(s.playType==="LINE"?"Line "+s.lineDigit:s.number),createdAt:stamp};
+      writes["demoTransactions/"+txKey]={playerId:req.demoPlayer.id,type:"DEBIT",amount:points,reason:"Demo Play · "+market+" · "+(selection.playType==="LINE"?"Line "+selection.lineDigit:selection.number),createdAt:stamp};
     }
-    try { await db().update(writes); }
-    catch(e){ await pRef.transaction(p=>p?{...p,walletPoints:Number(p.walletPoints||0)+total}:p); throw e; }
-    res.status(201).json({ok:true,walletPoints:Number(debit.snapshot.val().walletPoints),count:selections.length,totalPoints:total,mergedCount:0});
+    try{await db().update(writes);}catch(e){await pRef.transaction(p=>p?{...p,walletPoints:Number(p.walletPoints||0)+total}:p);throw e;}
+    res.status(201).json({ok:true,walletPoints:Number(debit.snapshot.val().walletPoints),count:selections.length,totalPoints:total,mergedCount});
   });
 
   router.post("/settle", player, async (req,res) => {
