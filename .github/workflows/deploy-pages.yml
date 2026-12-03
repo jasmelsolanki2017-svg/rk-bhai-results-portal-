@@ -108,6 +108,10 @@ jobs:
         with:
           path: _site
 
+      # Allow GitHub's artifact metadata API to finish indexing before deploy-pages reads it.
+      - name: Wait for Pages artifact indexing
+        run: sleep 10
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
