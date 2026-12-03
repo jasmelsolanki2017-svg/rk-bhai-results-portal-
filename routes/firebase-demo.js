@@ -289,9 +289,27 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     res.json({ok:true,deleted:{players:Object.keys(u||{}).length,plays:Object.keys(p||{}).length,walletTransactions:Object.keys(t||{}).length,redeemRequests:Object.keys(r||{}).length},message:"All Demo User records deleted. Demo game settings preserved."});
   });
   adminRouter.get("/demo-players/:id/account",adminOnly,async(req,res)=>{
-    const p=await read(usersRef().child(req.params.id));if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
-    const [plays,transactions,redeemRequests]=await Promise.all([read(playsRef().orderByChild("playerId").equalTo(req.params.id)),read(txRef().orderByChild("playerId").equalTo(req.params.id)),read(redeemRef().orderByChild("playerId").equalTo(req.params.id))]);
-    res.setHeader("Cache-Control","no-store").json({player:safe({...p,passwordHash:undefined},req.params.id),plays:list(plays),transactions:list(transactions),redeemRequests:list(redeemRequests)});
+    res.setHeader("Cache-Control","no-store");
+    try {
+      const playerId=clean(req.params.id);
+      const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Firebase से खाता डेटा आने में समय लग रहा है। कृपया दोबारा खोलें।")),20000));
+      const load=async()=>{
+        const p=await read(usersRef().child(playerId));
+        if(!p)return {missing:true};
+        const [plays,transactions,redeemRequests]=await Promise.all([
+          read(playsRef().orderByChild("playerId").equalTo(playerId)),
+          read(txRef().orderByChild("playerId").equalTo(playerId)),
+          read(redeemRef().orderByChild("playerId").equalTo(playerId))
+        ]);
+        return {player:safe({...p,passwordHash:undefined},playerId),plays:list(plays),transactions:list(transactions),redeemRequests:list(redeemRequests)};
+      };
+      const data=await Promise.race([load(),timeout]);
+      if(data.missing)return res.status(404).json({error:"Demo User नहीं मिला।"});
+      return res.json(data);
+    } catch(error) {
+      console.error("Admin Firebase Demo account load failed:",error?.message||error);
+      return res.status(503).json({error:error?.message||"Firebase से Demo User का खाता लोड नहीं हो पाया।"});
+    }
   });
   adminRouter.get("/demo-players/:id/ledger",adminOnly,async(req,res)=>{
     const month=clean(req.query.month);if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return res.status(400).json({error:"सही महीना चुनें।"});
