@@ -185,7 +185,7 @@ function renderRefundHistory(rows){
 }
 function exportWalletCsv(){
  const rows=window.demoTransactions||[],lines=[["Date","Type","Points","Reason","Transaction ID"],...rows.map(x=>[new Date(x.createdAt).toLocaleString("en-IN"),x.type,x.amount,x.reason||"",x._id||x.id||""])];
- const csv="\\uFEFF"+lines.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\\r\\n");
+ const csv="\uFEFF"+lines.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="satta-king-wallet-transactions.csv";a.click();URL.revokeObjectURL(url);
 }
 function printWallet(){
