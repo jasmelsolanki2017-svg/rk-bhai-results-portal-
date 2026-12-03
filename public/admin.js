@@ -346,11 +346,18 @@ if(adminResultBox)adminResultBox.addEventListener("click",event=>{
  }catch(error){console.warn("Result card could not be created:",error);}
 });
 
+function canonicalMarketName(value){
+ const name=String(value||"").trim().replace(/\s+/g," ");
+ const key=name.toLocaleLowerCase("en");
+ if(key==="metro"||key==="metro city")return "Metro City";
+ return name;
+}
 function renderCityLinks(){
  const stats=Array.isArray(adminSummary.cityStats)?adminSummary.cityStats:[];
- const cities=[...new Set(stats.map(x=>String(x.title||"").trim()).filter(name=>name&&!hiddenCityNames.has(name)))].sort((a,b)=>{const ac=/chandigarh/i.test(a),bc=/chandigarh/i.test(b);return ac!==bc?(ac?1:-1):a.localeCompare(b,"hi");});
+ const counts=new Map();
+ stats.forEach(x=>{const name=canonicalMarketName(x.title);if(name&&!hiddenCityNames.has(String(x.title||"").trim()))counts.set(name,(counts.get(name)||0)+(Number(x.count)||0));});
+ const cities=[...counts.keys()].sort((a,b)=>{const ac=/chandigarh/i.test(a),bc=/chandigarh/i.test(b);return ac!==bc?(ac?1:-1):a.localeCompare(b,"hi");});
  cityNames=cities;
- const counts=new Map(stats.map(x=>[String(x.title||"").trim(),Number(x.count)||0]));
  $("#cityLinks").innerHTML=cities.map(city=>"<a class=\"city-link\" href=\"/city.html?name="+encodeURIComponent(city)+"\"><strong>"+esc(city)+"</strong><span>"+(counts.get(city)||0)+" रिकॉर्ड</span></a>").join("")||"<p class=\"muted\">अभी कोई शहर/मार्केट रिकॉर्ड नहीं है।</p>";
 }
 function populateAdminChartCityFilter(rows){
@@ -372,13 +379,7 @@ function renderMonthChart(rows,month){
  // The per-user hidden-city setting must not hide market columns from the admin history chart.
  // Merge names case-insensitively so Metro City cannot appear twice
  // when result records and the approved-city list use different capitalization.
- const canonicalMarketName=value=>{
-  const name=String(value||"").trim().replace(/\s+/g," ");
-  const key=name.toLocaleLowerCase("en");
-  if(key==="metro"||key==="metro city")return "Metro City";
-  return name;
- };
- const titleMap=new Map();
+  const titleMap=new Map();
  [...rows.map(r=>r.title),...cityNames].forEach(value=>{
   const name=canonicalMarketName(value);
   if(name&&!titleMap.has(name.toLocaleLowerCase("en")))titleMap.set(name.toLocaleLowerCase("en"),name);

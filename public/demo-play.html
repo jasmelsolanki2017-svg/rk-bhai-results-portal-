@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#090909"><meta name="robots" content="noindex,nofollow">
 <title>👑 SATTA KING | Demo Play</title>
-<link rel="stylesheet" href="./style.css?v=20261127-demo1">
+<link rel="stylesheet" href="./style.css?v=20261203-firebase-demo1">
 <style>
 .demo-wrap{max-width:760px;margin:24px auto;padding:0 14px 90px}.demo-head,.demo-panel{border:1px solid #765c2c;border-radius:16px;background:linear-gradient(145deg,#20190f,#101010 70%);padding:18px;margin:0 0 14px;box-shadow:0 8px 24px #0005}.demo-head h1{margin:0 0 7px;color:#f4d58b;font-size:25px}.demo-head p,.demo-note{color:#c8b995;font-size:13px;line-height:1.5}.demo-wallet{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px;border-radius:12px;background:#0a0a0a;border:1px solid #574323}.demo-wallet strong{font-size:25px;color:#f5d58c}.demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.demo-field{display:grid;gap:6px}.demo-field label{color:#e8d7b3;font-size:13px;font-weight:700}.demo-field select,.demo-field input{width:100%;min-height:44px;border:1px solid #70552a;border-radius:9px;padding:10px;background:#090909;color:#fff;font:inherit}.demo-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.demo-actions button{border:1px solid #d6ad55;border-radius:10px;padding:11px 16px;background:linear-gradient(135deg,#f4d58b,#bd8b35);color:#211707;font-weight:900;cursor:pointer}.demo-actions button.secondary{background:#201a10;color:#f4d58b}.demo-message{min-height:22px;margin:12px 0 0;color:#f3d58e;font-size:13px}.demo-history{display:grid;gap:8px}.demo-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:11px;border:1px solid #42351f;border-radius:10px;background:#111}.demo-row strong{color:#f3d58e}.demo-row small{display:block;color:#aaa;margin-top:4px}.demo-status{font-size:11px;font-weight:900;padding:5px 8px;border-radius:20px;background:#3a3424;color:#ffe2a0}.demo-status.win{background:#173b27;color:#a6efbd}.demo-status.loss{background:#3a2020;color:#ffb5b5}.demo-empty{color:#aaa;text-align:center;padding:18px}.demo-auth{display:grid;gap:12px}.demo-auth form{display:grid;gap:9px}.demo-auth input{width:100%;min-height:44px;border:1px solid #70552a;border-radius:9px;padding:10px;background:#090909;color:#fff;font:inherit}.demo-auth h2{color:#f4d58b;margin:0}.demo-auth button{border:1px solid #d6ad55;border-radius:10px;padding:11px 16px;background:linear-gradient(135deg,#f4d58b,#bd8b35);color:#211707;font-weight:900;cursor:pointer}.demo-auth .muted{color:#c8b995;font-size:13px}.demo-register-link{display:block;text-align:center;padding:12px;border:1px solid #d6ad55;border-radius:10px;background:#201a10;color:#f4d58b;text-decoration:none;font-weight:900}.demo-disclaimer{border:1px dashed #8a6c32;border-radius:10px;padding:11px;color:#d7c59f;font-size:12px;line-height:1.5}.demo-topbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.demo-topbar a{color:#f4d58b;text-decoration:none;font-size:13px}@media(max-width:520px){.demo-grid{grid-template-columns:1fr}.demo-head,.demo-panel{padding:14px}.demo-head h1{font-size:21px}}
 </style>
@@ -39,7 +39,7 @@
 </div>
 <div class="demo-actions"><button id="demoPlayButton" type="button">🎮 Demo Play करें</button><button id="demoRefreshButton" class="secondary" type="button">↻ रिजल्ट चेक करें</button></div>
 <p id="demoMessage" class="demo-message" role="status" aria-live="polite"></p>
-<p class="demo-note">Play करने पर चुने गए Points आपके Demo Wallet से घटेंगे। प्रकाशित रिजल्ट में वही दो अंकों का नंबर मिलने पर 97x Demo Points वापस जुड़ेंगे। अब Wallet और Play History MongoDB Server पर सुरक्षित रहते हैं।</p>
+<p class="demo-note">Play करने पर चुने गए Points आपके Demo Wallet से घटेंगे। प्रकाशित रिजल्ट में वही दो अंकों का नंबर मिलने पर 97x Demo Points वापस जुड़ेंगे। अब Wallet और Play History Firebase में सुरक्षित रहते हैं।</p>
 </section>
 <section class="demo-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0;color:#f4d58b">📋 मेरी Demo Plays</h2><small id="demoPlayCount" style="color:#bdb29b">0 Plays</small></div><div id="demoHistory" class="demo-history" style="margin-top:12px"><p class="demo-empty">अभी कोई Demo Play नहीं है।</p></div></section>
 <div class="demo-disclaimer">⚠️ Demo Points की कोई नकद कीमत नहीं है। इन्हें खरीदा, बेचा, ट्रांसफर या कैश में बदला नहीं जा सकता। यह पेज केवल मनोरंजन/अभ्यास के लिए है।</div>
@@ -48,7 +48,7 @@
 <script>
 (()=>{
 "use strict";
-const API="https://rk-bhai-results-portal.onrender.com";
+const API="";
 const $=id=>document.getElementById(id);
 const tokenKey="sattaking_demo_token";
 let token=sessionStorage.getItem(tokenKey)||"";
@@ -118,7 +118,7 @@ $("demoPlayButton").addEventListener("click",async()=>{
  try{
   await ensureApproved();
   await request("/api/demo/plays",{method:"POST",body:JSON.stringify({market,number:number.padStart(2,"0"),points})});
-  await syncWallet();$("demoNumber").value="";$("demoMessage").textContent="Play Server और MongoDB में सेव हो गई। रिजल्ट आने पर Points अपने-आप settle होंगे।";
+  await syncWallet();$("demoNumber").value="";$("demoMessage").textContent="Play Server से Firebase में सेव हो गई। रिजल्ट आने पर Points अपने-आप settle होंगे।";
  }catch(e){$("demoMessage").textContent=e.message;}
  finally{button.disabled=false;}
 });
