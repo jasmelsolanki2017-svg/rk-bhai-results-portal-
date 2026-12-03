@@ -1,55 +1,44 @@
-# Production Firebase Demo migration preparation
+# Production Firebase Demo fresh-start preparation
 
-This branch is preparation only. It is not connected to the Production Render service and must not be merged until the MongoDB backup and cutover checklist are approved.
+This branch is preparation only. Production remains on `main`; do not merge, change Production Render settings, publish Production rules, or deploy until the user has reviewed the integration and explicitly approved go-live.
 
-## Current architecture
+## Agreed data plan
 
-- Production Render service stays on `main`.
-- Published Results, Super User accounts, City assignments and portal/admin data stay in MongoDB.
-- Demo Users, mobile index, wallet, plays, transactions, redeem requests and Demo Game settings move to Firebase Realtime Database under `/demo`.
-- The test environment remains isolated under `/demoTest`.
-- MongoDB Demo collections are retained after migration; this process never deletes or edits them.
+- Start the Production Firebase `/demo` namespace fresh. New Demo users will register again.
+- Do not migrate, import, or copy any old Demo users, wallets, plays, transactions, redeem requests, or settings from MongoDB.
+- The old MongoDB Demo collections, models, routes, and rules are to remain untouched for now. Do not delete or clean them up.
+- Keep `/demoTest` separate and untouched; it is the existing test namespace.
+- Published Results, Super User Management, and related admin/result data remain on Render/MongoDB.
+- The existing public result/market snapshot reads remain on GitHub Pages/raw GitHub data where already configured; do not route those reads back through Render.
 
-## Required Production Render environment
+## Production Firebase namespace
 
-Set only after reviewing the cutover:
+Before any Production rules change or app cutover, inspect the Firebase Realtime Database and verify that `/demo` is empty. Do not assume it is empty and do not write or import data during this check. Keep `/demoTest` unchanged.
+
+Firebase Console Data:
+https://console.firebase.google.com/project/rk-bhai-results-portal/database/rk-bhai-results-portal-default-rtdb/data
+
+Firebase Console Rules:
+https://console.firebase.google.com/project/rk-bhai-results-portal/database/rk-bhai-results-portal-default-rtdb/rules
+
+The reviewed Production rules should keep root reads/writes denied, allow authenticated Demo players to read only their own profile and bounded own-history data, and deny direct client writes. Admin/server writes use Firebase Admin SDK.
+
+## Production Render environment (only after separate approval)
+
 - `FIREBASE_SERVICE_ACCOUNT_JSON`: server-only Firebase service-account JSON.
 - `FIREBASE_DATABASE_URL`: `https://rk-bhai-results-portal-default-rtdb.asia-southeast1.firebasedatabase.app`
 - `FIREBASE_DEMO_ROOT`: `demo`
 
-Do not place service-account credentials in public HTML, GitHub, or chat.
+Never place service-account credentials in public HTML, GitHub, or chat. The Test Render service must continue using `FIREBASE_DEMO_ROOT=demoTest`.
 
-## Migration script
+## Review and go-live checklist
 
-File: `scripts/migrate-demo-mongo-to-firebase.js`
-
-- Defaults to dry-run; no writes occur without `--apply`.
-- Requires `FIREBASE_DEMO_ROOT=demo`.
-- Reads MongoDB collections `demoplayers`, `demoplays`, `demowallettransactions`, `demoredeemrequests`, and `demogamesettings`.
-- Preserves Mongo document IDs as Firebase keys, bcrypt password hashes, balances, statuses, timestamps, and player references.
-- Refuses to run if the Firebase `/demo` namespace is not empty.
-- Performs one additive Firebase multi-path update and verifies copied record counts.
-- Never deletes or changes source MongoDB records.
-
-Run first with no write flag:
-```bash
-node scripts/migrate-demo-mongo-to-firebase.js
-```
-
-Only after taking and verifying a MongoDB Atlas backup, reviewing dry-run counts, publishing the Production `/demo` rules, and receiving explicit cutover approval:
-```bash
-node scripts/migrate-demo-mongo-to-firebase.js --apply
-```
-
-## Cutover checklist
-
-1. Take a MongoDB Atlas backup/snapshot and confirm it is restorable.
-2. Confirm the Production Firebase `/demo` namespace is empty; keep `/demoTest` untouched.
-3. Publish `database.rules.json` rules for both `demo` and `demoTest`. Client writes remain denied; users can read only their own profile and bounded own-history queries.
-4. Configure the Production Render Firebase service-account variables and `FIREBASE_DEMO_ROOT=demo`.
-5. Run the migration dry-run and compare all five source counts.
-6. Run the migration with `--apply` once approved; verify copied counts.
-7. Only then review and merge the app changes, deploy Production, and verify login, approval, wallet debit, settlement, redeem workflow and Super User reports.
-8. Keep MongoDB Demo collections intact until a later, separately approved cleanup.
-
-Never deploy this branch or run the migration against Production without the explicit cutover approval.
+1. Build a clean Production integration branch based on current `main`; do not merge the entire test/preparation branch because it contains test history and test-specific changes.
+2. Inspect and isolate only the required Firebase Demo backend and frontend changes. Ensure Production uses `/demo`, while Test continues to use `/demoTest`; remove test-only registration pages from Production.
+3. Confirm the Production Firebase `/demo` namespace is empty. Do not alter `/demoTest`.
+4. Review Production Firebase rules before publishing them. Client writes must remain denied.
+5. Review the Render environment-variable changes before setting them. Do not expose or request secrets in chat.
+6. Verify the integration keeps Results and Super User Management on MongoDB and leaves old MongoDB Demo collections/models/routes/rules intact.
+7. Present the exact file changes, branch, Firebase rule changes, and Render settings for user review.
+8. Wait for explicit final go-live approval before changing Production Render settings, merging to `main`, publishing Production rules, or deploying.
+9. After approval, verify fresh registration, approval, login, wallet, play debit/settlement, redeem workflow, and Super User/Results behavior. Do not run play tests unless the user asks.
