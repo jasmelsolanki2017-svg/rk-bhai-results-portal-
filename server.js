@@ -1707,7 +1707,8 @@ app.post("/api/admin/results", adminOnly, async (req, res) => {
   const dayEnd = new Date(dayStart.getTime() + 86400000);
   const rawTitle = String(title).trim().replace(/\s+/g, " ");
   const cleanTitle = /^(metro|metro\s+city)$/i.test(rawTitle) ? "Metro City" : rawTitle;
-  const duplicate = await Result.exists({ title: cleanTitle, deleted: { $ne: true }, resultDate: { $gte: dayStart, $lt: dayEnd } });
+  const duplicateTitle = cleanTitle === "Metro City" ? { $regex: "^metro(?:\\s+city)?$", $options: "i" } : cleanTitle;
+  const duplicate = await Result.exists({ title: duplicateTitle, deleted: { $ne: true }, resultDate: { $gte: dayStart, $lt: dayEnd } });
   if (duplicate) return res.status(409).json({ error: "इस शहर/मार्केट का इस तारीख का रिकॉर्ड पहले से मौजूद है। पुराने रिकॉर्ड को edit करें।" });
   // Automatically attach the result to the user who owns this approved city.
   const approvedCities = await City.find({ status: "approved" }).select("_id userId cityName").lean();
@@ -1750,6 +1751,10 @@ app.patch("/api/admin/results/:id", adminOnly, async (req, res) => {
   const allowed = {};
   for (const key of ["title", "resultText", "resultDate", "published", "sourceUrl"])
     if (req.body && Object.prototype.hasOwnProperty.call(req.body, key)) allowed[key] = req.body[key];
+  if (allowed.title !== undefined) {
+    const rawTitle = String(allowed.title).trim().replace(/\\s+/g, " ");
+    allowed.title = /^(metro|metro\\s+city)$/i.test(rawTitle) ? "Metro City" : rawTitle;
+  }
   // Any admin edit is an explicit manual override and must be protected from auto-sync.
   allowed.resultSource = "manual";
   const existing = await Result.findById(req.params.id);
