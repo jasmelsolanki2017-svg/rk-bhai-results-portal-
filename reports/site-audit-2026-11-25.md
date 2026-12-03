@@ -91,11 +91,35 @@ The following two items have been removed from the active findings list because 
 | Finding | Code change | Deployment / verification status |
 |---|---|---|
 
+## Current progress update — 3 December 2026
+
+The 25 November audit baseline and its historical findings are retained. These later product/UI changes have been committed to GitHub:
+
+### Completed code changes (live deployment still needs retesting)
+
+- **Visitor Counter removal:** Removed the Admin menu link, visitor pages/scripts, tracking endpoints and visitor/online-member UI code. Historical MongoDB visitor records were not deleted.
+- **Metro City label:** Public Live Result Card and Monthly Chart normalize the Metro label to **Metro City**. Historical records were not changed.
+- **Admin city/market links:** Responsive compact grid; four columns on desktop and three on mobile, with smaller cards and text.
+- **Monthly market charts:** Each chart uses seven market slots. If the second chart has fewer than seven markets, unused slots should remain blank rather than stretching one market across the full chart.
+- **Compact chart styling:** Reduced chart card spacing, market-name font, date and result-cell sizing. Latest CSS commit: `8dbc87b`.
+
+**Deployment caveat:** These changes were committed to GitHub. Render and GitHub Pages live browser verification was not performed as part of this update, so production verification remains **Pending**.
+
+### Pending / retest queue
+
+- Retest recent UI changes on Render and GitHub Pages on mobile and desktop.
+- Complete browser verification for A-01 admin session expiry/revocation and A-02 CSRF same-origin success/cross-origin rejection.
+- Recheck A-03 through A-12 against current source and live behavior. Until evidence is collected, retain them as Open/Pending rather than marking them Fixed.
+- Revisit login rate limiting, CSP, API limits, database readiness, encrypted backup/restore, automated tests, SEO metadata, PWA cache versioning, public snapshot synchronization, and source-sync diagnostics.
+- Verify live automatic-result accuracy, source freshness, and AI/parser agreement.
+- Verify current Search Console indexing and Core Web Vitals.
+
 ## Re-audit log
 
 | Date | Audit ID | Result | Notes |
 |---|---|---|---|
 | 25 Nov 2026 | SITE-AUDIT-2026-11-25-01 | Baseline created | Static source audit; live checks pending. |
 | 25 Nov 2026, 21:00 IST | SITE-AUDIT-2026-11-25-02 | Re-audit completed | Reviewed current `main` source, Render deploy metadata/logs and sync/Pages workflows. Added A-11 snapshot rewrite/GitHub churn and A-12 misleading sync diagnostics. Direct browser/HTTP checks remain unavailable. |
+| 3 Dec 2026 | SITE-AUDIT-2026-12-03-01 | Progress register updated | Recorded visitor-counter removal, Metro City label correction, compact admin market links and seven-slot compact chart layout. Production retesting remains pending. |
 
 **How to use next time:** Open Admin Panel → Admin Menu → Website Audit. Compare each finding ID with the current code and update its status (Open / Fixed / Retest needed). Do not mark a finding Fixed until the changed code and relevant live test both pass.
