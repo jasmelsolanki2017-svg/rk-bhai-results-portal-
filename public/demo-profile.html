@@ -72,8 +72,11 @@ async function readOwnProfileData(uid){
 }
 async function load(){
  if(!token){location.replace("./demo-play.html?login=required");return;}
+ $("name").textContent="Firebase Profile लोड हो रहा है…";
+ $("mobile").textContent="Server token और Firebase data जाँचे जा रहे हैं…";
+ const timed=(promise,label,ms=20000)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+" में 20 सेकंड से अधिक समय लगा।")),ms))]);
  try{
-  const uid=await signInDemoWithServerToken(token,API);
+  const uid=await timed(signInDemoWithServerToken(token,API),"Firebase Login");
   const data=await readOwnProfileData(uid),p=data.player,rows=uniquePlayRows(data.plays);
   $("name").textContent=p.name;$("mobile").textContent="Mobile: "+p.mobile;
   const wins=rows.filter(x=>x.status==="WIN"),loss=rows.filter(x=>x.status==="NO MATCH"),pending=rows.filter(x=>x.status==="PENDING"),staked=rows.reduce((n,x)=>n+Number(x.points||0),0),earned=wins.reduce((n,x)=>n+Number(x.points||0)*(x.playType==="LINE"?9.7:97),0);
@@ -82,8 +85,18 @@ async function load(){
   window.demoTransactions=data.transactions;$("transactions").innerHTML=renderWalletTransactions(window.demoTransactions);renderProfitLoss(window.demoTransactions);renderRefundHistory(window.demoTransactions);renderRedeemRequests(data.requests);
   $("message").textContent="Profile, Wallet, Plays और Transactions Firebase से पढ़े गए।";
  }catch(e){
-  $("message").textContent=e.message;
-  if(/approved|session|login|permission/i.test(e.message)){sessionStorage.removeItem(key);await signOut(auth).catch(()=>{});location.replace("./demo-play.html?expired=1");}
+  const detail=String(e?.message||e||"Unknown error");
+  $("name").textContent="Profile डेटा लोड नहीं हुआ";
+  $("mobile").textContent="लोडिंग Error: "+detail;
+  $("wallet").textContent="Error";$("played").textContent="Error";$("wins").textContent="Error";$("losses").textContent="Error";
+  $("staked").textContent="Error";$("pending").textContent="Error";$("rate").textContent="Error";$("earned").textContent="Error";
+  $("activePlays").innerHTML='<p class="empty">डेटा लोड नहीं हुआ: '+esc(detail)+'</p>';
+  $("marketSummary").innerHTML='<p class="empty">डेटा लोड नहीं हुआ: '+esc(detail)+'</p>';
+  $("history").innerHTML='<p class="empty">डेटा लोड नहीं हुआ: '+esc(detail)+'</p>';
+  $("transactions").innerHTML='<p class="empty">डेटा लोड नहीं हुआ: '+esc(detail)+'</p>';
+  $("message").textContent="Firebase Profile Error: "+detail;
+  console.error("Demo profile load failed:",e);
+  if(/approved|session|login|permission/i.test(detail)){sessionStorage.removeItem(key);await signOut(auth).catch(()=>{});location.replace("./demo-play.html?expired=1");}
  }
 }
 document.querySelectorAll(".profile-tab").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".profile-tab").forEach(x=>x.classList.toggle("active",x===btn));document.querySelectorAll(".tab-panel").forEach(x=>x.classList.toggle("active",x.id==="tab-"+btn.dataset.tab));}));
