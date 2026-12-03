@@ -319,6 +319,26 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     res.json({ok:true,request:safe(final.snapshot.val(),req.params.id)});
   });
 
+  userRouter.get("/chandigarh-number-report",userOnly,async(req,res)=>{
+    const city=await City.findOne({userId:req.portalUserId,cityName:/^Chandigarh City$/i,status:"approved"}).select("_id cityName").lean();
+    if(!city)return res.status(403).json({error:"यह रिपोर्ट केवल Chandigarh City के assigned Super User के लिए है।"});
+    const date=clean(req.query.date)||indiaDate();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
+    const rows=list(await playsRef().orderByChild("playDate").equalTo(date)).filter(x=>clean(x.market).toLowerCase()==="chandigarh city");
+    const grouped=new Map();
+    for(const x of rows){
+      const line=x.playType==="LINE",number=String(x.number||""),digit=Number(x.lineDigit);
+      if(line&&(!Number.isInteger(digit)||digit<0||digit>9))continue;
+      if(!line&&!/^\d{2}$/.test(number))continue;
+      const points=Number(x.points||0),key=line?"LINE:"+digit:"NUMBER:"+number,label=line?"Line "+digit:"Number "+number,multiplier=line?9.7:97;
+      if(!grouped.has(key))grouped.set(key,{label,number:line?String(digit):number,playType:line?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,returnPoints:0,plays:0});
+      const row=grouped.get(key);row.totalPoints+=points;row.plays++;
+      if(x.status==="PENDING"){row.pendingPoints+=points;row.returnPoints+=points*multiplier;}
+      else if(x.status==="WIN")row.returnPoints+=points*multiplier;
+    }
+    const numbers=[...grouped.values()].map(x=>({...x,returnPoints:Math.round(x.returnPoints*100)/100})).sort((a,b)=>b.totalPoints-a.totalPoints||a.label.localeCompare(b.label,"en",{numeric:true}));
+    res.setHeader("Cache-Control","no-store").json({ok:true,market:"Chandigarh City",date,numbers,totals:{points:numbers.reduce((sum,x)=>sum+x.totalPoints,0),plays:numbers.reduce((sum,x)=>sum+x.plays,0),numbers:numbers.length}});
+  });
   userRouter.get("/chandigarh-demo-users",userOnly,async(req,res)=>{
     const city=await City.findOne({userId:req.portalUserId,cityName:/^Chandigarh City$/i,status:"approved"}).select("_id").lean();
     if(!city)return res.status(403).json({error:"यह पेज केवल Chandigarh City के assigned Super User के लिए है।"});
