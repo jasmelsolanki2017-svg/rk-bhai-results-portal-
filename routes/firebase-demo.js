@@ -228,7 +228,13 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     res.json({results});
   });
 
-  adminRouter.get("/demo-game-settings",adminOnly,async(req,res)=>res.json(await read(settingsRef())||{enabled:true,minPoints:1,maxPoints:1000000,marketTimes:{}}));
+  adminRouter.get("/demo-game-settings",adminOnly,async(req,res)=>{
+    const settings=await read(settingsRef())||{enabled:true,minPoints:1,maxPoints:1000000};
+    const names=["Disawar","Delhi Bazar","Shree Ganesh","Faridabad","Chandigarh City","Ghaziabad","Gali","Metro City"];
+    const marketTimes={};
+    for(const name of names)marketTimes[name]=await getMarketTime(name);
+    res.setHeader("Cache-Control","no-store").json({...settings,marketTimes});
+  });
   adminRouter.patch("/demo-game-settings",adminOnly,async(req,res)=>{
     const old=await read(settingsRef())||{};
     const next={enabled:typeof req.body?.enabled==="boolean"?req.body.enabled:old.enabled!==false,minPoints:Number(req.body?.minPoints??old.minPoints??1),maxPoints:Number(req.body?.maxPoints??old.maxPoints??1000000),marketTimes:req.body?.marketTimes||old.marketTimes||{},updatedAt:now()};
@@ -285,8 +291,30 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     for(const key of Object.keys(plays||{}))updates["demoPlays/"+key]=null;for(const key of Object.keys(tx||{}))updates["demoTransactions/"+key]=null;for(const key of Object.keys(redeems||{}))updates["demoRedeemRequests/"+key]=null;
     await db().update(updates);res.json({ok:true});
   });
+  adminRouter.get("/chandigarh-number-report",adminOnly,async(req,res)=>{
+    const date=clean(req.query.date)||indiaDate();
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
+    const cityOwner=await City.findOne({cityName:/^Chandigarh City$/i,status:"approved"}).select("userId cityName").lean();
+    const superUser=cityOwner?.userId?await User.findById(cityOwner.userId).select("name username").lean():null;
+    const rows=list(await playsRef().orderByChild("playDate").equalTo(date)).filter(x=>clean(x.market).toLowerCase()==="chandigarh city"&&["PENDING","WIN","NO MATCH"].includes(x.status));
+    const grouped=new Map();
+    for(const play of rows){
+      const isLine=play.playType==="LINE",number=String(play.number??"").trim(),digit=Number(play.lineDigit);
+      if(isLine&&(!Number.isInteger(digit)||digit<0||digit>9))continue;
+      if(!isLine&&!/^\\d{2}$/.test(number))continue;
+      const points=Number(play.points||0),key=isLine?"LINE:"+digit:"NUMBER:"+number;
+      const label=isLine?"Line "+digit:"Number "+number,multiplier=isLine?9.7:97;
+      if(!grouped.has(key))grouped.set(key,{key,label,number:isLine?String(digit):number,playType:isLine?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,winningPoints:0,plays:0,users:new Set()});
+      const row=grouped.get(key);row.totalPoints+=points;
+      if(play.status==="PENDING"){row.pendingPoints+=points;row.winningPoints+=points*multiplier;}
+      else if(play.status==="WIN")row.winningPoints+=points*multiplier;
+      row.plays++;if(play.playerId)row.users.add(String(play.playerId));
+    }
+    const numbers=[...grouped.values()].map(row=>({label:row.label,number:row.number,playType:row.playType,totalPoints:row.totalPoints,pendingPoints:row.pendingPoints,winningPoints:Math.round(row.winningPoints*100)/100,plays:row.plays,users:row.users.size})).sort((a,b)=>b.totalPoints-a.totalPoints||a.label.localeCompare(b.label,"en",{numeric:true}));
+    res.setHeader("Cache-Control","no-store").json({ok:true,market:"Chandigarh City",date,superUser:superUser?{name:superUser.name||superUser.username,username:superUser.username}:null,numbers,totals:{numbers:numbers.length,points:numbers.reduce((s,x)=>s+x.totalPoints,0),winningPoints:Math.round(numbers.reduce((s,x)=>s+x.winningPoints,0)*100)/100,plays:numbers.reduce((s,x)=>s+x.plays,0)}});
+  });
   adminRouter.get("/demo-plays",adminOnly,async(req,res)=>{
-    const rows=list(await read(playsRef()));const status=clean(req.query.status);
+    const rows=list(await read(playsRef()));const status=clean(req.query.status)||"PENDING";
     const plays=rows.filter(x=>!status||status==="ALL"||x.status===status).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,500);
     const players=await read(usersRef());res.json({plays:plays.map(x=>({...x,playerId:{_id:x.playerId,name:players?.[x.playerId]?.name||"Deleted User",mobile:players?.[x.playerId]?.mobile||""}}))});
   });
