@@ -303,16 +303,20 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const ref=redeemRef().child(req.params.id),action=clean(req.body?.action||req.body?.status).toUpperCase();
     if(!["APPROVE","REJECT","APPROVED","REJECTED"].includes(action))return res.status(400).json({error:"Invalid redeem action"});
     const status=["APPROVE","APPROVED"].includes(action)?"APPROVED":"REJECTED";
-    const current=await read(ref);if(!current||current.status!=="PENDING")return res.status(409).json({error:"Redeem request पहले ही process हो चुकी है।"});
+    const claim=await ref.transaction(r=>r&&r.status==="PENDING"?{...r,status:"PROCESSING"}:undefined);
+    if(!claim.committed)return res.status(409).json({error:"Redeem request पहले ही process हो चुकी है।"});
+    const current=claim.snapshot.val();
     if(status==="APPROVED"){
       const wallet=usersRef().child(current.playerId);
       const debit=await wallet.transaction(u=>u&&Number(u.walletPoints||0)>=Number(current.points||0)?{...u,walletPoints:Number(u.walletPoints||0)-Number(current.points||0)}:undefined);
-      if(!debit.committed)return res.status(409).json({error:"User के Wallet में अब requested Points उपलब्ध नहीं हैं।"});
+      if(!debit.committed){
+        await ref.transaction(r=>r&&r.status==="PROCESSING"?{...r,status:"PENDING"}:r);
+        return res.status(409).json({error:"User के Wallet में अब requested Points उपलब्ध नहीं हैं।"});
+      }
       await writeTx(current.playerId,"DEBIT",Number(current.points||0),"Redeem request approved");
     }
-    const claim=await ref.transaction(r=>r&&r.status==="PENDING"?{...r,status,adminNote:clean(req.body?.adminNote).slice(0,200),reviewedAt:now()}:undefined);
-    if(!claim.committed)return res.status(409).json({error:"Redeem request पहले ही process हो चुकी है।"});
-    res.json({ok:true,request:safe(claim.snapshot.val(),req.params.id)});
+    const final=await ref.transaction(r=>r&&r.status==="PROCESSING"?{...r,status,adminNote:clean(req.body?.adminNote).slice(0,200),reviewedAt:now()}:r);
+    res.json({ok:true,request:safe(final.snapshot.val(),req.params.id)});
   });
 
   userRouter.get("/chandigarh-demo-users",userOnly,async(req,res)=>{
