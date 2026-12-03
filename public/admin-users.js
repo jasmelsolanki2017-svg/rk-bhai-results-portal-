@@ -32,28 +32,20 @@ async function loadDemoPlays(){
  msg.textContent="Plays लोड हो रही हैं…";out.innerHTML="";
  try{
   const d=await api("/api/admin/demo-plays?status="+encodeURIComponent(status));
-  const allPlays=d.plays||[];
-  const plays=userId?allPlays.filter(p=>String(p.playerId?._id||"")===String(userId)):allPlays;
+  const allPlays=d.plays||[],plays=userId?allPlays.filter(p=>String(p.playerId?._id||"")===String(userId)):allPlays;
   const userLabel=userId?($("#demoPlayUserFilter")?.selectedOptions[0]?.textContent||"चुना हुआ User"):"सभी Demo Users";
-  msg.textContent=userLabel+" · कुल "+plays.length+" हाल की Plays";
-  const batches=new Map();
-  [...plays].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt)).forEach(p=>{
-   const key=[p.playerId?._id||"",p.market,p.playDate,p.status].join("|");
-   if(!batches.has(key))batches.set(key,[]);
-   batches.get(key).push(p);
-  });
-  const cards=[...batches.values()].map(rows=>{
-   rows.sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
-   const first=rows[0],total=rows.reduce((s,p)=>s+Number(p.points||0),0);
-   const stakeByNumber=new Map();rows.forEach(p=>{const label=p.playType==="LINE"?"Line "+p.lineDigit:String(p.number||"").padStart(2,"0");stakeByNumber.set(label,(stakeByNumber.get(label)||0)+Number(p.points||0));});const stakeGroups=new Map();stakeByNumber.forEach((points,label)=>{const k=String(points);if(!stakeGroups.has(k))stakeGroups.set(k,[]);stakeGroups.get(k).push(label);});const details=[...stakeGroups.entries()].map(([points,labels])=>labels.join(", ")+" — "+money(points)+" Points").join(" · ");
-   const ids=rows.map(p=>p._id).join(",");
-   return {time:new Date(rows[rows.length-1].createdAt).getTime(),html:'<article class="admin-row"><div class="admin-row-info"><b>'+esc(first.playerId?.name||"Deleted User")+' · '+esc(first.playerId?.mobile||"")+'</b><p>'+esc(first.market)+' · '+esc(first.playDate)+' · '+esc(details)+' · कुल '+money(total)+' Points · <strong>'+esc(first.status)+'</strong> · '+rows.length+' Plays</p></div><div class="actions">'+(first.status==="PENDING"?'<button type="button" class="danger" data-playnotok-group="'+esc(ids)+'">Not OK · सभी '+rows.length+' Plays के Points वापस करें</button>':'')+'</div></article>'};
+  msg.textContent=userLabel+" · कुल "+plays.length+" Groups";
+  const cards=plays.map(p=>{
+   const items=Array.isArray(p.selections)&&p.selections.length?p.selections:[p],total=items.reduce((sum,x)=>sum+Number(x.points||0),0);
+   const stakeByNumber=new Map();items.forEach(x=>{const label=x.playType==="LINE"?"Line "+x.lineDigit:String(x.number||"").padStart(2,"0");stakeByNumber.set(label,(stakeByNumber.get(label)||0)+Number(x.points||0));});
+   const stakeGroups=new Map();stakeByNumber.forEach((points,label)=>{const k=String(points);if(!stakeGroups.has(k))stakeGroups.set(k,[]);stakeGroups.get(k).push(label);});
+   const details=[...stakeGroups.entries()].map(([points,labels])=>labels.join(", ")+" — "+money(points)+" Points").join(" · ");
+   return {time:new Date(p.createdAt).getTime(),html:'<article class="admin-row"><div class="admin-row-info"><b>'+esc(p.playerId?.name||"Deleted User")+' · '+esc(p.playerId?.mobile||"")+'</b><p>'+esc(p.market)+' · '+esc(p.playDate)+' · '+esc(details)+' · कुल '+money(total)+' Points · <strong>'+esc(p.status)+'</strong> · '+items.length+' नंबर/लाइन · एक Group</p></div><div class="actions">'+(p.status==="PENDING"?'<button type="button" class="danger" data-playnotok="'+esc(p._id)+'">Not OK · पूरे Group के Points वापस करें</button>':'')+'</div></article>'};
   }).sort((a,b)=>b.time-a.time);
-  msg.textContent=userLabel+" · "+plays.length+" हाल की Plays · "+cards.length+" Groups";
+  msg.textContent=userLabel+" · "+plays.length+" हाल के Groups";
   out.innerHTML=cards.length?cards.map(x=>x.html).join(""):'<p class="muted">कोई Play नहीं मिली।</p>';
  }catch(e){msg.textContent=e.message;}
 }
-
 
 function currentIndiaMonth(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit"}).format(new Date());}
 function money(v){return Number(v||0).toLocaleString("en-IN",{maximumFractionDigits:1});}
@@ -188,7 +180,7 @@ document.addEventListener("click",async e=>{
    await refresh();
    resetAllDemo.disabled=false;
   }
-  if(playNotOkGroup){const ids=playNotOkGroup.dataset.playnotokGroup.split(",").filter(Boolean);if(!confirm("इस grouped Play ("+ids.length+" नंबर) को Not OK करके सभी Points User के Wallet में वापस करने हैं?"))return;let refunded=0,last=null,done=0,failed=[];for(const id of ids){try{const result=await api("/api/admin/demo-plays/"+encodeURIComponent(id)+"/not-ok",{method:"POST",body:JSON.stringify({})});refunded+=Number(result.refunded||0);last=result.player;done++;}catch(err){failed.push(err.message||"एक Play अपडेट नहीं हुई");}}alert((last?.name||"User")+" · सफल: "+done+" Plays · Refund: "+money(refunded)+" Points"+(last?" · नया Balance: "+money(last.walletPoints):"")+(failed.length?"\nअसफल: "+failed.length+" · "+failed.slice(0,3).join("; "):""));await loadDemoPlays();}else if(playNotOk){if(!confirm("इस Play को Not OK करके "+(playNotOk.closest(".admin-row")?.querySelector(".admin-row-info p")?.textContent||"") +" के Points वापस User के Wallet में जोड़ने हैं?"))return;const result=await api("/api/admin/demo-plays/"+encodeURIComponent(playNotOk.dataset.playnotok)+"/not-ok",{method:"POST",body:JSON.stringify({})});alert(result.player.name+" की Play Not OK हुई। "+money(result.refunded)+" Points वापस Wallet में जोड़ दिए गए। नया Balance: "+money(result.player.walletPoints));await loadDemoPlays();}
+  if(playNotOk){if(!confirm("इस Play को Not OK करके "+(playNotOk.closest(".admin-row")?.querySelector(".admin-row-info p")?.textContent||"") +" के Points वापस User के Wallet में जोड़ने हैं?"))return;const result=await api("/api/admin/demo-plays/"+encodeURIComponent(playNotOk.dataset.playnotok)+"/not-ok",{method:"POST",body:JSON.stringify({})});alert(result.player.name+" की Play Not OK हुई। "+money(result.refunded)+" Points वापस Wallet में जोड़ दिए गए। नया Balance: "+money(result.player.walletPoints));await loadDemoPlays();}
   if(demoPoints){const id=demoPoints.dataset.demopoints,field=document.getElementById("demo-points-"+id),points=Number(field?.value);if(!Number.isSafeInteger(points)||points<1||points>1000000)throw new Error("1 से 10,00,000 तक पूरे Points लिखें।");const result=await api("/api/admin/demo-players/"+id+"/points",{method:"POST",body:JSON.stringify({points})});alert(result.player.name+" के Wallet में "+points.toLocaleString("en-IN")+" Points जोड़ दिए गए। नया Balance: "+Number(result.player.walletPoints).toLocaleString("en-IN"));}
   if(demoPlayer){const status=demoPlayer.dataset.demostatus;if(!confirm("इस Demo account का status "+status+" करना है?"))return;await api("/api/admin/demo-players/"+demoPlayer.dataset.demoplayer,{method:"PATCH",body:JSON.stringify({status})});}
   if(demoDelete){if(!confirm("इस Demo User को हमेशा के लिए हटाएँ? उसका Wallet और पूरा Play History भी delete हो जाएगा। यह वापस नहीं आएगा।"))return;await api("/api/admin/demo-players/"+demoDelete.dataset.demodelete,{method:"DELETE"});alert("Demo User और उसका Play History delete हो गया।");}
