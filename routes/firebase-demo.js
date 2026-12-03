@@ -4,7 +4,7 @@ const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
-const { getDatabase } = require("../lib/firebase-admin");
+const { getFirebaseAdmin, getDatabase } = require("../lib/firebase-admin");
 
 const id = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
@@ -109,6 +109,20 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       const token = jwt.sign({ role: "demo_player", sub: uid }, process.env.JWT_SECRET, { expiresIn: "12h" });
       return res.json({ ok: true, token, player: { id: uid, name: account.name, mobile: account.mobile } });
     } catch (e) { console.error("Firebase Demo login:", e.message); return res.status(503).json({ error: "Login सेवा अभी उपलब्ध नहीं है। Retry करें।" }); }
+  });
+
+  // Exchange the existing short-lived Demo JWT for a Firebase Auth custom token.
+  // The browser can then read only its own Firebase records under database.rules.json.
+  router.post("/auth-token", player, async (req, res) => {
+    try {
+      const admin = getFirebaseAdmin();
+      const firebaseToken = await admin.auth().createCustomToken(req.demoPlayer.id, { role: "demo_player" });
+      res.setHeader("Cache-Control", "no-store");
+      return res.json({ ok: true, firebaseToken, uid: req.demoPlayer.id });
+    } catch (error) {
+      console.error("Firebase Demo custom-token exchange failed:", error.message);
+      return res.status(503).json({ error: "Firebase direct login अभी उपलब्ध नहीं है।" });
+    }
   });
 
   router.get("/config", player, noCache, async (req, res) => {
