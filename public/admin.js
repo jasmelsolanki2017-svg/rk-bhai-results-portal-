@@ -370,8 +370,25 @@ async function loadMonth(){
 function renderMonthChart(rows,month){
  const chartCity=$("#chartCity"),historyDate=$("#historyDate");
  // The per-user hidden-city setting must not hide market columns from the admin history chart.
- let titles=[...new Set([...rows.map(r=>String(r.title||"").trim()),...cityNames])].filter(Boolean);
- if(chartCity?.value){titles=titles.filter(t=>t===chartCity.value);rows=rows.filter(r=>r.title===chartCity.value);}
+ // Merge names case-insensitively so Metro City cannot appear twice
+ // when result records and the approved-city list use different capitalization.
+ const canonicalMarketName=value=>{
+  const name=String(value||"").trim().replace(/\s+/g," ");
+  const key=name.toLocaleLowerCase("en");
+  if(key==="metro"||key==="metro city")return "Metro City";
+  return name;
+ };
+ const titleMap=new Map();
+ [...rows.map(r=>r.title),...cityNames].forEach(value=>{
+  const name=canonicalMarketName(value);
+  if(name&&!titleMap.has(name.toLocaleLowerCase("en")))titleMap.set(name.toLocaleLowerCase("en"),name);
+ });
+ let titles=[...titleMap.values()];
+ if(chartCity?.value){
+  const selectedKey=canonicalMarketName(chartCity.value).toLocaleLowerCase("en");
+  titles=titles.filter(t=>t.toLocaleLowerCase("en")===selectedKey);
+  rows=rows.filter(r=>canonicalMarketName(r.title).toLocaleLowerCase("en")===selectedKey);
+ }
  const order=[["दिसावर","disawar"],["श्री गणेश","shri ganesh","sri ganesh"],["दिल्ली बाजार","delhi bajar","delhi bazar"],["फरीदाबाद","faridabad"],["चंडीगढ़ सिटी","chandigarh city","chandigarh"],["गाजियाबाद","ghaziabad"],["गली","gali"]];
  const rank=n=>{const v=String(n).toLowerCase().replace(/[\\s_-]+/g,"");return order.findIndex(a=>a.some(x=>v.includes(x.toLowerCase().replace(/[\\s_-]+/g,""))));};
  titles.sort((a,b)=>{const x=rank(a),y=rank(b);return x<0?(y<0?a.localeCompare(b,"hi"):1):y<0?-1:x-y||a.localeCompare(b,"hi");});
