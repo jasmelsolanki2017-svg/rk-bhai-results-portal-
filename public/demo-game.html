@@ -31,10 +31,12 @@
 <div class="demo-disclaimer">⚠️ Demo Points की कोई नकद कीमत नहीं है। इन्हें खरीदा, बेचा, ट्रांसफर या कैश में बदला नहीं जा सकता। यह पेज केवल मनोरंजन/अभ्यास के लिए है।</div>
 </div>
 </main>
-<script>
+<script type="module">
+import { auth, database, ref, get, query, orderByChild, equalTo, limitToLast, signOut, signInDemoWithServerToken } from "./firebase-demo-client.js";
 (()=>{
 "use strict";
 const API="";
+const FIREBASE_ROOT="demoTest";
 const $=id=>document.getElementById(id);
 const tokenKey="sattaking_demo_token";
 let token=sessionStorage.getItem(tokenKey)||"";
@@ -78,11 +80,27 @@ async function loadMarkets(){
  catch{$("demoMarket").innerHTML='<option value="">मार्केट लोड नहीं हुआ</option>';$("demoMessage").textContent="मार्केट लोड नहीं हुए। थोड़ी देर बाद कोशिश करें।";}
 }
 async function syncWallet(){
- const d=await request("/api/demo/plays");state.balance=Number(d.walletPoints||0);state.plays=d.plays||[];render();return d;
+ const uid=auth.currentUser?.uid;
+ if(!uid)throw new Error("Firebase Login नहीं हुआ। दोबारा Login करें।");
+ const [walletSnap,playsSnap]=await Promise.all([
+  get(ref(database,FIREBASE_ROOT+"/demoUsers/"+uid+"/walletPoints")),
+  get(query(ref(database,FIREBASE_ROOT+"/demoPlays"),orderByChild("playerId"),equalTo(uid),limitToLast(200)))
+ ]);
+ state.balance=Number(walletSnap.val()||0);
+ state.plays=Object.entries(playsSnap.val()||{}).map(([key,value])=>({...value,_id:key})).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
+ render();return {walletPoints:state.balance,plays:state.plays};
 }
 async function ensureApproved(){
  if(!token)throw new Error("पहले Demo account में login करें।");
- const d=await request("/api/demo/me");player=d.player;return player;
+ if(!auth.currentUser)await signInDemoWithServerToken(token,API);
+ const uid=auth.currentUser.uid;
+ const [statusSnap,nameSnap,mobileSnap]=await Promise.all([
+  get(ref(database,FIREBASE_ROOT+"/demoUsers/"+uid+"/status")),
+  get(ref(database,FIREBASE_ROOT+"/demoUsers/"+uid+"/name")),
+  get(ref(database,FIREBASE_ROOT+"/demoUsers/"+uid+"/mobile"))
+ ]);
+ if(statusSnap.val()!=="approved")throw new Error("आपका Demo account approved नहीं है या बंद कर दिया गया है।");
+ player={id:uid,name:nameSnap.val()||"",mobile:mobileSnap.val()||""};return player;
 }
 async function enterGame(){
  await ensureApproved();await syncWallet();
@@ -92,10 +110,9 @@ async function checkResults(){
  $("demoMessage").textContent="प्रकाशित रिजल्ट चेक हो रहे हैं…";
  try{
   await ensureApproved();
-  const d=await request("/api/demo/settle",{method:"POST",body:"{}"});
-  state.balance=Number(d.walletPoints||0);state.plays=d.plays||[];render();
-  const settled=state.plays.filter(p=>p.status!=="PENDING").length;
-  $("demoMessage").textContent="Wallet और Play History Server से अपडेट हो गई।";
+  await request("/api/demo/settle",{method:"POST",body:"{}"});
+  await syncWallet();
+  $("demoMessage").textContent="Wallet और Play History Firebase से अपडेट हो गई।";
  }catch(e){$("demoMessage").textContent=e.message;if(/approved|session|login/i.test(e.message)){token="";sessionStorage.removeItem(tokenKey);location.replace("./demo-play.html?expired=1");}}
 }
 $("demoPlayButton").addEventListener("click",async()=>{
@@ -126,7 +143,7 @@ $("demoPlayButton").addEventListener("click",async()=>{
  finally{button.disabled=false;}
 });
 $("demoRefreshButton").addEventListener("click",checkResults);
-const logout=$("demoLogout");if(logout)logout.addEventListener("click",()=>{sessionStorage.removeItem(tokenKey);location.replace("./demo-play.html");});
+const logout=$("demoLogout");if(logout)logout.addEventListener("click",async()=>{sessionStorage.removeItem(tokenKey);await signOut(auth).catch(()=>{});location.replace("./demo-play.html");});
 if(!token){location.replace("./demo-play.html?login=required");return;}
 enterGame().catch(e=>{token="";sessionStorage.removeItem(tokenKey);location.replace("./demo-play.html?expired=1");});
 })();
