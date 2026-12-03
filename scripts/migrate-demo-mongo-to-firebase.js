@@ -66,6 +66,7 @@ async function main() {
 
   const db = getDatabase().ref(ROOT);
   const existing = (await db.once("value")).val() || {};
+  if (Object.keys(existing).length) throw new Error("Safety stop: Firebase /demo is not empty. No data was changed; review the existing namespace before migration.");
   const collisions = Object.keys(updates).filter(path => {
     const parts = path.split("/");
     let node = existing;
