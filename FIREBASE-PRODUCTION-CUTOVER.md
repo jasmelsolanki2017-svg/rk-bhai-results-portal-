@@ -7,7 +7,7 @@ This branch is preparation only. Production remains on `main`; do not merge, cha
 - Start the Production Firebase `/demo` namespace fresh. New Demo users will register again.
 - Do not migrate, import, or copy any old Demo users, wallets, plays, transactions, redeem requests, or settings from MongoDB.
 - The old MongoDB Demo collections, models, routes, and rules are to remain untouched for now. Do not delete or clean them up.
-- Keep `/demoTest` separate and untouched; it is the existing test namespace.
+- Keep `/demoTest` separate and untouched during Production preparation and launch; it is temporary test data. After Production Demo is working and verified, plan a separate cleanup of `/demoTest` data/rules and the Test Render service, only after explicit confirmation.
 - Published Results, Super User Management, and related admin/result data remain on Render/MongoDB.
 - The existing public result/market snapshot reads remain on GitHub Pages/raw GitHub data where already configured; do not route those reads back through Render.
 
