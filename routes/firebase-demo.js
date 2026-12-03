@@ -338,8 +338,9 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     res.json({ok:true,refunded:didRefund?Number(play.points||0):0,player:{name:account?.name||"Demo User",walletPoints:Number(account?.walletPoints||0)}});
   });
   adminRouter.get("/demo-redeem-requests",adminOnly,async(req,res)=>{
-    const rows=list(await read(redeemRef())).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
-    const players=await read(usersRef());res.json({requests:rows.map(x=>({...x,player:{_id:x.playerId,name:players?.[x.playerId]?.name||"",mobile:players?.[x.playerId]?.mobile||""}}))});
+    const status=clean(req.query.status||"ALL").toUpperCase();
+    const rows=list(await read(redeemRef())).filter(x=>status==="ALL"||x.status===status).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
+    const players=await read(usersRef());res.setHeader("Cache-Control","no-store").json({requests:rows.map(x=>({...x,player:{_id:x.playerId,name:players?.[x.playerId]?.name||"",mobile:players?.[x.playerId]?.mobile||""}}))});
   });
   adminRouter.patch("/demo-redeem-requests/:id",adminOnly,async(req,res)=>{
     const ref=redeemRef().child(req.params.id),action=clean(req.body?.action||req.body?.status).toUpperCase();
@@ -357,7 +358,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       }
       await writeTx(current.playerId,"DEBIT",Number(current.points||0),"Redeem request approved");
     }
-    const final=await ref.transaction(r=>r&&r.status==="PROCESSING"?{...r,status,adminNote:clean(req.body?.adminNote).slice(0,200),reviewedAt:now()}:r);
+    const final=await ref.transaction(r=>r&&r.status==="PROCESSING"?{...r,status,adminNote:clean(req.body?.adminNote??req.body?.note).slice(0,200),reviewedAt:now()}:r);
     res.json({ok:true,request:safe(final.snapshot.val(),req.params.id)});
   });
 
