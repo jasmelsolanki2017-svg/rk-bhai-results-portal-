@@ -32,11 +32,10 @@
 </div>
 </main>
 <script type="module">
-import { auth, database, ref, get, query, orderByChild, equalTo, limitToLast, signOut, signInDemoWithServerToken } from "./firebase-demo-client.js";
+import { auth, database, ref, get, query, orderByChild, equalTo, limitToLast, signOut, signInDemoWithServerToken, FIREBASE_ROOT } from "./firebase-demo-client.js";
 (()=>{
 "use strict";
 const API="https://rk-bhai-results-portal.onrender.com";
-const FIREBASE_ROOT="demo";
 const $=id=>document.getElementById(id);
 const tokenKey="sattaking_demo_token";
 let token=sessionStorage.getItem(tokenKey)||"";
@@ -115,7 +114,7 @@ async function syncWallet(){
 }
 async function ensureApproved(){
  if(!token)throw new Error("पहले Demo account में login करें।");
- if(!auth.currentUser)await signInDemoWithServerToken(token,API);
+ if(!auth.currentUser || !sessionStorage.getItem("sattaking_demo_root"))await signInDemoWithServerToken(token,API);
  const uid=auth.currentUser.uid;
  const [statusSnap,nameSnap,mobileSnap]=await Promise.all([
   get(ref(database,FIREBASE_ROOT+"/demoUsers/"+uid+"/status")),
