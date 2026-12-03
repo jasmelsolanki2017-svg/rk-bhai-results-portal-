@@ -397,12 +397,17 @@ app.use("/api/user", firebaseDemoRoutes.userRouter);
 // Block every non-Demo write so Super User, published results, and other Mongo data stay untouched.
 app.use("/api", (req, res, next) => {
   if (process.env.STAGING_READ_ONLY_MODE !== "true" || !["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) return next();
-  const path = req.path;
+  const pathParts = req.path.split("/").filter(Boolean);
+  const isDemoPlayerItem = pathParts[0] === "admin" && pathParts[1] === "demo-players" && pathParts.length === 3;
+  const isDemoRedeemItem = pathParts[0] === "admin" && pathParts[1] === "demo-redeem-requests" && pathParts.length === 3;
+  const isDemoSettings = req.path === "/admin/demo-game-settings";
+  const isDemoPoints = pathParts[0] === "admin" && pathParts[1] === "demo-players" && pathParts.length === 4 && pathParts[3] === "points";
+  const isDemoNotOk = pathParts[0] === "admin" && pathParts[1] === "demo-plays" && pathParts.length === 4 && pathParts[3] === "not-ok";
   const allowed =
-    (req.method === "POST" && ["/admin/login", "/demo/register", "/demo/login", "/demo/plays", "/demo/redeem-requests"].includes(path)) ||
-    (req.method === "PATCH" && (/^\\/admin\\/demo-game-settings$/.test(path) || /^\\/admin\\/demo-players\\/[^/]+$/.test(path) || /^\\/admin\\/demo-redeem-requests\\/[^/]+$/.test(path))) ||
-    (req.method === "POST" && (/^\\/admin\\/demo-players\\/[^/]+\\/points$/.test(path) || /^\\/admin\\/demo-plays\\/[^/]+\\/not-ok$/.test(path))) ||
-    (req.method === "DELETE" && /^\\/admin\\/demo-players\\/[^/]+$/.test(path));
+    (req.method === "POST" && ["/admin/login", "/demo/register", "/demo/login", "/demo/plays", "/demo/redeem-requests"].includes(req.path)) ||
+    (req.method === "PATCH" && (isDemoSettings || isDemoPlayerItem || isDemoRedeemItem)) ||
+    (req.method === "POST" && (isDemoPoints || isDemoNotOk)) ||
+    (req.method === "DELETE" && isDemoPlayerItem);
   if (!allowed) return res.status(403).json({ error: "Staging safety lock: this non-Demo write route is disabled." });
   next();
 });
