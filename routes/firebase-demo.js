@@ -168,13 +168,12 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const setting = await read(settingsRef()) || { enabled: true, minPoints: 1, maxPoints: 1000000 };
     if (setting.enabled === false) return res.status(403).json({ error: "Demo Game अभी Admin ने बंद किया है।" });
     if (market.length < 2 || market.length > 80) return res.status(400).json({ error: "सही मार्केट चुनें।" });
-    if (numbers.length+lines.length<1 || numbers.length+lines.length>100 || numbers.some(n=>!/^\d{2}$/.test(n)||Number(n)>99) || lines.some(n=>!Number.isInteger(n)||n<1||n>9)) return res.status(400).json({ error: "00 से 99 के नंबर या 1 से 9 तक की सही लाइन चुनें।" });
+    if (numbers.length+lines.length<1 || numbers.length+lines.length>100 || numbers.some(n=>!/^[0-9]{2}$/.test(n)||Number(n)>99) || lines.some(n=>!Number.isInteger(n)||n<1||n>9)) return res.status(400).json({ error: "00 से 99 के नंबर या 1 से 9 तक की सही लाइन चुनें।" });
     if (!Number.isSafeInteger(points)||points<Number(setting.minPoints||1)||points>Number(setting.maxPoints||1000000)) return res.status(400).json({ error: "हर नंबर/लाइन के Points सीमा सही रखें।" });
-    const selections=[...numbers.map(number=>({number,playType:"NUMBER",lineDigit:null})),...lines.map(lineDigit=>({number:String(lineDigit).padStart(2,"0"),playType:"LINE",lineDigit}))];
+    const selections=[...numbers.map(number=>({number,playType:"NUMBER",lineDigit:null,points,status:"PENDING"})),...lines.map(lineDigit=>({number:String(lineDigit).padStart(2,"0"),playType:"LINE",lineDigit,points,status:"PENDING"}))];
     const total=points*selections.length;
     if (!Number.isSafeInteger(total)||total>100000000) return res.status(400).json({error:"कुल Points सीमा से अधिक हैं।"});
-    const date=indiaDate();
-    const resultTime=await getMarketTime(market);
+    const date=indiaDate(), resultTime=await getMarketTime(market);
     if (/^([01]\d|2[0-3]):[0-5]\d$/.test(resultTime)) {
       const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date()).split(":").map(Number);
       const current=parts[0]*60+parts[1],[rh,rm]=resultTime.split(":").map(Number),closeAt=rh*60+rm-30;
@@ -184,47 +183,32 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       const locked=!published&&(closeAt>=0?current>=closeAt:current>=1440+closeAt||current<rh*60+rm);
       if(locked)return res.status(403).json({error:market+" का रिजल्ट आने से 30 मिनट पहले Play बंद है। रिजल्ट प्रकाशित होते ही यह Market फिर खुल जाएगा।"});
     }
-    // Only fetch today's plays; never download this player's full historical play list
-    // just to merge a new selection. The date index bounds the Firebase read.
-    const todayRows=list(await playsRef().orderByChild("playDate").equalTo(date));
-    const marketRows=todayRows.filter(x=>x.playerId===req.demoPlayer.id&&x.status==="PENDING"&&clean(x.market).toLowerCase()===market.toLowerCase());
-    const merges=selections.map(selection=>marketRows.find(x=>x.playType===selection.playType&&x.number===selection.number&&(selection.playType!=="LINE"||Number(x.lineDigit)===selection.lineDigit))||null);
-    if(merges.some(x=>x&&Number(x.points||0)+points>1000000))return res.status(400).json({error:"इस नंबर/लाइन पर कुल Pending Play Points 10,00,000 से अधिक हो जाएंगे।"});
-    const pRef=usersRef().child(req.demoPlayer.id);
-    // Prime the Admin SDK's local RTDB cache before starting a transaction.
-    // Without this read, the first transaction callback can receive null and abort
-    // before the server snapshot is fetched.
-    const walletBefore=await read(pRef);
+    const pRef=usersRef().child(req.demoPlayer.id),walletBefore=await read(pRef);
     if(!walletBefore)return res.status(404).json({error:"Demo account record नहीं मिला। दोबारा Login करें।"});
-    let debitCheck = "not_checked";
+    let debitCheck="not_checked";
     const debit=await pRef.transaction(p=>{
-      // RTDB may invoke the transaction updater first with an empty local cache.
-      // Reuse the just-read server snapshot for that initial invocation; when the
-      // server has a newer value, RTDB retries this updater with the server value.
-      const current = p === null ? walletBefore : p;
+      const current=p===null?walletBefore:p;
       if(!current){debitCheck="user_missing";return;}
       if(String(current.status||"").toLowerCase()!=="approved"){debitCheck="not_approved";return;}
       const balance=Number(current.walletPoints);
       if(!Number.isFinite(balance)){debitCheck="invalid_wallet";return;}
       if(balance<total){debitCheck="insufficient_points";return;}
-      debitCheck="ready";
-      return {...current,walletPoints:balance-total};
+      debitCheck="ready";return {...current,walletPoints:balance-total};
     });
     if(!debit.committed){
-      console.error("Firebase Demo wallet debit aborted:",{playerId:req.demoPlayer.id,reason:debitCheck,total});
-      const messages={user_missing:"Demo account record नहीं मिला।",not_approved:"Demo account अभी Approved नहीं है।",invalid_wallet:"Demo Wallet balance सही format में नहीं है।",insufficient_points:"Demo Wallet में पर्याप्त Points नहीं हैं।"};
+      const messages={user_missing:"Demo account record नहीं मिला।",not_approved:"आपका Demo account approved नहीं है।",invalid_wallet:"Wallet Points सही नहीं हैं।",insufficient_points:"आपके पास कुल "+total+" Points उपलब्ध नहीं हैं।"};
       return res.status(400).json({error:messages[debitCheck]||"Demo Wallet update नहीं हो पाया।"});
     }
-    const writes={},stamp=now();let mergedCount=0;
-    for(let i=0;i<selections.length;i++){
-      const selection=selections[i],existing=merges[i],key=existing?existing._id:playsRef().push().key;
-      if(existing)mergedCount++;
-      writes["demoPlays/"+key]=existing?{...existing,points:Number(existing.points||0)+points}:{playerId:req.demoPlayer.id,market,number:selection.number,playType:selection.playType,lineDigit:selection.lineDigit,points,status:"PENDING",playDate:date,result:"",createdAt:stamp,resolvedAt:null};
-      const txKey=txRef().push().key;
-      writes["demoTransactions/"+txKey]={playerId:req.demoPlayer.id,type:"DEBIT",amount:points,reason:"Demo Play · "+market+" · "+(selection.playType==="LINE"?"Line "+selection.lineDigit:selection.number),createdAt:stamp};
-    }
-    try{await db().update(writes);}catch(e){await pRef.transaction(p=>p?{...p,walletPoints:Number(p.walletPoints||0)+total}:p);throw e;}
-    res.status(201).json({ok:true,walletPoints:Number(debit.snapshot.val().walletPoints),count:selections.length,totalPoints:total,mergedCount});
+    const key=playsRef().push().key,stamp=now();
+    const labels=selections.map(x=>x.playType==="LINE"?"Line "+x.lineDigit:x.number);
+    const group={playerId:req.demoPlayer.id,market,playType:"GROUP",number:selections[0].number,lineDigit:null,selections,selectionCount:selections.length,points:total,totalPoints:total,status:"PENDING",playDate:date,result:"",createdAt:stamp,resolvedAt:null};
+    try{
+      await db().update({
+        ["demoPlays/"+key]:group,
+        ["demoTransactions/"+txRef().push().key]:{playerId:req.demoPlayer.id,type:"DEBIT",amount:total,reason:"Demo Play · "+market+" · "+labels.join(", ")+" ("+selections.length+" नंबर/लाइन)",createdAt:stamp}
+      });
+    }catch(e){await pRef.transaction(p=>p?{...p,walletPoints:Number(p.walletPoints||0)+total}:p);throw e;}
+    res.status(201).json({ok:true,walletPoints:Number(debit.snapshot.val().walletPoints),count:selections.length,totalPoints:total,groupId:key});
   });
 
   router.post("/settle", player, async (req,res) => {
