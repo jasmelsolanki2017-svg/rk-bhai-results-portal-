@@ -166,6 +166,11 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const merges=selections.map(selection=>oldRows.find(x=>x.status==="PENDING"&&x.playDate===date&&clean(x.market).toLowerCase()===market.toLowerCase()&&x.playType===selection.playType&&x.number===selection.number&&(selection.playType!=="LINE"||Number(x.lineDigit)===selection.lineDigit))||null);
     if(merges.some(x=>x&&Number(x.points||0)+points>1000000))return res.status(400).json({error:"इस नंबर/लाइन पर कुल Pending Play Points 10,00,000 से अधिक हो जाएंगे।"});
     const pRef=usersRef().child(req.demoPlayer.id);
+    // Prime the Admin SDK's local RTDB cache before starting a transaction.
+    // Without this read, the first transaction callback can receive null and abort
+    // before the server snapshot is fetched.
+    const walletBefore=await read(pRef);
+    if(!walletBefore)return res.status(404).json({error:"Demo account record नहीं मिला। दोबारा Login करें।"});
     let debitCheck = "not_checked";
     const debit=await pRef.transaction(p=>{
       if(!p){debitCheck="user_missing";return;}
