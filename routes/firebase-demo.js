@@ -166,8 +166,21 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const merges=selections.map(selection=>oldRows.find(x=>x.status==="PENDING"&&x.playDate===date&&clean(x.market).toLowerCase()===market.toLowerCase()&&x.playType===selection.playType&&x.number===selection.number&&(selection.playType!=="LINE"||Number(x.lineDigit)===selection.lineDigit))||null);
     if(merges.some(x=>x&&Number(x.points||0)+points>1000000))return res.status(400).json({error:"इस नंबर/लाइन पर कुल Pending Play Points 10,00,000 से अधिक हो जाएंगे।"});
     const pRef=usersRef().child(req.demoPlayer.id);
-    const debit=await pRef.transaction(p=>p&&p.status==="approved"&&Number(p.walletPoints||0)>=total?{...p,walletPoints:Number(p.walletPoints||0)-total}:undefined);
-    if(!debit.committed)return res.status(400).json({error:"आपके Demo Wallet में कुल "+total+" Points नहीं हैं या account active नहीं है।"});
+    let debitCheck = "not_checked";
+    const debit=await pRef.transaction(p=>{
+      if(!p){debitCheck="user_missing";return;}
+      if(String(p.status||"").toLowerCase()!=="approved"){debitCheck="not_approved";return;}
+      const balance=Number(p.walletPoints);
+      if(!Number.isFinite(balance)){debitCheck="invalid_wallet";return;}
+      if(balance<total){debitCheck="insufficient_points";return;}
+      debitCheck="ready";
+      return {...p,walletPoints:balance-total};
+    });
+    if(!debit.committed){
+      console.error("Firebase Demo wallet debit aborted:",{playerId:req.demoPlayer.id,reason:debitCheck,total});
+      const messages={user_missing:"Demo account record नहीं मिला।",not_approved:"Demo account अभी Approved नहीं है।",invalid_wallet:"Demo Wallet balance सही format में नहीं है।",insufficient_points:"Demo Wallet में पर्याप्त Points नहीं हैं।"};
+      return res.status(400).json({error:messages[debitCheck]||"Demo Wallet update नहीं हो पाया।"});
+    }
     const writes={},stamp=now();let mergedCount=0;
     for(let i=0;i<selections.length;i++){
       const selection=selections[i],existing=merges[i],key=existing?existing._id:playsRef().push().key;
