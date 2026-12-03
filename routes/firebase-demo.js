@@ -344,6 +344,15 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const numbers=[...grouped.values()].map(row=>({label:row.label,number:row.number,playType:row.playType,totalPoints:row.totalPoints,pendingPoints:row.pendingPoints,winningPoints:Math.round(row.winningPoints*100)/100,plays:row.plays,users:row.users.size})).sort((a,b)=>b.totalPoints-a.totalPoints||a.label.localeCompare(b.label,"en",{numeric:true}));
     res.setHeader("Cache-Control","no-store").json({ok:true,market:"Chandigarh City",date,superUser:superUser?{name:superUser.name||superUser.username,username:superUser.username}:null,numbers,totals:{numbers:numbers.length,points:numbers.reduce((s,x)=>s+x.totalPoints,0),winningPoints:Math.round(numbers.reduce((s,x)=>s+x.winningPoints,0)*100)/100,plays:numbers.reduce((s,x)=>s+x.plays,0)}});
   });
+  adminRouter.post("/demo-plays/settle-all",adminOnly,async(req,res)=>{
+    try{
+      const result=await settlePendingResults();
+      res.setHeader("Cache-Control","no-store").json({ok:true,...result,message:"सभी उपलब्ध प्रकाशित Results के आधार पर Pending Demo Plays का मिलान पूरा हुआ।"});
+    }catch(error){
+      console.error("Manual all-user Demo settlement failed:",error.message);
+      res.status(503).json({error:"Settlement पूरा नहीं हो पाया। दोबारा Retry करें।"});
+    }
+  });
   adminRouter.get("/demo-plays",adminOnly,async(req,res)=>{
     const rows=list(await read(playsRef()));const status=clean(req.query.status)||"PENDING";
     const plays=rows.filter(x=>!status||status==="ALL"||x.status===status).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,500);
@@ -433,20 +442,28 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     res.json({ok:true,market:"Chandigarh City",date,player:{id:req.params.id,name:p.name},plays:detail,numbers:[...groups.values()],totals:{plays:plays.length,points:total,pendingPoints:pending,returnedPoints:returned,actualNet:net,settledPoints:plays.filter(x=>x.status!=="PENDING").reduce((s,x)=>s+Number(x.points||0),0)}});
   });
   async function settlePendingResults() {
+    // Full Firebase scan is performed only after an explicit Admin button click.
     const all=list(await read(playsRef()));
     const pending=all.filter(x=>x.status==="PENDING");
     const groups=new Map();
     for(const p of pending){const key=String(p.playDate)+"|"+String(p.market).toLowerCase();if(!groups.has(key))groups.set(key,{date:p.playDate,market:p.market,plays:[]});groups.get(key).plays.push(p);}
-    let settled=0,wins=0,losses=0;
+    let settled=0,wins=0,losses=0,failed=0,unmatched=0;
     for(const group of groups.values()){
       const [year,month,day]=group.date.split("-").map(Number);
       const start=new Date(Date.UTC(year,month-1,day)-330*60000),end=new Date(start.getTime()+86400000);
       const results=await Result.find({published:true,deleted:{$ne:true},resultDate:{$gte:start,$lt:end}}).select("title resultText resultDate published deleted").lean();
       const result=results.find(row=>clean(row.title).toLowerCase()===String(group.market).toLowerCase());
-      if(!result)continue;
-      for(const p of group.plays){await settleOne(p._id,p,result);settled++;const row=await read(playsRef().child(p._id));if(row?.status==="WIN")wins++;else losses++;}
+      if(!result){unmatched+=group.plays.length;continue;}
+      for(const p of group.plays){
+        try{
+          await settleOne(p._id,p,result);
+          const row=await read(playsRef().child(p._id));
+          if(row&&row.status!=="PENDING"){settled++;if(row.status==="WIN")wins++;else losses++;}
+          else failed++;
+        }catch(error){failed++;console.error("Manual Demo settlement failed:",p._id,error.message);}
+      }
     }
-    return {settled,wins,losses};
+    return {settled,wins,losses,unmatched,failed,pendingAtStart:pending.length};
   }
 
   async function settleResult(result) {
