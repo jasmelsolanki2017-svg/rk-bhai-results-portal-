@@ -193,7 +193,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   });
 
   adminRouter.get("/demo-game-settings",adminOnly,async(req,res)=>res.json(await read(settingsRef())||{enabled:true,minPoints:1,maxPoints:1000000,marketTimes:{}}));
-  adminRouter.put("/demo-game-settings",adminOnly,async(req,res)=>{
+  adminRouter.patch("/demo-game-settings",adminOnly,async(req,res)=>{
     const old=await read(settingsRef())||{};
     const next={enabled:typeof req.body?.enabled==="boolean"?req.body.enabled:old.enabled!==false,minPoints:Number(req.body?.minPoints??old.minPoints??1),maxPoints:Number(req.body?.maxPoints??old.maxPoints??1000000),marketTimes:req.body?.marketTimes||old.marketTimes||{},updatedAt:now()};
     if(!Number.isSafeInteger(next.minPoints)||!Number.isSafeInteger(next.maxPoints)||next.minPoints<1||next.minPoints>next.maxPoints||next.maxPoints>1000000) return res.status(400).json({error:"Points सीमा सही रखें।"});
