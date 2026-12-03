@@ -177,6 +177,7 @@ function renderRecent(){
     if(!cityLabels.has(key)||/\bcity$/i.test(String(cityLabels.get(key))))cityLabels.set(key,String(city.cityName||"").replace(/\s+city$/i,"").trim());
   });
   if(byCity.has("chandigarh"))cityLabels.set("chandigarh","Chandigarh City");
+  if(byCity.has("metro"))cityLabels.set("metro","Metro City");
   recentRows.forEach(row=>{
     const key=normalizeMarketName(row.title);
     if(!key)return;
@@ -391,12 +392,16 @@ if(notificationButton){
   });
 }
 function monthKey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;}
+function chartMarketLabel(name){
+  const key=String(name||"").trim().toLocaleLowerCase("en").replace(/\s+city$/i,"").replace(/\s+/g," ");
+  return key==="metro"?"Metro City":String(name||"").trim();
+}
 function populateCityFilter(cities,rows){
   if(!chartCity)return;
   const current=chartCity.value;
-  const names=[...new Set([...rows.map(r=>r.title),...cities.map(c=>c.cityName)])].sort((a,b)=>a.localeCompare(b,"hi"));
+  const names=[...new Set([...rows.map(r=>chartMarketLabel(r.title)),...cities.map(c=>chartMarketLabel(c.cityName))])].sort((a,b)=>a.localeCompare(b,"hi"));
   chartCity.innerHTML='<option value="">सभी शहर / मार्केट</option>'+names.map(name=>'<option value="'+escapeHtml(name)+'">'+escapeHtml(name)+'</option>').join("");
-  if(names.includes(current))chartCity.value=current;
+  if(names.includes(chartMarketLabel(current)))chartCity.value=chartMarketLabel(current);
 }
 async function loadMonth(){
   const key=monthKey(selectedMonth);
@@ -417,8 +422,8 @@ async function loadMonth(){
 }
 function renderMonthTable(){
   let rows=monthRows;
-  let titles=[...new Set([...rows.map(r=>r.title),...monthCities.map(c=>c.cityName)])];
-  if(chartCity?.value){titles=titles.filter(t=>t===chartCity.value);rows=rows.filter(r=>r.title===chartCity.value);}
+  let titles=[...new Set([...rows.map(r=>chartMarketLabel(r.title)),...monthCities.map(c=>chartMarketLabel(c.cityName))])];
+  if(chartCity?.value){titles=titles.filter(t=>t===chartMarketLabel(chartCity.value));rows=rows.filter(r=>chartMarketLabel(r.title)===chartMarketLabel(chartCity.value));}
   const marketOrder=[["दिसावर","disawar","दिसावर"],["श्री गणेश","शिरी गणेश","shri ganesh","sri ganesh"],["दिल्ली बाजार","delhi bajar","delhi bazar","दिल्ली बाजार"],["फरीदाबाद","faridabad"],["चंडीगढ़ सिटी","chandigarh city","चंडीगढ़"],["गाजियाबाद","ghaziabad","गाजियाबाद"],["गली","gali"]];
   const marketRank=name=>{const value=String(name).toLocaleLowerCase("hi").replace(/[\\s_-]+/g,"");const index=marketOrder.findIndex(aliases=>aliases.some(alias=>value.includes(alias.toLocaleLowerCase("hi").replace(/[\\s_-]+/g,""))));return index<0?marketOrder.length:index;};
   titles.sort((a,b)=>{const ar=marketRank(a),br=marketRank(b);return ar!==br?ar-br:a.localeCompare(b,"hi");});
@@ -427,7 +432,7 @@ function renderMonthTable(){
   rows.forEach(row=>{
     const day=new Date(row.resultDate).getUTCDate();
     if(!byDay.has(day))byDay.set(day,{});
-    byDay.get(day)[row.title]=row;
+    byDay.get(day)[chartMarketLabel(row.title)]=row;
   });
   const daysInMonth=new Date(selectedMonth.getFullYear(),selectedMonth.getMonth()+1,0).getDate();
   const chosenDate=historyDate?.value||"";
