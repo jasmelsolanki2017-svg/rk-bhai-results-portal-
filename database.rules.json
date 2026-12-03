@@ -30,6 +30,9 @@
           },
           "mobile": {
             ".read": "auth != null && auth.uid === $uid && auth.token.role === 'demo_player'"
+          },
+          "status": {
+            ".read": "auth != null && auth.uid === $uid && auth.token.role === 'demo_player'"
           }
         }
       },
