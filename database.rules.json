@@ -23,16 +23,16 @@
       "demoUsers": {
         "$uid": {
           "walletPoints": {
-            ".read": "auth != null && auth.uid === $uid && auth.token.role === 'demo_player'"
+            ".read": "auth != null && auth.uid == $uid && auth.token.role == 'demo_player'"
           },
           "name": {
-            ".read": "auth != null && auth.uid === $uid && auth.token.role === 'demo_player'"
+            ".read": "auth != null && auth.uid == $uid && auth.token.role == 'demo_player'"
           },
           "mobile": {
-            ".read": "auth != null && auth.uid === $uid && auth.token.role === 'demo_player'"
+            ".read": "auth != null && auth.uid == $uid && auth.token.role == 'demo_player'"
           },
           "status": {
-            ".read": "auth != null && auth.uid === $uid && auth.token.role === 'demo_player'"
+            ".read": "auth != null && auth.uid == $uid && auth.token.role == 'demo_player'"
           }
         }
       },
@@ -40,23 +40,23 @@
         ".indexOn": [
           "playerId"
         ],
-        ".read": "auth != null && auth.token.role === 'demo_player' && query.orderByChild === 'playerId' && query.equalTo === auth.uid && query.limitToLast <= 200"
+        ".read": "auth != null && auth.token.role == 'demo_player' && query.orderByChild == 'playerId' && query.equalTo == auth.uid && query.limitToLast <= 200"
       },
       "demoTransactions": {
         ".indexOn": [
           "playerId"
         ],
-        ".read": "auth != null && auth.token.role === 'demo_player' && query.orderByChild === 'playerId' && query.equalTo === auth.uid && query.limitToLast <= 200"
+        ".read": "auth != null && auth.token.role == 'demo_player' && query.orderByChild == 'playerId' && query.equalTo == auth.uid && query.limitToLast <= 200"
       },
       "demoRedeemRequests": {
         ".indexOn": [
           "playerId"
         ],
-        ".read": "auth != null && auth.token.role === 'demo_player' && query.orderByChild === 'playerId' && query.equalTo === auth.uid && query.limitToLast <= 100"
+        ".read": "auth != null && auth.token.role == 'demo_player' && query.orderByChild == 'playerId' && query.equalTo == auth.uid && query.limitToLast <= 100"
       },
       "demoGameSettings": {
         "global": {
-          ".read": "auth != null && auth.token.role === 'demo_player'"
+          ".read": "auth != null && auth.token.role == 'demo_player'"
         }
       }
     }
