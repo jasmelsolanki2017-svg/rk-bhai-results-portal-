@@ -1,0 +1,64 @@
+/* Smart Robot mobile keyboard spacing fix */
+.robot-chat-panel{
+  min-height:0;
+}
+.robot-chat-messages{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+}
+.robot-chat-quick{
+  flex:0 0 auto;
+  max-height:118px;
+  overflow-y:auto;
+  margin:0;
+  padding-top:6px;
+  padding-bottom:6px;
+}
+.robot-chat-form{
+  flex:0 0 auto;
+  margin:0;
+  padding:8px 10px;
+  gap:7px;
+}
+.robot-chat-note{
+  flex:0 0 auto;
+  display:block;
+  margin:0;
+  padding:0 10px 7px;
+}
+@media(max-width:600px){
+  .robot-chat-panel{
+    position:fixed;
+    right:10px;
+    bottom:calc(68px + env(safe-area-inset-bottom));
+    height:min(470px,calc(100dvh - 90px));
+    max-height:calc(100dvh - 90px);
+    min-height:180px;
+  }
+  .robot-chat-panel:focus-within{
+    bottom:calc(6px + env(safe-area-inset-bottom));
+    height:min(300px,calc(100dvh - 18px));
+    max-height:calc(100dvh - 18px);
+  }
+  .robot-chat-panel:focus-within .robot-chat-quick{
+    display:none;
+  }
+  .robot-chat-panel:focus-within .robot-chat-messages{
+    padding:7px 10px;
+  }
+  .robot-chat-form input{
+    min-width:0;
+    min-height:40px;
+  }
+  .robot-chat-form button{
+    flex:0 0 auto;
+    min-height:40px;
+  }
+}
+@media(max-height:520px) and (max-width:600px){
+  .robot-chat-panel:focus-within{
+    height:calc(100dvh - 12px);
+    max-height:calc(100dvh - 12px);
+  }
+}
