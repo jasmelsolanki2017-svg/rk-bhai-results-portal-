@@ -125,9 +125,21 @@ async function ensureApproved(){
  if(statusSnap.val()!=="approved")throw new Error("आपका Demo account approved नहीं है या बंद कर दिया गया है।");
  player={id:uid,name:nameSnap.val()||"",mobile:mobileSnap.val()||""};return player;
 }
+const withLoadTimeout=(promise,label,ms=15000)=>Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+" में 15 सेकंड से अधिक समय लगा।")),ms))]);
 async function enterGame(){
- await ensureApproved();await syncWallet();
- await loadMarkets();await checkResults();
+ // Market snapshots are public GitHub data; load them independently so a Firebase
+ // wallet/profile problem cannot leave the market selector stuck on "loading".
+ const marketsTask=loadMarkets();
+ try{
+  await withLoadTimeout((async()=>{await ensureApproved();await syncWallet();})(),"Firebase Wallet/Profile लोड",15000);
+  await marketsTask;
+  await checkResults();
+ }catch(error){
+  await marketsTask;
+  $("demoBalance").textContent="लोड नहीं हुआ";
+  $("demoMessage").textContent="Firebase Wallet/Profile लोड नहीं हुआ: "+error.message;
+  console.warn("Demo game initial load failed:",error);
+ }
 }
 async function checkResults(){
  $("demoMessage").textContent="GitHub से प्रकाशित रिजल्ट चेक हो रहे हैं…";
@@ -183,7 +195,7 @@ $("demoPlayButton").addEventListener("click",async()=>{
 $("demoRefreshButton").addEventListener("click",checkResults);
 const logout=$("demoLogout");if(logout)logout.addEventListener("click",async()=>{sessionStorage.removeItem(tokenKey);await signOut(auth).catch(()=>{});location.replace("./demo-play.html");});
 if(!token){location.replace("./demo-play.html?login=required");return;}
-enterGame().catch(e=>{token="";sessionStorage.removeItem(tokenKey);location.replace("./demo-play.html?expired=1");});
+enterGame();
 })();
 </script>
 </body></html>
