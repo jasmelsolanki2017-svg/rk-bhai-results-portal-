@@ -1,4 +1,4 @@
-name: Firebase Demo migration syntax check
+name: Firebase Demo syntax check
 on:
   push:
     branches: [firebase-demo-migration, firebase-production-prep]
@@ -14,4 +14,3 @@ jobs:
           node-version: 20
       - run: node --check server.js
       - run: node --check routes/firebase-demo.js
-      - run: node --check scripts/migrate-demo-mongo-to-firebase.js
