@@ -43,7 +43,7 @@
 <div class="history-filter"><input id="walletSearch" type="search" placeholder="🔎 Market या Transaction खोजें" aria-label="Transaction खोजें"><button id="walletClear" type="button">Clear</button></div>
 <div id="transactions" class="history"><p class="empty">लोड हो रहा है…</p></div></section></section>
 </main><script type="module">
-import { auth, database, ref, get, query, orderByChild, equalTo, limitToLast, signInDemoWithServerToken, signOut, FIREBASE_ROOT } from "./firebase-demo-client.js";
+import { auth, database, ref, get, query, orderByChild, equalTo, limitToLast, signInDemoWithServerToken, signOut, FIREBASE_ROOT } from "./firebase-demo-client.js?v=20261203-profilefix1";
 (()=>{"use strict";
 const API="https://rk-bhai-results-portal.onrender.com",key="sattaking_demo_token",token=sessionStorage.getItem(key)||"", $=id=>document.getElementById(id);
 const req=async(path,opts={})=>{const r=await fetch(API+path,{...opts,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(opts.headers||{})},mode:"cors",credentials:"omit",cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Request failed");return d;};
