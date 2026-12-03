@@ -76,7 +76,7 @@ const marketGroups=[];display.forEach(g=>{const name=String(g.first.market||"अ
 }
 const dateInput=$("demoPlayDate");if(dateInput){dateInput.value=localDateKey(Date.now());dateInput.addEventListener("change",render);$("demoPlayToday").addEventListener("click",()=>{dateInput.value=localDateKey(Date.now());render();});}
 const GITHUB_DATA_BASE="https://raw.githubusercontent.com/jasmelsolanki2017-svg/rk-bhai-results-portal-/public-data/data/";
-const marketKey=value=>String(value||"").trim().toLocaleLowerCase("en").replace(/\\s+city$/i,"").replace(/\\s+/g," ");
+const marketKey=value=>String(value||"").trim().toLocaleLowerCase("en").replace(/\s+city$/i,"").replace(/\s+/g," ");
 async function loadGitHubSnapshot(file){
  const response=await fetch(GITHUB_DATA_BASE+file,{cache:"no-store",mode:"cors",credentials:"omit"});
  if(!response.ok)throw new Error("GitHub snapshot load failed: "+file);
