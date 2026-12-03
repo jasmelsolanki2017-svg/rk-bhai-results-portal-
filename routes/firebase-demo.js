@@ -169,8 +169,11 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       const locked=!published&&(closeAt>=0?current>=closeAt:current>=1440+closeAt||current<rh*60+rm);
       if(locked)return res.status(403).json({error:market+" का रिजल्ट आने से 30 मिनट पहले Play बंद है। रिजल्ट प्रकाशित होते ही यह Market फिर खुल जाएगा।"});
     }
-    const oldRows=list(await playsRef().orderByChild("playerId").equalTo(req.demoPlayer.id));
-    const merges=selections.map(selection=>oldRows.find(x=>x.status==="PENDING"&&x.playDate===date&&clean(x.market).toLowerCase()===market.toLowerCase()&&x.playType===selection.playType&&x.number===selection.number&&(selection.playType!=="LINE"||Number(x.lineDigit)===selection.lineDigit))||null);
+    // Only fetch today's plays; never download this player's full historical play list
+    // just to merge a new selection. The date index bounds the Firebase read.
+    const todayRows=list(await playsRef().orderByChild("playDate").equalTo(date));
+    const marketRows=todayRows.filter(x=>x.playerId===req.demoPlayer.id&&x.status==="PENDING"&&clean(x.market).toLowerCase()===market.toLowerCase());
+    const merges=selections.map(selection=>marketRows.find(x=>x.playType===selection.playType&&x.number===selection.number&&(selection.playType!=="LINE"||Number(x.lineDigit)===selection.lineDigit))||null);
     if(merges.some(x=>x&&Number(x.points||0)+points>1000000))return res.status(400).json({error:"इस नंबर/लाइन पर कुल Pending Play Points 10,00,000 से अधिक हो जाएंगे।"});
     const pRef=usersRef().child(req.demoPlayer.id);
     // Prime the Admin SDK's local RTDB cache before starting a transaction.
@@ -210,8 +213,9 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   });
 
   router.post("/settle", player, async (req,res) => {
-    const all=await read(playsRef().orderByChild("playerId").equalTo(req.demoPlayer.id));
-    const pending=list(all).filter(x=>x.status==="PENDING").slice(0,200);
+    // Settlement check is scoped to today's plays only; historical plays are not loaded.
+    const all=await read(playsRef().orderByChild("playDate").equalTo(indiaDate()));
+    const pending=list(all).filter(x=>x.playerId===req.demoPlayer.id&&x.status==="PENDING").slice(0,200);
     const markets=[...new Set(pending.map(x=>x.market))];
     const results=markets.length?await Result.find({published:true,deleted:{$ne:true},title:{$in:markets}}).select("title resultText resultDate").lean():[];
     const dateKey=v=>indiaDateFor(v);
@@ -219,8 +223,8 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       const r=results.find(x=>clean(x.title).toLowerCase()===clean(p.market).toLowerCase()&&dateKey(x.resultDate)===p.playDate);
       if(r) await settleOne(p._id,p,r);
     }
-    const [p,plays]=await Promise.all([read(usersRef().child(req.demoPlayer.id)),read(playsRef().orderByChild("playerId").equalTo(req.demoPlayer.id))]);
-    res.setHeader("Cache-Control","no-store").json({ok:true,walletPoints:Number(p?.walletPoints||0),plays:list(plays).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,200)});
+    const [p,plays]=await Promise.all([read(usersRef().child(req.demoPlayer.id)),read(playsRef().orderByChild("playDate").equalTo(indiaDate()))]);
+    res.setHeader("Cache-Control","no-store").json({ok:true,walletPoints:Number(p?.walletPoints||0),plays:list(plays).filter(x=>x.playerId===req.demoPlayer.id).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,200)});
   });
   function indiaDateFor(value){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value));}
   async function settleOne(key,p,result){
