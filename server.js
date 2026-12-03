@@ -65,6 +65,7 @@ const publicFrontendApiPaths = new Set([
   "/api/demo/leaderboard",
   "/api/demo/results",
   "/api/demo/config",
+  "/api/demo/auth-token",
   "/api/results",
   "/api/public/cities",
   "/api/public/export.csv",
