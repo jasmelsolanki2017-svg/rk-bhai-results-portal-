@@ -2338,3 +2338,34 @@ body.theme-light .robot-chat-head{background:#17365d!important}
 .top-result-section .top-result-card .top-current.result-blink{
   color:#e11d48!important;text-shadow:none!important;
 }
+
+
+/* Compact monthly market charts: smaller cards and market-name labels. */
+.public-chart-panel .market-chart{
+  margin:0 0 12px!important;
+  padding:9px!important;
+  border-radius:9px!important;
+}
+.public-chart-panel .market-chart h3{
+  font-size:11px!important;
+  line-height:1.2!important;
+  margin:0 0 5px!important;
+}
+.public-chart-panel .market-chart .history-table{
+  font-size:11px!important;
+}
+.public-chart-panel .market-chart .history-table th,
+.public-chart-panel .market-chart .history-table td{
+  padding:5px 3px!important;
+}
+.public-chart-panel .market-chart .history-table .date-col{
+  width:42px!important;
+}
+@media(max-width:520px){
+  .public-chart-panel .market-chart{padding:7px!important;margin-bottom:9px!important}
+  .public-chart-panel .market-chart h3{font-size:10px!important}
+  .public-chart-panel .market-chart .history-table{font-size:10px!important}
+  .public-chart-panel .market-chart .history-table th,
+  .public-chart-panel .market-chart .history-table td{padding:4px 2px!important}
+  .public-chart-panel .market-chart .history-table .date-col{width:36px!important}
+}
