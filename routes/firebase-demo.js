@@ -192,16 +192,15 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
     res.json({results});
   });
 
-  adminRouter.use(adminOnly);
-  adminRouter.get("/demo-game-settings",async(req,res)=>res.json(await read(settingsRef())||{enabled:true,minPoints:1,maxPoints:1000000,marketTimes:{}}));
-  adminRouter.put("/demo-game-settings",async(req,res)=>{
+  adminRouter.get("/demo-game-settings",adminOnly,async(req,res)=>res.json(await read(settingsRef())||{enabled:true,minPoints:1,maxPoints:1000000,marketTimes:{}}));
+  adminRouter.put("/demo-game-settings",adminOnly,async(req,res)=>{
     const old=await read(settingsRef())||{};
     const next={enabled:typeof req.body?.enabled==="boolean"?req.body.enabled:old.enabled!==false,minPoints:Number(req.body?.minPoints??old.minPoints??1),maxPoints:Number(req.body?.maxPoints??old.maxPoints??1000000),marketTimes:req.body?.marketTimes||old.marketTimes||{},updatedAt:now()};
     if(!Number.isSafeInteger(next.minPoints)||!Number.isSafeInteger(next.maxPoints)||next.minPoints<1||next.minPoints>next.maxPoints||next.maxPoints>1000000) return res.status(400).json({error:"Points सीमा सही रखें।"});
     await settingsRef().set(next);res.json(next);
   });
-  adminRouter.get("/demo-players",async(req,res)=>res.setHeader("Cache-Control","no-store").json(list(await read(usersRef())).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).map(p=>({...p,passwordHash:undefined}))));
-  adminRouter.post("/demo-players/reset-all",async(req,res)=>{
+  adminRouter.get("/demo-players",adminOnly,async(req,res)=>res.setHeader("Cache-Control","no-store").json(list(await read(usersRef())).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).map(p=>({...p,passwordHash:undefined}))));
+  adminRouter.post("/demo-players/reset-all",adminOnly,async(req,res)=>{
     if(req.body?.confirmation!=="DELETE ALL DEMO USERS")return res.status(400).json({error:"Reset confirmation missing."});
     const [u,p,t,r]=await Promise.all([read(usersRef()),read(playsRef()),read(txRef()),read(redeemRef())]);
     const deletes={};
@@ -212,12 +211,12 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
     await db().update(deletes);
     res.json({ok:true,deleted:{players:Object.keys(u||{}).length,plays:Object.keys(p||{}).length,walletTransactions:Object.keys(t||{}).length,redeemRequests:Object.keys(r||{}).length},message:"All Demo User records deleted. Demo game settings preserved."});
   });
-  adminRouter.get("/demo-players/:id/account",async(req,res)=>{
+  adminRouter.get("/demo-players/:id/account",adminOnly,async(req,res)=>{
     const p=await read(usersRef().child(req.params.id));if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
     const [plays,transactions,redeemRequests]=await Promise.all([read(playsRef().orderByChild("playerId").equalTo(req.params.id)),read(txRef().orderByChild("playerId").equalTo(req.params.id)),read(redeemRef().orderByChild("playerId").equalTo(req.params.id))]);
     res.setHeader("Cache-Control","no-store").json({player:safe({...p,passwordHash:undefined},req.params.id),plays:list(plays),transactions:list(transactions),redeemRequests:list(redeemRequests)});
   });
-  adminRouter.get("/demo-players/:id/ledger",async(req,res)=>{
+  adminRouter.get("/demo-players/:id/ledger",adminOnly,async(req,res)=>{
     const month=clean(req.query.month);if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(month))return res.status(400).json({error:"सही महीना चुनें।"});
     const p=await read(usersRef().child(req.params.id));if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
     const [plays,tx]=await Promise.all([read(playsRef().orderByChild("playerId").equalTo(req.params.id)),read(txRef().orderByChild("playerId").equalTo(req.params.id))]);
@@ -232,30 +231,30 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
     const txRows=list(tx).filter(x=>String(x.createdAt||"").startsWith(month)).map(x=>({date:indiaDateFor(x.createdAt),type:x.type,amount:x.amount,reason:String(x.reason||"").replace(/^Demo Play\\s*·\\s*/i,"")}));
     res.json({ok:true,player:{name:p.name,mobile:p.mobile},month,totals,markets:[...markets.values()].map(x=>({...x,days:[...x.days.values()]})),walletTransactions:txRows});
   });
-  adminRouter.patch("/demo-players/:id",async(req,res)=>{
+  adminRouter.patch("/demo-players/:id",adminOnly,async(req,res)=>{
     const ref=usersRef().child(req.params.id),p=await read(ref);if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
     const status=clean(req.body?.status);if(!["pending","approved","rejected","disabled"].includes(status))return res.status(400).json({error:"Invalid Demo User status"});
     const next={...p,status,approvedAt:status==="approved"?(p.approvedAt||now()):p.approvedAt};await ref.set(next);res.json({ok:true});
   });
-  adminRouter.post("/demo-players/:id/points",async(req,res)=>{
+  adminRouter.post("/demo-players/:id/points",adminOnly,async(req,res)=>{
     const amount=Number(req.body?.points);if(!Number.isSafeInteger(amount)||amount===0||Math.abs(amount)>1000000)return res.status(400).json({error:"Points सही लिखें।"});
     const ref=usersRef().child(req.params.id),change=await ref.transaction(p=>p&&Number(p.walletPoints||0)+amount>=0?{...p,walletPoints:Number(p.walletPoints||0)+amount}:undefined);
     if(!change.committed)return res.status(400).json({error:"Wallet balance पर्याप्त नहीं या User नहीं मिला।"});
     await writeTx(req.params.id,amount>0?"CREDIT":"DEBIT",Math.abs(amount),"Admin wallet adjustment");res.json({ok:true,walletPoints:change.snapshot.val().walletPoints});
   });
-  adminRouter.delete("/demo-players/:id",async(req,res)=>{
+  adminRouter.delete("/demo-players/:id",adminOnly,async(req,res)=>{
     const ref=usersRef().child(req.params.id),p=await read(ref);if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
     const [plays,tx,redeems]=await Promise.all([read(playsRef().orderByChild("playerId").equalTo(req.params.id)),read(txRef().orderByChild("playerId").equalTo(req.params.id)),read(redeemRef().orderByChild("playerId").equalTo(req.params.id))]);
     const updates={["demoUsers/"+req.params.id]:null,["demoMobileIndex/"+p.mobile]:null};
     for(const key of Object.keys(plays||{}))updates["demoPlays/"+key]=null;for(const key of Object.keys(tx||{}))updates["demoTransactions/"+key]=null;for(const key of Object.keys(redeems||{}))updates["demoRedeemRequests/"+key]=null;
     await db().update(updates);res.json({ok:true});
   });
-  adminRouter.get("/demo-plays",async(req,res)=>{
+  adminRouter.get("/demo-plays",adminOnly,async(req,res)=>{
     const rows=list(await read(playsRef()));const status=clean(req.query.status);
     const plays=rows.filter(x=>!status||status==="ALL"||x.status===status).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,500);
     const players=await read(usersRef());res.json({plays:plays.map(x=>({...x,playerId:{_id:x.playerId,name:players?.[x.playerId]?.name||"Deleted User",mobile:players?.[x.playerId]?.mobile||""}}))});
   });
-  adminRouter.post("/demo-plays/:id/not-ok",async(req,res)=>{
+  adminRouter.post("/demo-plays/:id/not-ok",adminOnly,async(req,res)=>{
     const ref=playsRef().child(req.params.id),claim=await ref.transaction(p=>p&&p.status==="PENDING"?{...p,status:"NOT OK",resolvedAt:now()}:undefined);
     if(!claim.committed)return res.status(409).json({error:"यह Play पहले ही settle हो चुकी है।"});
     const p=claim.snapshot.val(),wallet=usersRef().child(p.playerId);
@@ -264,11 +263,11 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
     const account=updated.snapshot.val();
     res.json({ok:true,refunded:Number(p.points||0),player:{name:account?.name||"Demo User",walletPoints:Number(account?.walletPoints||0)}});
   });
-  adminRouter.get("/demo-redeem-requests",async(req,res)=>{
+  adminRouter.get("/demo-redeem-requests",adminOnly,async(req,res)=>{
     const rows=list(await read(redeemRef())).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
     const players=await read(usersRef());res.json({requests:rows.map(x=>({...x,player:{_id:x.playerId,name:players?.[x.playerId]?.name||"",mobile:players?.[x.playerId]?.mobile||""}}))});
   });
-  adminRouter.patch("/demo-redeem-requests/:id",async(req,res)=>{
+  adminRouter.patch("/demo-redeem-requests/:id",adminOnly,async(req,res)=>{
     const ref=redeemRef().child(req.params.id),status=clean(req.body?.status);
     if(!["APPROVED","REJECTED"].includes(status))return res.status(400).json({error:"Invalid redeem status"});
     const claim=await ref.transaction(r=>r&&r.status==="PENDING"?{...r,status,adminNote:clean(req.body?.adminNote).slice(0,200),reviewedAt:now()}:undefined);
@@ -276,7 +275,6 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
     res.json({ok:true,request:safe(claim.snapshot.val(),req.params.id)});
   });
 
-  userRouter.use(userOnly);
   userRouter.get("/chandigarh-demo-users",async(req,res)=>{
     const city=await City.findOne({userId:req.portalUserId,cityName:/^Chandigarh City$/i,status:"approved"}).select("_id").lean();
     if(!city)return res.status(403).json({error:"यह पेज केवल Chandigarh City के assigned Super User के लिए है।"});
@@ -286,7 +284,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
     const allUsers=await read(usersRef());const users=[...grouped.values()].map(x=>({...x,name:allUsers?.[x.playerId]?.name||"Demo User"})).sort((a,b)=>b.totalPoints-a.totalPoints);
     res.json({ok:true,market:"Chandigarh City",date,users,totals:{users:users.length,points:users.reduce((s,x)=>s+x.totalPoints,0),plays:users.reduce((s,x)=>s+x.plays,0)}});
   });
-  userRouter.get("/chandigarh-demo-users/:id",async(req,res)=>{
+  userRouter.get("/chandigarh-demo-users/:id",userOnly,async(req,res)=>{
     const city=await City.findOne({userId:req.portalUserId,cityName:/^Chandigarh City$/i,status:"approved"}).select("_id").lean();
     if(!city)return res.status(403).json({error:"यह पेज केवल Chandigarh City के assigned Super User के लिए है।"});
     const date=clean(req.query.date)||indiaDate(),p=await read(usersRef().child(req.params.id));if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
