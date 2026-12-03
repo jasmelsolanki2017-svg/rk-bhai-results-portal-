@@ -45,7 +45,7 @@
 </main><script type="module">
 import { auth, database, ref, get, query, orderByChild, equalTo, limitToLast, signInDemoWithServerToken, signOut } from "./firebase-demo-client.js";
 (()=>{"use strict";
-const API="",FIREBASE_ROOT="demo",key="sattaking_demo_token",token=sessionStorage.getItem(key)||"", $=id=>document.getElementById(id);
+const API="https://rk-bhai-results-portal.onrender.com",FIREBASE_ROOT="demo",key="sattaking_demo_token",token=sessionStorage.getItem(key)||"", $=id=>document.getElementById(id);
 const req=async(path,opts={})=>{const r=await fetch(API+path,{...opts,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(opts.headers||{})},mode:"cors",credentials:"omit",cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Request failed");return d;};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=v=>Number(v||0).toLocaleString("en-IN");
