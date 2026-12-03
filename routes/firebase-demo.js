@@ -68,12 +68,13 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       if (!/^[6-9]\d{9}$/.test(mobile)) return res.status(400).json({ error: "सही 10 अंकों का मोबाइल नंबर लिखें।" });
       if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Email सही लिखें या खाली छोड़ें।" });
       if (password.length < 8 || password.length > 100) return res.status(400).json({ error: "Password कम से कम 8 अक्षर का रखें।" });
+      const passwordHash = await bcrypt.hash(password, 12);
       const indexRef = db().child("demoMobileIndex").child(mobile);
       const uid = id();
       const reserved = await indexRef.transaction(current => current === null ? uid : undefined);
       if (!reserved.committed) return res.status(409).json({ error: "इस मोबाइल नंबर से Demo account पहले से बना है।" });
       const timestamp = now();
-      const account = { name, mobile, email, passwordHash: await bcrypt.hash(password, 12), status: "pending", walletPoints: 500, createdAt: timestamp, approvedAt: null };
+      const account = { name, mobile, email, passwordHash, status: "pending", walletPoints: 500, createdAt: timestamp, approvedAt: null };
       try {
         await usersRef().child(uid).set(account);
         await writeTx(uid, "CREDIT", 500, "नया Demo Wallet शुरू किया");
@@ -198,6 +199,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     if(reward){
       let didCredit=false;
       const wallet=await pRef.transaction(current=>{
+        didCredit=false;
         if(!current)return current;
         const settled=current.settledPlayIds||{};
         if(settled[key])return current;
@@ -292,6 +294,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     if(play.status!=="PENDING")return res.status(409).json({error:"यह Play पहले ही settle हो चुकी है।"});
     const wallet=usersRef().child(play.playerId);let didRefund=false;
     const credit=await wallet.transaction(current=>{
+      didRefund=false;
       if(!current)return current;
       const refunded=current.refundedPlayIds||{};
       if(refunded[req.params.id])return current;
