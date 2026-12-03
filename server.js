@@ -213,7 +213,8 @@ const DEMO_MARKET_FALLBACK_TIMES = {
   "faridabad": "18:20",
   "chandigarh city": "20:30", "chandigarh": "20:30",
   "ghaziabad": "22:05",
-  "gali": "00:05"
+  "gali": "00:05",
+  "metro": "19:00", "metro city": "19:00"
 };
 function toDemoMarketTime(value) {
   const raw = String(value || "").trim();
@@ -229,7 +230,7 @@ function toDemoMarketTime(value) {
 async function getDemoMarketResultTimes() {
   const approved = await City.find({ status: "approved" }).select("cityName expectedTime").lean();
   const byName = new Map(approved.map(city => [String(city.cityName || "").trim().toLocaleLowerCase("en"), city]));
-  const names = ["Disawar", "Delhi Bazar", "Shree Ganesh", "Faridabad", "Chandigarh City", "Ghaziabad", "Gali"];
+  const names = ["Disawar", "Delhi Bazar", "Shree Ganesh", "Faridabad", "Chandigarh City", "Ghaziabad", "Gali", "Metro City"];
   return Object.fromEntries(names.map(name => {
     const key = name.toLocaleLowerCase("en");
     const city = byName.get(key);
