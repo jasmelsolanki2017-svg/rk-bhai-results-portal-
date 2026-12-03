@@ -63,7 +63,7 @@ function render(){
  });
  const display=[...batches.values()].map(items=>({rows:items,first:items[0],range:items.map(p=>(p.playType==="LINE"?"Line "+p.lineDigit:String(p.number))).join(", ")}));
  display.sort((a,b)=>new Date(b.first.createdAt)-new Date(a.first.createdAt));
- $("demoPlayCount").textContent=rows.length+" Plays";
+ $("demoPlayCount").textContent=display.length+" Groups";
 const marketGroups=[];display.forEach(g=>{const name=String(g.first.market||"अन्य");let group=marketGroups.find(x=>x.name===name);if(!group){group={name,items:[]};marketGroups.push(group);}group.items.push(g);});
  const stakeOf=g=>g.rows.reduce((s,p)=>s+Number(p.points||0),0),returnOf=g=>g.rows.reduce((sum,p)=>sum+((p.selectionStatus||p.status)==="WIN"?Number(p.points||0)*(p.playType==="LINE"?9.7:97):0),0);
  const allStake=display.reduce((s,g)=>s+stakeOf(g),0),pendingGroups=display.filter(g=>g.first.status==="PENDING"),wonGroups=display.filter(g=>g.rows.some(p=>(p.selectionStatus||p.status)==="WIN")),settledStake=display.filter(g=>g.first.status==="WIN"||g.first.status==="NO MATCH").reduce((s,g)=>s+stakeOf(g),0),grossWon=wonGroups.reduce((s,g)=>s+returnOf(g),0),pendingStake=pendingGroups.reduce((s,g)=>s+stakeOf(g),0),net= grossWon-settledStake;
