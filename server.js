@@ -2182,7 +2182,7 @@ async function connectDatabaseWithRetry() {
   try {
     await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
     console.log("MongoDB connected");
-    if (!databaseStartupTasksDone) {
+    if (!databaseStartupTasksDone && process.env.SKIP_STARTUP_MAINTENANCE !== "true") {
       try {
         // Remove the legacy one-city-per-user unique index so one account can own multiple cities.
         try {
