@@ -51,11 +51,11 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
 
   router.post("/register", async (req, res) => {
     try {
-      const name = clean(req.body?.name), mobile = clean(req.body?.mobile).replace(/\\D/g, "");
+      const name = clean(req.body?.name), mobile = clean(req.body?.mobile).replace(/\D/g, "");
       const email = clean(req.body?.email).toLowerCase(), password = String(req.body?.password || "");
       if (name.length < 2 || name.length > 80) return res.status(400).json({ error: "नाम 2 से 80 अक्षर में लिखें।" });
-      if (!/^[6-9]\\d{9}$/.test(mobile)) return res.status(400).json({ error: "सही 10 अंकों का मोबाइल नंबर लिखें।" });
-      if (email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return res.status(400).json({ error: "Email सही लिखें या खाली छोड़ें।" });
+      if (!/^[6-9]\d{9}$/.test(mobile)) return res.status(400).json({ error: "सही 10 अंकों का मोबाइल नंबर लिखें।" });
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Email सही लिखें या खाली छोड़ें।" });
       if (password.length < 8 || password.length > 100) return res.status(400).json({ error: "Password कम से कम 8 अक्षर का रखें।" });
       const indexRef = db().child("demoMobileIndex").child(mobile);
       const uid = id();
@@ -77,7 +77,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
 
   router.post("/login", async (req, res) => {
     try {
-      const mobile = clean(req.body?.mobile).replace(/\\D/g, ""), password = String(req.body?.password || "");
+      const mobile = clean(req.body?.mobile).replace(/\D/g, ""), password = String(req.body?.password || "");
       const uid = await read(db().child("demoMobileIndex").child(mobile));
       const account = uid ? await read(usersRef().child(uid)) : null;
       if (!account || !(await bcrypt.compare(password, account.passwordHash || ""))) return res.status(401).json({ error: "मोबाइल नंबर या Password गलत है।" });
@@ -131,7 +131,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
     const setting = await read(settingsRef()) || { enabled: true, minPoints: 1, maxPoints: 1000000 };
     if (setting.enabled === false) return res.status(403).json({ error: "Demo Game अभी Admin ने बंद किया है।" });
     if (market.length < 2 || market.length > 80) return res.status(400).json({ error: "सही मार्केट चुनें।" });
-    if (numbers.length+lines.length<1 || numbers.length+lines.length>100 || numbers.some(n=>!/^\\d{2}$/.test(n)||Number(n)>99) || lines.some(n=>!Number.isInteger(n)||n<1||n>9)) return res.status(400).json({ error: "00 से 99 के नंबर या 1 से 9 तक की सही लाइन चुनें।" });
+    if (numbers.length+lines.length<1 || numbers.length+lines.length>100 || numbers.some(n=>!/^\d{2}$/.test(n)||Number(n)>99) || lines.some(n=>!Number.isInteger(n)||n<1||n>9)) return res.status(400).json({ error: "00 से 99 के नंबर या 1 से 9 तक की सही लाइन चुनें।" });
     if (!Number.isSafeInteger(points)||points<Number(setting.minPoints||1)||points>Number(setting.maxPoints||1000000)) return res.status(400).json({ error: "हर नंबर/लाइन के Points सीमा सही रखें।" });
     const selections=[...numbers.map(number=>({number,playType:"NUMBER",lineDigit:null})),...lines.map(lineDigit=>({number:String(lineDigit).padStart(2,"0"),playType:"LINE",lineDigit}))];
     const total=points*selections.length;
@@ -166,7 +166,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
   });
   function indiaDateFor(value){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value));}
   async function settleOne(key,p,result){
-    const isLine=p.playType==="LINE", pairs=String(result.resultText||"").match(/\\d{2}/g)||[];
+    const isLine=p.playType==="LINE", pairs=String(result.resultText||"").match(/\d{2}/g)||[];
     const win=isLine?pairs.some(x=>x.endsWith(String(p.lineDigit))):pairs.includes(String(p.number).padStart(2,"0"));
     const reward=win?Number(p.points||0)*(isLine?9.7:97):0, stamp=now();
     const pRef=usersRef().child(p.playerId), playRef=playsRef().child(key);
@@ -217,7 +217,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
     res.setHeader("Cache-Control","no-store").json({player:safe({...p,passwordHash:undefined},req.params.id),plays:list(plays),transactions:list(transactions),redeemRequests:list(redeemRequests)});
   });
   adminRouter.get("/demo-players/:id/ledger",adminOnly,async(req,res)=>{
-    const month=clean(req.query.month);if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(month))return res.status(400).json({error:"सही महीना चुनें।"});
+    const month=clean(req.query.month);if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return res.status(400).json({error:"सही महीना चुनें।"});
     const p=await read(usersRef().child(req.params.id));if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
     const [plays,tx]=await Promise.all([read(playsRef().orderByChild("playerId").equalTo(req.params.id)),read(txRef().orderByChild("playerId").equalTo(req.params.id))]);
     const rows=list(plays).filter(x=>String(x.playDate||"").startsWith(month)).sort((a,b)=>a.playDate.localeCompare(b.playDate)||a.market.localeCompare(b.market));
@@ -228,7 +228,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
       const detail={playType:x.playType,number:x.number,lineDigit:x.lineDigit,points:x.points,status:x.status,result:x.result,createdAt:x.createdAt};group.days.get(x.playDate).details.push(detail);
       for(const row of [group.days.get(x.playDate),group.totals,totals]){row.plays++;row.staked+=Number(x.points||0);row.returned+=returned;row.wins+=x.status==="WIN"?1:0;row.losses+=x.status==="NO MATCH"?1:0;row.pending+=x.status==="PENDING"?1:0;row.net=row.returned-row.staked;}
     }
-    const txRows=list(tx).filter(x=>String(x.createdAt||"").startsWith(month)).map(x=>({date:indiaDateFor(x.createdAt),type:x.type,amount:x.amount,reason:String(x.reason||"").replace(/^Demo Play\\s*·\\s*/i,"")}));
+    const txRows=list(tx).filter(x=>String(x.createdAt||"").startsWith(month)).map(x=>({date:indiaDateFor(x.createdAt),type:x.type,amount:x.amount,reason:String(x.reason||"").replace(/^Demo Play\s*·\s*/i,"")}));
     res.json({ok:true,player:{name:p.name,mobile:p.mobile},month,totals,markets:[...markets.values()].map(x=>({...x,days:[...x.days.values()]})),walletTransactions:txRows});
   });
   adminRouter.patch("/demo-players/:id",adminOnly,async(req,res)=>{
@@ -275,10 +275,10 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
     res.json({ok:true,request:safe(claim.snapshot.val(),req.params.id)});
   });
 
-  userRouter.get("/chandigarh-demo-users",async(req,res)=>{
+  userRouter.get("/chandigarh-demo-users",userOnly,async(req,res)=>{
     const city=await City.findOne({userId:req.portalUserId,cityName:/^Chandigarh City$/i,status:"approved"}).select("_id").lean();
     if(!city)return res.status(403).json({error:"यह पेज केवल Chandigarh City के assigned Super User के लिए है।"});
-    const date=clean(req.query.date)||indiaDate();if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
+    const date=clean(req.query.date)||indiaDate();if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
     const all=list(await playsRef().orderByChild("playDate").equalTo(date));const plays=all.filter(x=>x.market.toLowerCase()==="chandigarh city");
     const grouped=new Map();for(const x of plays){const k=x.playerId;if(!grouped.has(k))grouped.set(k,{playerId:k,totalPoints:0,plays:0,pendingPoints:0,returnedPoints:0,actualNet:0});const g=grouped.get(k);g.totalPoints+=Number(x.points||0);g.plays++;if(x.status==="PENDING")g.pendingPoints+=Number(x.points||0);if(x.status==="WIN"){const reward=Number(x.points)*(x.playType==="LINE"?9.7:97);g.returnedPoints+=reward;g.actualNet+=reward-Number(x.points);}else if(x.status==="NO MATCH")g.actualNet-=Number(x.points);}
     const allUsers=await read(usersRef());const users=[...grouped.values()].map(x=>({...x,name:allUsers?.[x.playerId]?.name||"Demo User"})).sort((a,b)=>b.totalPoints-a.totalPoints);
