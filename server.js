@@ -393,6 +393,20 @@ app.use("/api/demo", firebaseDemoRoutes.router);
 app.use("/api/admin", firebaseDemoRoutes.adminRouter);
 app.use("/api/user", firebaseDemoRoutes.userRouter);
 
+// A staging instance may share production MongoDB for read-only City/Result lookups.
+// Block every non-Demo write so Super User, published results, and other Mongo data stay untouched.
+app.use("/api", (req, res, next) => {
+  if (process.env.STAGING_READ_ONLY_MODE !== "true" || !["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) return next();
+  const path = req.path;
+  const allowed =
+    (req.method === "POST" && ["/admin/login", "/demo/register", "/demo/login", "/demo/plays", "/demo/redeem-requests"].includes(path)) ||
+    (req.method === "PATCH" && (/^\\/admin\\/demo-game-settings$/.test(path) || /^\\/admin\\/demo-players\\/[^/]+$/.test(path) || /^\\/admin\\/demo-redeem-requests\\/[^/]+$/.test(path))) ||
+    (req.method === "POST" && (/^\\/admin\\/demo-players\\/[^/]+\\/points$/.test(path) || /^\\/admin\\/demo-plays\\/[^/]+\\/not-ok$/.test(path))) ||
+    (req.method === "DELETE" && /^\\/admin\\/demo-players\\/[^/]+$/.test(path));
+  if (!allowed) return res.status(403).json({ error: "Staging safety lock: this non-Demo write route is disabled." });
+  next();
+});
+
 // Keep API requests from querying MongoDB while Atlas is disconnected.
 // This prevents async route failures from restarting the web process during outages.
 app.use("/api", (req, res, next) => {
