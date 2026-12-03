@@ -2195,7 +2195,7 @@ async function connectDatabaseWithRetry() {
         } catch (indexError) {
           if (indexError.code !== 27 && indexError.codeName !== "IndexNotFound") throw indexError;
         }
-        await settlePendingDemoPlaysAgainstPublishedResults();
+        await firebaseDemoRoutes.settlePendingResults();
         await importHistoricalArchive();
         await importEarly2026Archive();
         await importMetroCityRandomDemo2026();
