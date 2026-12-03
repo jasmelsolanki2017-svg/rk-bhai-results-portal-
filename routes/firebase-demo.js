@@ -31,6 +31,13 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     await txRef().child(key).set({ playerId, type, amount, reason, createdAt: now() });
     return key;
   };
+  // Prime RTDB's local cache before transactions so an initial null callback
+  // cannot incorrectly abort a valid wallet or request update.
+  const transactionWithSnapshot = async (ref, updater) => {
+    const before = await read(ref);
+    if (before === null || before === undefined) return { committed: false, snapshot: { val: () => null } };
+    return ref.transaction(current => updater(current === null ? before : current));
+  };
   async function playerAuth(req, res, next) {
     try {
       const header = String(req.get("Authorization") || "");
@@ -311,7 +318,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   });
   adminRouter.post("/demo-players/:id/points",adminOnly,async(req,res)=>{
     const amount=Number(req.body?.points);if(!Number.isSafeInteger(amount)||amount===0||Math.abs(amount)>1000000)return res.status(400).json({error:"Points सही लिखें।"});
-    const ref=usersRef().child(req.params.id),change=await ref.transaction(p=>p&&Number(p.walletPoints||0)+amount>=0?{...p,walletPoints:Number(p.walletPoints||0)+amount}:undefined);
+    const ref=usersRef().child(req.params.id),change=await transactionWithSnapshot(ref,p=>p&&Number(p.walletPoints||0)+amount>=0?{...p,walletPoints:Number(p.walletPoints||0)+amount}:undefined);
     if(!change.committed)return res.status(400).json({error:"Wallet balance पर्याप्त नहीं या User नहीं मिला।"});
     await writeTx(req.params.id,amount>0?"CREDIT":"DEBIT",Math.abs(amount),"Admin wallet adjustment");res.json({ok:true,player:{name:change.snapshot.val().name,walletPoints:change.snapshot.val().walletPoints}});
   });
@@ -362,17 +369,18 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const ref=playsRef().child(req.params.id),play=await read(ref);
     if(!play)return res.status(404).json({error:"Play नहीं मिली।"});
     if(play.status!=="PENDING")return res.status(409).json({error:"यह Play पहले ही settle हो चुकी है।"});
-    const wallet=usersRef().child(play.playerId);let didRefund=false;
-    const credit=await wallet.transaction(current=>{
-      didRefund=false;
-      if(!current)return current;
+    const wallet=usersRef().child(play.playerId);
+    const walletBefore=await read(wallet);
+    if(!walletBefore)return res.status(404).json({error:"Demo User Wallet नहीं मिला।"});
+    const alreadyRefunded=!!walletBefore.refundedPlayIds?.[req.params.id];
+    const credit=await transactionWithSnapshot(wallet,current=>{
       const refunded=current.refundedPlayIds||{};
       if(refunded[req.params.id])return current;
-      didRefund=true;
       return {...current,walletPoints:Number(current.walletPoints||0)+Number(play.points||0),refundedPlayIds:{...refunded,[req.params.id]:true}};
     });
-    if(!credit.committed)return res.status(404).json({error:"Demo User Wallet नहीं मिला।"});
-    if(didRefund)await writeTx(play.playerId,"CREDIT",Number(play.points||0),"Not OK refund · "+play.market);
+    if(!credit.committed)return res.status(404).json({error:"Demo User Wallet update नहीं हो पाया।"});
+    const didRefund=!alreadyRefunded&&!!credit.snapshot.val()?.refundedPlayIds?.[req.params.id];
+    if(didRefund)await txRef().child("refund_"+req.params.id).set({playerId:play.playerId,type:"CREDIT",amount:Number(play.points||0),reason:"Not OK refund · "+play.market,createdAt:now()});
     await ref.transaction(current=>current&&current.status==="PENDING"?{...current,status:"NOT OK",resolvedAt:now()}:current);
     const account=credit.snapshot.val();
     res.json({ok:true,refunded:didRefund?Number(play.points||0):0,player:{name:account?.name||"Demo User",walletPoints:Number(account?.walletPoints||0)}});
@@ -386,19 +394,19 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const ref=redeemRef().child(req.params.id),action=clean(req.body?.action||req.body?.status).toUpperCase();
     if(!["APPROVE","REJECT","APPROVED","REJECTED"].includes(action))return res.status(400).json({error:"Invalid redeem action"});
     const status=["APPROVE","APPROVED"].includes(action)?"APPROVED":"REJECTED";
-    const claim=await ref.transaction(r=>r&&r.status==="PENDING"?{...r,status:"PROCESSING"}:undefined);
+    const claim=await transactionWithSnapshot(ref,r=>r&&r.status==="PENDING"?{...r,status:"PROCESSING"}:undefined);
     if(!claim.committed)return res.status(409).json({error:"Redeem request पहले ही process हो चुकी है।"});
     const current=claim.snapshot.val();
     if(status==="APPROVED"){
       const wallet=usersRef().child(current.playerId);
-      const debit=await wallet.transaction(u=>u&&Number(u.walletPoints||0)>=Number(current.points||0)?{...u,walletPoints:Number(u.walletPoints||0)-Number(current.points||0)}:undefined);
+      const debit=await transactionWithSnapshot(wallet,u=>u&&Number(u.walletPoints||0)>=Number(current.points||0)?{...u,walletPoints:Number(u.walletPoints||0)-Number(current.points||0)}:undefined);
       if(!debit.committed){
         await ref.transaction(r=>r&&r.status==="PROCESSING"?{...r,status:"PENDING"}:r);
         return res.status(409).json({error:"User के Wallet में अब requested Points उपलब्ध नहीं हैं।"});
       }
       await writeTx(current.playerId,"DEBIT",Number(current.points||0),"Redeem request approved");
     }
-    const final=await ref.transaction(r=>r&&r.status==="PROCESSING"?{...r,status,adminNote:clean(req.body?.adminNote??req.body?.note).slice(0,200),reviewedAt:now()}:r);
+    const final=await transactionWithSnapshot(ref,r=>r&&r.status==="PROCESSING"?{...r,status,adminNote:clean(req.body?.adminNote??req.body?.note).slice(0,200),reviewedAt:now()}:r);
     res.json({ok:true,request:safe(final.snapshot.val(),req.params.id)});
   });
 
