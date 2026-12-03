@@ -9,6 +9,7 @@ const path = require("path");
 const XLSX = require("xlsx");
 const { createResultCardPng } = require("./scripts/telegram-result-card");
 const { syncPublicSnapshots } = require("./scripts/public-snapshot");
+const { createFirebaseDemoRoutes } = require("./routes/firebase-demo");
 
 const app = express();
 // Render runs behind one trusted proxy; use the original client IP for login throttling.
@@ -383,6 +384,14 @@ function demoRateLimit(req, res, next) {
 }
 
 
+
+// Firebase is the source of truth for Demo Users, wallets, plays and redemptions.
+// These routers are mounted before the Mongo availability guard so Demo gameplay
+// continues to use Firebase even when MongoDB is temporarily unavailable.
+const firebaseDemoRoutes = createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result });
+app.use("/api/demo", firebaseDemoRoutes.router);
+app.use("/api/admin", firebaseDemoRoutes.adminRouter);
+app.use("/api/user", firebaseDemoRoutes.userRouter);
 
 // Keep API requests from querying MongoDB while Atlas is disconnected.
 // This prevents async route failures from restarting the web process during outages.
