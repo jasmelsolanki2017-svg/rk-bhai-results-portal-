@@ -561,6 +561,8 @@ app.post("/api/demo/plays", demoPlayerOnly, async (req, res) => {
 });
 
 async function settleDemoPlaysForResult(result) {
+  // Demo User plays and wallet settlement now live in Firebase; published Results remain in MongoDB.
+  if (firebaseDemoRoutes?.settleResult) return firebaseDemoRoutes.settleResult(result);
   if (!result || result.published !== true || result.deleted === true) return { settled: 0, wins: 0, losses: 0 };
   const market = String(result.title || "").trim();
   const pairs = String(result.resultText || "").match(/[0-9]{2}/g) || [];
