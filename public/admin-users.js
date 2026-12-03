@@ -161,9 +161,21 @@ $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();try{const
 $("#createUserForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/admin/users",{method:"POST",body:JSON.stringify({name:f.get("name"),username:f.get("username"),mobile:f.get("mobile"),email:f.get("email"),expiresInDays:Number(f.get("expiresInDays"))})});e.target.reset();$("#userMsg").textContent="User बन गया। चुनी गई अवधि के बाद account अपने आप बंद हो जाएगा। Login Password: userlogin (पहली Login पर बदलना जरूरी)।";await refresh();}catch(err){$("#userMsg").textContent=err.message;}});
 document.addEventListener("click",async e=>{
  const resetAllDemo=e.target.closest("#resetAllDemoUsers");
+ const settleAll=e.target.closest("#settleAllDemoPlays");
  const playNotOk=e.target.closest("[data-playnotok]"),playNotOkGroup=e.target.closest("[data-playnotok-group]"),demoPoints=e.target.closest("[data-demopoints]"),demoPlayer=e.target.closest("[data-demoplayer]"),demoDelete=e.target.closest("[data-demodelete]"),assignany=e.target.closest("[data-assignanychartcity]"),city=e.target.closest("[data-city]"),editcity=e.target.closest("[data-editcity]"),returncity=e.target.closest("[data-returncity]"),hidecity=e.target.closest("[data-hidecity]"),deletecity=e.target.closest("[data-deletecity]"),toggle=e.target.closest("[data-toggle]"),del=e.target.closest("[data-delete]"),reset=e.target.closest("[data-reset]"),setdays=e.target.closest("[data-setdays]"),setdate=e.target.closest("[data-setdate]");
- if(!resetAllDemo&&!playNotOk&&!playNotOkGroup&&!demoPoints&&!demoPlayer&&!demoDelete&&!assignany&&!city&&!editcity&&!returncity&&!hidecity&&!deletecity&&!toggle&&!del&&!reset&&!setdays&&!setdate)return;
+ if(!resetAllDemo&&!settleAll&&!playNotOk&&!playNotOkGroup&&!demoPoints&&!demoPlayer&&!demoDelete&&!assignany&&!city&&!editcity&&!returncity&&!hidecity&&!deletecity&&!toggle&&!del&&!reset&&!setdays&&!setdate)return;
  try{
+  if(settleAll){
+   if(!confirm("सभी Demo Users की Pending Plays को उपलब्ध प्रकाशित Results से मिलाकर Wallet हिसाब Settle करना है? जिन Market/तारीख का Result प्रकाशित नहीं है, वे Pending रहेंगी।"))return;
+   const msg=$("#settleAllDemoMsg");settleAll.disabled=true;if(msg)msg.textContent="सभी Users की Pending Plays का मिलान हो रहा है… कृपया प्रतीक्षा करें।";
+   try{
+    const result=await api("/api/admin/demo-plays/settle-all",{method:"POST",body:JSON.stringify({})});
+    if(msg)msg.textContent="पूरा: "+result.settled+" Plays Settle · जीत "+result.wins+" · No Match "+result.losses+" · Result नहीं मिला "+result.unmatched+" · Error "+result.failed+"।";
+    alert((result.message||"Settlement पूरा हुआ।")+"\nSettle: "+result.settled+" | Win: "+result.wins+" | No Match: "+result.losses+"\nResult नहीं मिला: "+result.unmatched+" | Error: "+result.failed);
+    await loadDemoPlays();await refreshDemoManagement();
+   }catch(error){if(msg)msg.textContent="Settlement पूरा नहीं हुआ: "+error.message;throw error;}
+   finally{settleAll.disabled=false;}
+  }
   if(resetAllDemo){
    const phrase=prompt("स्थायी Reset की पुष्टि के लिए बिल्कुल यही लिखें: DELETE ALL DEMO USERS");
    if(phrase!=="DELETE ALL DEMO USERS")return;
