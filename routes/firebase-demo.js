@@ -335,16 +335,19 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const rows=list(await playsRef().orderByChild("playDate").equalTo(date)).filter(x=>clean(x.market).toLowerCase()==="chandigarh city"&&["PENDING","WIN","NO MATCH"].includes(x.status));
     const grouped=new Map();
     for(const play of rows){
-      const isLine=play.playType==="LINE",number=String(play.number??"").trim(),digit=Number(play.lineDigit);
-      if(isLine&&(!Number.isInteger(digit)||digit<0||digit>9))continue;
-      if(!isLine&&!/^\\d{2}$/.test(number))continue;
-      const points=Number(play.points||0),key=isLine?"LINE:"+digit:"NUMBER:"+number;
-      const label=isLine?"Line "+digit:"Number "+number,multiplier=isLine?9.7:97;
-      if(!grouped.has(key))grouped.set(key,{key,label,number:isLine?String(digit):number,playType:isLine?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,winningPoints:0,plays:0,users:new Set()});
-      const row=grouped.get(key);row.totalPoints+=points;
-      if(play.status==="PENDING"){row.pendingPoints+=points;row.winningPoints+=points*multiplier;}
-      else if(play.status==="WIN")row.winningPoints+=points*multiplier;
-      row.plays++;if(play.playerId)row.users.add(String(play.playerId));
+      const items=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
+      for(const item of items){
+        const isLine=item.playType==="LINE",number=String(item.number??"").trim(),digit=Number(item.lineDigit);
+        if(isLine&&(!Number.isInteger(digit)||digit<0||digit>9))continue;
+        if(!isLine&&!/^\\d{2}$/.test(number))continue;
+        const points=Number(item.points??play.points??0),key=isLine?"LINE:"+digit:"NUMBER:"+number;
+        const label=isLine?"Line "+digit:"Number "+number,multiplier=isLine?9.7:97;
+        if(!grouped.has(key))grouped.set(key,{key,label,number:isLine?String(digit):number,playType:isLine?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,winningPoints:0,plays:0,users:new Set()});
+        const row=grouped.get(key);row.totalPoints+=points;
+        if(item.status==="PENDING"){row.pendingPoints+=points;row.winningPoints+=points*multiplier;}
+        else if(item.status==="WIN")row.winningPoints+=points*multiplier;
+        row.plays++;if(play.playerId)row.users.add(String(play.playerId));
+      }
     }
     const numbers=[...grouped.values()].map(row=>({label:row.label,number:row.number,playType:row.playType,totalPoints:row.totalPoints,pendingPoints:row.pendingPoints,winningPoints:Math.round(row.winningPoints*100)/100,plays:row.plays,users:row.users.size})).sort((a,b)=>b.totalPoints-a.totalPoints||a.label.localeCompare(b.label,"en",{numeric:true}));
     res.setHeader("Cache-Control","no-store").json({ok:true,market:"Chandigarh City",date,superUser:superUser?{name:superUser.name||superUser.username,username:superUser.username}:null,numbers,totals:{numbers:numbers.length,points:numbers.reduce((s,x)=>s+x.totalPoints,0),winningPoints:Math.round(numbers.reduce((s,x)=>s+x.winningPoints,0)*100)/100,plays:numbers.reduce((s,x)=>s+x.plays,0)}});
@@ -412,15 +415,18 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
     const rows=list(await playsRef().orderByChild("playDate").equalTo(date)).filter(x=>clean(x.market).toLowerCase()==="chandigarh city");
     const grouped=new Map();
-    for(const x of rows){
-      const line=x.playType==="LINE",number=String(x.number||""),digit=Number(x.lineDigit);
-      if(line&&(!Number.isInteger(digit)||digit<0||digit>9))continue;
-      if(!line&&!/^\d{2}$/.test(number))continue;
-      const points=Number(x.points||0),key=line?"LINE:"+digit:"NUMBER:"+number,label=line?"Line "+digit:"Number "+number,multiplier=line?9.7:97;
-      if(!grouped.has(key))grouped.set(key,{label,number:line?String(digit):number,playType:line?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,returnPoints:0,plays:0});
-      const row=grouped.get(key);row.totalPoints+=points;row.plays++;
-      if(x.status==="PENDING"){row.pendingPoints+=points;row.returnPoints+=points*multiplier;}
-      else if(x.status==="WIN")row.returnPoints+=points*multiplier;
+    for(const play of rows){
+      const items=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
+      for(const x of items){
+        const line=x.playType==="LINE",number=String(x.number||""),digit=Number(x.lineDigit);
+        if(line&&(!Number.isInteger(digit)||digit<0||digit>9))continue;
+        if(!line&&!/^\\d{2}$/.test(number))continue;
+        const points=Number(x.points??play.points??0),key=line?"LINE:"+digit:"NUMBER:"+number,label=line?"Line "+digit:"Number "+number,multiplier=line?9.7:97;
+        if(!grouped.has(key))grouped.set(key,{label,number:line?String(digit):number,playType:line?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,returnPoints:0,plays:0});
+        const row=grouped.get(key);row.totalPoints+=points;row.plays++;
+        if(x.status==="PENDING"){row.pendingPoints+=points;row.returnPoints+=points*multiplier;}
+        else if(x.status==="WIN")row.returnPoints+=points*multiplier;
+      }
     }
     const numbers=[...grouped.values()].map(x=>({...x,returnPoints:Math.round(x.returnPoints*100)/100})).sort((a,b)=>b.totalPoints-a.totalPoints||a.label.localeCompare(b.label,"en",{numeric:true}));
     res.setHeader("Cache-Control","no-store").json({ok:true,market:"Chandigarh City",date,numbers,totals:{points:numbers.reduce((sum,x)=>sum+x.totalPoints,0),plays:numbers.reduce((sum,x)=>sum+x.plays,0),numbers:numbers.length}});
