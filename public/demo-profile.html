@@ -83,7 +83,7 @@ async function load(){
   const data=await timed(readOwnProfileData(uid),"Firebase Profile data",20000),p=data.player,rows=uniquePlayRows(data.plays);
   $("name").textContent=p.name;$("mobile").textContent="Mobile: "+p.mobile;
   const wins=rows.filter(x=>(x.selectionStatus||x.status)==="WIN"),loss=rows.filter(x=>(x.selectionStatus||x.status)==="NO MATCH"),pending=rows.filter(x=>(x.selectionStatus||x.status)==="PENDING"),staked=rows.reduce((n,x)=>n+Number(x.points||0),0),earned=rows.reduce((n,x)=>n+((x.selectionStatus||x.status)==="WIN"?Number(x.points||0)*(x.playType==="LINE"?9.7:97):0),0);
-  $("wallet").textContent=fmt(data.walletPoints);$("played").textContent=fmt(rows.length);$("wins").textContent=fmt(wins.length);$("losses").textContent=fmt(loss.length);$("staked").textContent=fmt(staked);$("pending").textContent=fmt(pending.length);$("rate").textContent=(rows.length?Math.round(wins.length/rows.length*100):0)+"%";$("earned").textContent=fmt(earned);
+  $("wallet").textContent=fmt(data.walletPoints);$("played").textContent=fmt(new Set(rows.map(x=>x.groupId||x._id)).size);$("wins").textContent=fmt(wins.length);$("losses").textContent=fmt(loss.length);$("staked").textContent=fmt(staked);$("pending").textContent=fmt(pending.length);$("rate").textContent=(rows.length?Math.round(wins.length/rows.length*100):0)+"%";$("earned").textContent=fmt(earned);
   window.demoPlayRows=rows;renderPlayHistory();renderActivePlays(rows);renderMarketSummary(rows);
   window.demoTransactions=data.transactions;$("transactions").innerHTML=renderWalletTransactions(window.demoTransactions);renderProfitLoss(window.demoTransactions);renderRefundHistory(window.demoTransactions);renderRedeemRequests(data.requests);
   $("message").textContent="Profile, Wallet, Plays और Transactions Firebase से पढ़े गए।";
@@ -197,7 +197,7 @@ function printWallet(){
  w.document.write('<!doctype html><html><head><title>Wallet Statement</title><meta charset="utf-8"><style>body{font-family:Arial;padding:20px;color:#111}table{width:100%;border-collapse:collapse}td,th{border:1px solid #999;padding:7px;text-align:left;font-size:12px}h2{margin-bottom:4px}</style></head><body><h2>SATTA KING - Wallet Statement</h2><p>Generated: '+new Date().toLocaleString("en-IN")+'</p><table><thead><tr><th>Date</th><th>Type</th><th>Points</th><th>Reason</th><th>ID</th></tr></thead><tbody>'+html+'</tbody></table><script>window.onload=()=>window.print()<\\/script></body></html>');w.document.close();
 }
 function localDateKey(value){const d=new Date(value);if(Number.isNaN(d.getTime()))return "";return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
-function uniquePlayRows(rows){const seen=new Set();return [...(rows||[])].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt)).filter(row=>{const key=[String(row.market||"").trim().toLowerCase(),String(row.playDate||localDateKey(row.createdAt)),String(row.status||""),String(row.playType||"NUMBER"),String(row.number??""),String(row.lineDigit??""),String(Number(row.points||0)),String(new Date(row.createdAt).getTime())].join("|");if(seen.has(key))return false;seen.add(key);return true;});}
+function uniquePlayRows(rows){const seen=new Set();return [...(rows||[])].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt)).filter(row=>{const key=[String(row.market||"").trim().toLowerCase(),String(row.playDate||localDateKey(row.createdAt)),String(row.status||""),String(row.playType||"NUMBER"),String(row.number??""),String(row.lineDigit??""),String(Number(row.points||0)),String(new Date(row.createdAt).getTime()),String(row.groupId||row._id||"")].join("|");if(seen.has(key))return false;seen.add(key);return true;});}
 function groupedPlayRows(rows){
  const batches=new Map();
  [...rows].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt)).forEach(row=>{
@@ -213,7 +213,7 @@ function renderPlayHistory(){
  const markets=new Map();
  groups.forEach(g=>{const market=String(g.first.market||"Other");if(!markets.has(market))markets.set(market,[]);markets.get(market).push(g);});
  $("history").innerHTML=[...markets.entries()].sort((a,b)=>a[0].localeCompare(b[0],"hi")).map(([market,items])=>{
-  const playCount=items.reduce((n,g)=>n+g.rows.length,0),points=items.reduce((n,g)=>n+g.rows.reduce((v,r)=>v+Number(r.points||0),0),0);
+  const playCount=items.length,points=items.reduce((n,g)=>n+g.rows.reduce((v,r)=>v+Number(r.points||0),0),0);
   const cards=items.map(g=>{
    const x=g.first,count=g.rows.length,total=g.rows.reduce((sum,r)=>sum+Number(r.points||0),0),labels=g.rows.map(r=>r.playType==="LINE"?"Line "+r.lineDigit:String(r.number)),range=labels.join(", "),time=new Date(x.createdAt).toLocaleString("en-IN");
    const byNumber=new Map();g.rows.forEach(r=>{const label=r.playType==="LINE"?"Line "+r.lineDigit:String(r.number);byNumber.set(label,(byNumber.get(label)||0)+Number(r.points||0));});const stakeGroups=new Map();byNumber.forEach((points,label)=>{const k=String(points);if(!stakeGroups.has(k))stakeGroups.set(k,[]);stakeGroups.get(k).push(label);});const amount=[...stakeGroups.entries()].map(([points,labels])=>'<span style="display:block;margin:4px 0;line-height:1.6">' + labels.map(esc).join(", ")+" — "+fmt(points)+" Points</span>").join("")+'<span style="display:block;margin-top:6px;font-weight:900">कुल '+fmt(total)+" Demo Points</span>";
