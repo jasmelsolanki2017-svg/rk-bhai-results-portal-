@@ -40,23 +40,23 @@ async function main() {
     if (!uid || !p.mobile || !p.passwordHash) throw new Error("A Demo User is missing _id, mobile or passwordHash; stopping without writes.");
     if (ids.has(uid)) throw new Error("Duplicate Demo User ID in MongoDB.");
     ids.add(uid);
-    updates[`demoUsers/${uid}`] = { ...p, _id: undefined };
+    const userRecord = { ...p }; delete userRecord._id;\n    updates[`demoUsers/${uid}`] = userRecord;
     updates[`demoMobileIndex/${String(p.mobile)}`] = uid;
   }
   for (const raw of plays) {
     const p = plain(raw), key = String(p._id || "");
     if (!key || !p.playerId) throw new Error("A Demo Play is missing _id or playerId; stopping without writes.");
-    updates[`demoPlays/${key}`] = { ...p, _id: undefined };
+    const playRecord = { ...p }; delete playRecord._id;\n    updates[`demoPlays/${key}`] = playRecord;
   }
   for (const raw of transactions) {
     const p = plain(raw), key = String(p._id || "");
     if (!key || !p.playerId) throw new Error("A wallet transaction is missing _id or playerId; stopping without writes.");
-    updates[`demoTransactions/${key}`] = { ...p, _id: undefined };
+    const transactionRecord = { ...p }; delete transactionRecord._id;\n    updates[`demoTransactions/${key}`] = transactionRecord;
   }
   for (const raw of redeems) {
     const p = plain(raw), key = String(p._id || "");
     if (!key || !p.playerId) throw new Error("A Redeem Request is missing _id or playerId; stopping without writes.");
-    updates[`demoRedeemRequests/${key}`] = { ...p, _id: undefined };
+    const redeemRecord = { ...p }; delete redeemRecord._id;\n    updates[`demoRedeemRequests/${key}`] = redeemRecord;
   }
   if (settings) {
     const s = plain(settings);
