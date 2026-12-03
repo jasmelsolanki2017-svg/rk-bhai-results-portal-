@@ -149,7 +149,7 @@ function renderWalletTransactions(rows){
 }
 function renderActivePlays(rows){
  const pending=rows.filter(x=>x.status==="PENDING"),groups=groupedPlayRows(pending);
- $("activeCount").textContent=String(pending.length);
+ $("activeCount").textContent=String(groups.length);
  $("activePlays").innerHTML=groups.length?groups.map(g=>{
   const x=g.first,count=g.rows.length,total=g.rows.reduce((sum,r)=>sum+Number(r.points||0),0);
   const numbers=[...new Set(g.rows.map(r=>String(r.number??"").trim()).filter(Boolean))];
