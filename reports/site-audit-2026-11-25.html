@@ -26,7 +26,29 @@ button{border:1px solid #80632d;border-radius:8px;background:#302515;color:#f5d7
 <header><div><div class="brand">SATTA KING · ADMIN</div><small class="muted">Technical Audit Register</small></div><nav><a href="/admin">← Admin Dashboard</a></nav></header>
 <main>
 <section class="panel">
-<span class="tag">RE-AUDIT · 25 NOV 2026 · 21:00 IST</span>
+<h2>नवीनतम प्रगति · 3 दिसम्बर 2026</h2>
+<p class="muted">25 नवम्बर की पुरानी audit baseline सुरक्षित है। नीचे हाल के बदलाव और उनकी verification स्थिति दर्ज है।</p>
+<h3>पूरे किए गए काम · GitHub code update</h3>
+<ul>
+<li><b>Visitor Counter हटाया:</b> Admin menu link, visitors page/scripts, tracking endpoints और visitor/online-member UI code हटाया गया। पुराने MongoDB visitor records नहीं हटाए गए।</li>
+<li><b>Metro City नाम:</b> Public Live Result Card और Monthly Chart में Metro को Metro City label दिखाने का सुधार; historical records नहीं बदले।</li>
+<li><b>शहर/मार्केट रिकॉर्ड लिंक:</b> Responsive grid — desktop पर 4 और mobile पर 3 कॉलम — छोटे कार्ड और फ़ॉन्ट।</li>
+<li><b>Monthly charts:</b> हर chart में 7 market slots; कम markets होने पर बाकी slots खाली रहने चाहिए, एक market पूरे chart में नहीं फैलना चाहिए।</li>
+<li><b>Chart compact UI:</b> Chart card spacing, market-name font, date और result-cell sizing छोटा किया गया। Latest CSS commit: <code>8dbc87b</code>.</li>
+</ul>
+<div class="notice"><b>Deployment status:</b> ये बदलाव GitHub पर commit किए गए हैं। इस audit update में Render/GitHub Pages की live browser verification नहीं हुई; production verification अभी Pending है।</div>
+<h3>अभी बाकी · Pending / Retest</h3>
+<ul>
+<li>नए UI बदलावों को Render और GitHub Pages पर mobile/desktop में देखकर confirm करना।</li>
+<li>A-01 Admin session expiry/revocation और A-02 CSRF same-origin/cross-origin browser tests पूरे करना।</li>
+<li>A-03 से A-12 तक की पुरानी technical findings को current source और live behavior के साथ दोबारा जाँचना; evidence मिलने तक इन्हें Open/Pending रखना।</li>
+<li>Login rate limiting, CSP, API limits, DB readiness, encrypted backup/restore, automated tests, SEO, PWA cache, public snapshot sync और source-sync diagnostics की जाँच/सुधार।</li>
+<li>Live automatic result sync की accuracy, source freshness और AI/parser agreement जाँचना।</li>
+<li>Search Console indexing और Core Web Vitals की current report verify करना।</li>
+</ul>
+</section>
+<section class="panel">
+<span class="tag">BASELINE · 25 NOV 2026 · UPDATED 3 DEC 2026</span>
 <h1>पूरी वेबसाइट का Technical Audit</h1>
 <p class="muted">Audit ID: SITE-AUDIT-2026-11-25-02 · Current source + Render deploy/log review · कोई production data बदला नहीं गया।</p>
 <div class="stats">
