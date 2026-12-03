@@ -75,9 +75,32 @@ const marketGroups=[];display.forEach(g=>{const name=String(g.first.market||"अ
  $("demoHistory").insertAdjacentHTML("beforeend",sublist("wins","🏆 Winning History",wonGroups)+sublist("pending","⏳ Pending Plays",pendingGroups));
 }
 const dateInput=$("demoPlayDate");if(dateInput){dateInput.value=localDateKey(Date.now());dateInput.addEventListener("change",render);$("demoPlayToday").addEventListener("click",()=>{dateInput.value=localDateKey(Date.now());render();});}
+const GITHUB_DATA_BASE="https://raw.githubusercontent.com/jasmelsolanki2017-svg/rk-bhai-results-portal-/public-data/data/";
+const marketKey=value=>String(value||"").trim().toLocaleLowerCase("en").replace(/\\s+city$/i,"").replace(/\\s+/g," ");
+async function loadGitHubSnapshot(file){
+ const response=await fetch(GITHUB_DATA_BASE+file,{cache:"no-store",mode:"cors",credentials:"omit"});
+ if(!response.ok)throw new Error("GitHub snapshot load failed: "+file);
+ return response.json();
+}
 async function loadMarkets(){
- try{const rows=await request("/api/public/cities");const select=$("demoMarket");select.innerHTML='<option value="">मार्केट चुनें</option>'+rows.map(x=>'<option value="'+esc(x.cityName)+'">'+esc(x.cityName)+'</option>').join("");}
- catch{$("demoMarket").innerHTML='<option value="">मार्केट लोड नहीं हुआ</option>';$("demoMessage").textContent="मार्केट लोड नहीं हुए। थोड़ी देर बाद कोशिश करें।";}
+ try{
+  const snapshot=await loadGitHubSnapshot("public-cities.json");
+  const rows=Array.isArray(snapshot.cities)?snapshot.cities:[];
+  if(!rows.length)throw new Error("GitHub city list is empty");
+  const unique=new Map();
+  rows.forEach(item=>{
+   const key=marketKey(item.cityName);
+   if(!key)return;
+   const name=key==="metro"?"Metro City":key==="chandigarh"?"Chandigarh City":String(item.cityName).trim();
+   if(!unique.has(key))unique.set(key,{...item,cityName:name});
+  });
+  const select=$("demoMarket");
+  select.innerHTML='<option value="">मार्केट चुनें</option>'+[...unique.values()].map(x=>'<option value="'+esc(x.cityName)+'">'+esc(x.cityName)+'</option>').join("");
+ }catch(error){
+  $("demoMarket").innerHTML='<option value="">मार्केट लोड नहीं हुआ</option>';
+  $("demoMessage").textContent="GitHub से Market List लोड नहीं हुई। थोड़ी देर बाद Refresh करें।";
+  console.warn("GitHub market snapshot unavailable:",error);
+ }
 }
 async function syncWallet(){
  const uid=auth.currentUser?.uid;
@@ -107,13 +130,28 @@ async function enterGame(){
  await loadMarkets();await checkResults();
 }
 async function checkResults(){
- $("demoMessage").textContent="प्रकाशित रिजल्ट चेक हो रहे हैं…";
+ $("demoMessage").textContent="GitHub से प्रकाशित रिजल्ट चेक हो रहे हैं…";
  try{
   await ensureApproved();
-  await request("/api/demo/settle",{method:"POST",body:"{}"});
-  await syncWallet();
-  $("demoMessage").textContent="Wallet और Play History Firebase से अपडेट हो गई।";
- }catch(e){$("demoMessage").textContent=e.message;if(/approved|session|login/i.test(e.message)){token="";sessionStorage.removeItem(tokenKey);location.replace("./demo-play.html?expired=1");}}
+  const snapshot=await loadGitHubSnapshot("recent-results.json");
+  const results=Array.isArray(snapshot.results)?snapshot.results:[];
+  const hasMatchingResult=(state.plays||[]).some(play=>{
+   if(play.status!=="PENDING")return false;
+   const playDate=String(play.playDate||localDateKey(play.createdAt));
+   return results.some(result=>marketKey(result.title)===marketKey(play.market)&&localDateKey(result.resultDate)===playDate);
+  });
+  if(hasMatchingResult){
+   await request("/api/demo/settle",{method:"POST",body:"{}"});
+   await syncWallet();
+   $("demoMessage").textContent="GitHub Result मिला। Settlement Render से सुरक्षित रूप से हुआ और Wallet Firebase से अपडेट हुआ।";
+  }else{
+   $("demoMessage").textContent="Market और Result GitHub से पढ़े गए। अभी किसी Pending Play का matching Result नहीं मिला।";
+  }
+ }catch(e){
+  $("demoMessage").textContent="GitHub Result लोड नहीं हुआ: "+e.message;
+  console.warn("GitHub result snapshot unavailable:",e);
+  if(/approved|session|login/i.test(e.message)){token="";sessionStorage.removeItem(tokenKey);location.replace("./demo-play.html?expired=1");}
+ }
 }
 $("demoPlayButton").addEventListener("click",async()=>{
  const button=$("demoPlayButton");if(button.disabled)return;
