@@ -31,10 +31,12 @@
 <div class="demo-disclaimer">⚠️ Demo Points की कोई नकद कीमत नहीं है। इन्हें खरीदा, बेचा, ट्रांसफर या कैश में बदला नहीं जा सकता। यह पेज केवल मनोरंजन/अभ्यास के लिए है।</div>
 </div>
 </main>
-<script>
+<script type="module">
+import { auth, database, ref, get, query, orderByChild, equalTo, limitToLast, signOut, signInDemoWithServerToken } from "./firebase-demo-client.js";
 (()=>{
 "use strict";
-const API="https://rk-bhai-results-portal.onrender.com";
+const API="";
+const FIREBASE_ROOT="demo";
 const $=id=>document.getElementById(id);
 const tokenKey="sattaking_demo_token";
 let token=sessionStorage.getItem(tokenKey)||"";
@@ -73,30 +75,83 @@ const marketGroups=[];display.forEach(g=>{const name=String(g.first.market||"अ
  $("demoHistory").insertAdjacentHTML("beforeend",sublist("wins","🏆 Winning History",wonGroups)+sublist("pending","⏳ Pending Plays",pendingGroups));
 }
 const dateInput=$("demoPlayDate");if(dateInput){dateInput.value=localDateKey(Date.now());dateInput.addEventListener("change",render);$("demoPlayToday").addEventListener("click",()=>{dateInput.value=localDateKey(Date.now());render();});}
+const GITHUB_DATA_BASE="https://raw.githubusercontent.com/jasmelsolanki2017-svg/rk-bhai-results-portal-/public-data/data/";
+const marketKey=value=>String(value||"").trim().toLocaleLowerCase("en").replace(/\s+city$/i,"").replace(/\s+/g," ");
+async function loadGitHubSnapshot(file){
+ const response=await fetch(GITHUB_DATA_BASE+file,{cache:"no-store",mode:"cors",credentials:"omit"});
+ if(!response.ok)throw new Error("GitHub snapshot load failed: "+file);
+ return response.json();
+}
 async function loadMarkets(){
- try{const rows=await request("/api/public/cities");const select=$("demoMarket");select.innerHTML='<option value="">मार्केट चुनें</option>'+rows.map(x=>'<option value="'+esc(x.cityName)+'">'+esc(x.cityName)+'</option>').join("");}
- catch{$("demoMarket").innerHTML='<option value="">मार्केट लोड नहीं हुआ</option>';$("demoMessage").textContent="मार्केट लोड नहीं हुए। थोड़ी देर बाद कोशिश करें।";}
+ try{
+  const snapshot=await loadGitHubSnapshot("public-cities.json");
+  const rows=Array.isArray(snapshot.cities)?snapshot.cities:[];
+  if(!rows.length)throw new Error("GitHub city list is empty");
+  const unique=new Map();
+  rows.forEach(item=>{
+   const key=marketKey(item.cityName);
+   if(!key)return;
+   const name=key==="metro"?"Metro City":key==="chandigarh"?"Chandigarh City":String(item.cityName).trim();
+   if(!unique.has(key))unique.set(key,{...item,cityName:name});
+  });
+  const select=$("demoMarket");
+  select.innerHTML='<option value="">मार्केट चुनें</option>'+[...unique.values()].map(x=>'<option value="'+esc(x.cityName)+'">'+esc(x.cityName)+'</option>').join("");
+ }catch(error){
+  $("demoMarket").innerHTML='<option value="">मार्केट लोड नहीं हुआ</option>';
+  $("demoMessage").textContent="GitHub से Market List लोड नहीं हुई। थोड़ी देर बाद Refresh करें।";
+  console.warn("GitHub market snapshot unavailable:",error);
+ }
 }
 async function syncWallet(){
- const d=await request("/api/demo/plays");state.balance=Number(d.walletPoints||0);state.plays=d.plays||[];render();return d;
+ const uid=auth.currentUser?.uid;
+ if(!uid)throw new Error("Firebase Login नहीं हुआ। दोबारा Login करें।");
+ const [walletSnap,playsSnap]=await Promise.all([
+  get(ref(database,FIREBASE_ROOT+"/demoUsers/"+uid+"/walletPoints")),
+  get(query(ref(database,FIREBASE_ROOT+"/demoPlays"),orderByChild("playerId"),equalTo(uid),limitToLast(200)))
+ ]);
+ state.balance=Number(walletSnap.val()||0);
+ state.plays=Object.entries(playsSnap.val()||{}).map(([key,value])=>({...value,_id:key})).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
+ render();return {walletPoints:state.balance,plays:state.plays};
 }
 async function ensureApproved(){
  if(!token)throw new Error("पहले Demo account में login करें।");
- const d=await request("/api/demo/me");player=d.player;return player;
+ if(!auth.currentUser)await signInDemoWithServerToken(token,API);
+ const uid=auth.currentUser.uid;
+ const [statusSnap,nameSnap,mobileSnap]=await Promise.all([
+  get(ref(database,FIREBASE_ROOT+"/demoUsers/"+uid+"/status")),
+  get(ref(database,FIREBASE_ROOT+"/demoUsers/"+uid+"/name")),
+  get(ref(database,FIREBASE_ROOT+"/demoUsers/"+uid+"/mobile"))
+ ]);
+ if(statusSnap.val()!=="approved")throw new Error("आपका Demo account approved नहीं है या बंद कर दिया गया है।");
+ player={id:uid,name:nameSnap.val()||"",mobile:mobileSnap.val()||""};return player;
 }
 async function enterGame(){
  await ensureApproved();await syncWallet();
  await loadMarkets();await checkResults();
 }
 async function checkResults(){
- $("demoMessage").textContent="प्रकाशित रिजल्ट चेक हो रहे हैं…";
+ $("demoMessage").textContent="GitHub से प्रकाशित रिजल्ट चेक हो रहे हैं…";
  try{
   await ensureApproved();
-  const d=await request("/api/demo/settle",{method:"POST",body:"{}"});
-  state.balance=Number(d.walletPoints||0);state.plays=d.plays||[];render();
-  const settled=state.plays.filter(p=>p.status!=="PENDING").length;
-  $("demoMessage").textContent="Wallet और Play History Server से अपडेट हो गई।";
- }catch(e){$("demoMessage").textContent=e.message;if(/approved|session|login/i.test(e.message)){token="";sessionStorage.removeItem(tokenKey);location.replace("./demo-play.html?expired=1");}}
+  const snapshot=await loadGitHubSnapshot("recent-results.json");
+  const results=Array.isArray(snapshot.results)?snapshot.results:[];
+  const hasMatchingResult=(state.plays||[]).some(play=>{
+   if(play.status!=="PENDING")return false;
+   const playDate=String(play.playDate||localDateKey(play.createdAt));
+   return results.some(result=>marketKey(result.title)===marketKey(play.market)&&localDateKey(result.resultDate)===playDate);
+  });
+  if(hasMatchingResult){
+   await request("/api/demo/settle",{method:"POST",body:"{}"});
+   await syncWallet();
+   $("demoMessage").textContent="GitHub Result मिला। Settlement Render से सुरक्षित रूप से हुआ और Wallet Firebase से अपडेट हुआ।";
+  }else{
+   $("demoMessage").textContent="Market और Result GitHub से पढ़े गए। अभी किसी Pending Play का matching Result नहीं मिला।";
+  }
+ }catch(e){
+  $("demoMessage").textContent="GitHub Result लोड नहीं हुआ: "+e.message;
+  console.warn("GitHub result snapshot unavailable:",e);
+  if(/approved|session|login/i.test(e.message)){token="";sessionStorage.removeItem(tokenKey);location.replace("./demo-play.html?expired=1");}
+ }
 }
 $("demoPlayButton").addEventListener("click",async()=>{
  const button=$("demoPlayButton");if(button.disabled)return;
@@ -126,7 +181,7 @@ $("demoPlayButton").addEventListener("click",async()=>{
  finally{button.disabled=false;}
 });
 $("demoRefreshButton").addEventListener("click",checkResults);
-const logout=$("demoLogout");if(logout)logout.addEventListener("click",()=>{sessionStorage.removeItem(tokenKey);location.replace("./demo-play.html");});
+const logout=$("demoLogout");if(logout)logout.addEventListener("click",async()=>{sessionStorage.removeItem(tokenKey);await signOut(auth).catch(()=>{});location.replace("./demo-play.html");});
 if(!token){location.replace("./demo-play.html?login=required");return;}
 enterGame().catch(e=>{token="";sessionStorage.removeItem(tokenKey);location.replace("./demo-play.html?expired=1");});
 })();
