@@ -16,7 +16,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   const router = express.Router();
   const adminRouter = express.Router();
   const userRouter = express.Router();
-  const firebaseRoot = String(process.env.FIREBASE_DEMO_ROOT || "").replace(/^\\/+|\\/+$/g, "");
+  const firebaseRoot = String(process.env.FIREBASE_DEMO_ROOT || "").replace(/^\/+|\/+$/g, "");
   const db = () => firebaseRoot ? getDatabase().ref(firebaseRoot) : getDatabase().ref();
   const usersRef = () => db().child("demoUsers");
   const playsRef = () => db().child("demoPlays");
