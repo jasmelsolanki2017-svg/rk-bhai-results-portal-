@@ -12,7 +12,7 @@ const indiaDate = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolka
 const clean = v => String(v ?? "").trim();
 const safe = (row, key) => row ? { ...row, _id: key } : null;
 
-function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
+function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, City, Result }) {
   const router = express.Router();
   const adminRouter = express.Router();
   const userRouter = express.Router();
@@ -49,7 +49,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
   const player = playerAuth;
   const noCache = (req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); };
 
-  router.post("/register", async (req, res) => {
+  router.post("/register", demoRateLimit, async (req, res) => {
     try {
       const name = clean(req.body?.name), mobile = clean(req.body?.mobile).replace(/\D/g, "");
       const email = clean(req.body?.email).toLowerCase(), password = String(req.body?.password || "");
@@ -75,7 +75,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
     } catch (e) { console.error("Firebase Demo registration:", e.message); return res.status(503).json({ error: "Firebase पर Registration पूरा नहीं हो पाया। Retry करें।" }); }
   });
 
-  router.post("/login", async (req, res) => {
+  router.post("/login", demoRateLimit, async (req, res) => {
     try {
       const mobile = clean(req.body?.mobile).replace(/\D/g, ""), password = String(req.body?.password || "");
       const uid = await read(db().child("demoMobileIndex").child(mobile));
@@ -240,7 +240,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
     const amount=Number(req.body?.points);if(!Number.isSafeInteger(amount)||amount===0||Math.abs(amount)>1000000)return res.status(400).json({error:"Points सही लिखें।"});
     const ref=usersRef().child(req.params.id),change=await ref.transaction(p=>p&&Number(p.walletPoints||0)+amount>=0?{...p,walletPoints:Number(p.walletPoints||0)+amount}:undefined);
     if(!change.committed)return res.status(400).json({error:"Wallet balance पर्याप्त नहीं या User नहीं मिला।"});
-    await writeTx(req.params.id,amount>0?"CREDIT":"DEBIT",Math.abs(amount),"Admin wallet adjustment");res.json({ok:true,walletPoints:change.snapshot.val().walletPoints});
+    await writeTx(req.params.id,amount>0?"CREDIT":"DEBIT",Math.abs(amount),"Admin wallet adjustment");res.json({ok:true,player:{name:change.snapshot.val().name,walletPoints:change.snapshot.val().walletPoints}});
   });
   adminRouter.delete("/demo-players/:id",adminOnly,async(req,res)=>{
     const ref=usersRef().child(req.params.id),p=await read(ref);if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
@@ -268,8 +268,16 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, User, City, Result }) {
     const players=await read(usersRef());res.json({requests:rows.map(x=>({...x,player:{_id:x.playerId,name:players?.[x.playerId]?.name||"",mobile:players?.[x.playerId]?.mobile||""}}))});
   });
   adminRouter.patch("/demo-redeem-requests/:id",adminOnly,async(req,res)=>{
-    const ref=redeemRef().child(req.params.id),status=clean(req.body?.status);
-    if(!["APPROVED","REJECTED"].includes(status))return res.status(400).json({error:"Invalid redeem status"});
+    const ref=redeemRef().child(req.params.id),action=clean(req.body?.action||req.body?.status).toUpperCase();
+    if(!["APPROVE","REJECT","APPROVED","REJECTED"].includes(action))return res.status(400).json({error:"Invalid redeem action"});
+    const status=["APPROVE","APPROVED"].includes(action)?"APPROVED":"REJECTED";
+    const current=await read(ref);if(!current||current.status!=="PENDING")return res.status(409).json({error:"Redeem request पहले ही process हो चुकी है।"});
+    if(status==="APPROVED"){
+      const wallet=usersRef().child(current.playerId);
+      const debit=await wallet.transaction(u=>u&&Number(u.walletPoints||0)>=Number(current.points||0)?{...u,walletPoints:Number(u.walletPoints||0)-Number(current.points||0)}:undefined);
+      if(!debit.committed)return res.status(409).json({error:"User के Wallet में अब requested Points उपलब्ध नहीं हैं।"});
+      await writeTx(current.playerId,"DEBIT",Number(current.points||0),"Redeem request approved");
+    }
     const claim=await ref.transaction(r=>r&&r.status==="PENDING"?{...r,status,adminNote:clean(req.body?.adminNote).slice(0,200),reviewedAt:now()}:undefined);
     if(!claim.committed)return res.status(409).json({error:"Redeem request पहले ही process हो चुकी है।"});
     res.json({ok:true,request:safe(claim.snapshot.val(),req.params.id)});
