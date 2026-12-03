@@ -443,10 +443,11 @@ function renderMonthTable(){
   const groups=[];for(let i=0;i<titles.length;i+=7)groups.push(titles.slice(i,i+7));
   const summary='<div class="chart-summary"><strong>'+titles.length+' शहर/मार्केट</strong>'+(chosenDate?'<span>तारीख: '+escapeHtml(new Date(chosenDate+"T00:00:00").toLocaleDateString("hi-IN"))+'</span>':'')+'</div>';
   const tables=groups.map((group,index)=>{
-    const head='<tr><th class="date-col">तारीख</th>'+group.map(t=>'<th>'+escapeHtml(t)+'</th>').join("")+'</tr>';
+    const blankSlots=Array(Math.max(0,7-group.length)).fill('<th class="empty-market-slot" aria-hidden="true"></th>').join("");
+     const head='<tr><th class="date-col">तारीख</th>'+group.map(t=>'<th>'+escapeHtml(t)+'</th>').join("")+blankSlots+'</tr>';
     const body=dayNumbers.map(day=>{
       const values=byDay.get(day)||{};
-      return '<tr><th class="date-col">'+String(day).padStart(2,"0")+'</th>'+group.map(t=>{const row=values[t];return '<td>'+(row?escapeHtml(row.resultText):'—')+'</td>';}).join("")+'</tr>';
+      return '<tr><th class="date-col">'+String(day).padStart(2,"0")+'</th>'+group.map(t=>{const row=values[t];return '<td>'+(row?escapeHtml(row.resultText):'—')+'</td>';}).join("")+Array(Math.max(0,7-group.length)).fill('<td class="empty-market-slot" aria-hidden="true"></td>').join("")+'</tr>';
     }).join("");
     return '<section class="market-chart"><h3>चार्ट '+(index+1)+' / '+groups.length+'</h3><div class="table-scroll"><table class="history-table"><thead>'+head+'</thead><tbody>'+body+'</tbody></table></div></section>';
   }).join("");
