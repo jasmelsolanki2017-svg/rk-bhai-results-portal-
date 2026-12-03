@@ -195,12 +195,19 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const win=isLine?pairs.some(x=>x.endsWith(String(p.lineDigit))):pairs.includes(String(p.number).padStart(2,"0"));
     const reward=win?Number(p.points||0)*(isLine?9.7:97):0, stamp=now();
     const pRef=usersRef().child(p.playerId), playRef=playsRef().child(key);
-    const claim=await playRef.transaction(current=>current&&current.status==="PENDING"?{...current,status:win?"WIN":"NO MATCH",result:String(result.resultText||""),resolvedAt:stamp}:undefined);
-    if(!claim.committed)return;
     if(reward){
-      await pRef.transaction(current=>current?{...current,walletPoints:Number(current.walletPoints||0)+reward}:current);
-      await writeTx(p.playerId,"CREDIT",reward,"Winning reward · "+p.market+" · "+(isLine?"Line "+p.lineDigit:p.number));
+      let didCredit=false;
+      const wallet=await pRef.transaction(current=>{
+        if(!current)return current;
+        const settled=current.settledPlayIds||{};
+        if(settled[key])return current;
+        didCredit=true;
+        return {...current,walletPoints:Number(current.walletPoints||0)+reward,settledPlayIds:{...settled,[key]:true}};
+      });
+      if(!wallet.committed)throw new Error("Demo wallet settlement transaction failed");
+      if(didCredit)await writeTx(p.playerId,"CREDIT",reward,"Winning reward · "+p.market+" · "+(isLine?"Line "+p.lineDigit:p.number));
     }
+    await playRef.transaction(current=>current&&current.status==="PENDING"?{...current,status:win?"WIN":"NO MATCH",result:String(result.resultText||""),resolvedAt:stamp}:current);
   }
 
   router.get("/notifications",player,noCache,async(req,res)=>{
