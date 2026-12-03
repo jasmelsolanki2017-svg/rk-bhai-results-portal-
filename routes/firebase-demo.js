@@ -287,13 +287,22 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const players=await read(usersRef());res.json({plays:plays.map(x=>({...x,playerId:{_id:x.playerId,name:players?.[x.playerId]?.name||"Deleted User",mobile:players?.[x.playerId]?.mobile||""}}))});
   });
   adminRouter.post("/demo-plays/:id/not-ok",adminOnly,async(req,res)=>{
-    const ref=playsRef().child(req.params.id),claim=await ref.transaction(p=>p&&p.status==="PENDING"?{...p,status:"NOT OK",resolvedAt:now()}:undefined);
-    if(!claim.committed)return res.status(409).json({error:"यह Play पहले ही settle हो चुकी है।"});
-    const p=claim.snapshot.val(),wallet=usersRef().child(p.playerId);
-    const updated=await wallet.transaction(u=>u?{...u,walletPoints:Number(u.walletPoints||0)+Number(p.points||0)}:u);
-    await writeTx(p.playerId,"CREDIT",Number(p.points||0),"Not OK refund · "+p.market);
-    const account=updated.snapshot.val();
-    res.json({ok:true,refunded:Number(p.points||0),player:{name:account?.name||"Demo User",walletPoints:Number(account?.walletPoints||0)}});
+    const ref=playsRef().child(req.params.id),play=await read(ref);
+    if(!play)return res.status(404).json({error:"Play नहीं मिली।"});
+    if(play.status!=="PENDING")return res.status(409).json({error:"यह Play पहले ही settle हो चुकी है।"});
+    const wallet=usersRef().child(play.playerId);let didRefund=false;
+    const credit=await wallet.transaction(current=>{
+      if(!current)return current;
+      const refunded=current.refundedPlayIds||{};
+      if(refunded[req.params.id])return current;
+      didRefund=true;
+      return {...current,walletPoints:Number(current.walletPoints||0)+Number(play.points||0),refundedPlayIds:{...refunded,[req.params.id]:true}};
+    });
+    if(!credit.committed)return res.status(404).json({error:"Demo User Wallet नहीं मिला।"});
+    if(didRefund)await writeTx(play.playerId,"CREDIT",Number(play.points||0),"Not OK refund · "+play.market);
+    await ref.transaction(current=>current&&current.status==="PENDING"?{...current,status:"NOT OK",resolvedAt:now()}:current);
+    const account=credit.snapshot.val();
+    res.json({ok:true,refunded:didRefund?Number(play.points||0):0,player:{name:account?.name||"Demo User",walletPoints:Number(account?.walletPoints||0)}});
   });
   adminRouter.get("/demo-redeem-requests",adminOnly,async(req,res)=>{
     const rows=list(await read(redeemRef())).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
@@ -361,8 +370,8 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   async function settleResult(result) {
     if (!result || result.published !== true || result.deleted === true) return { settled: 0, wins: 0, losses: 0 };
     const market = clean(result.title), date = indiaDateFor(result.resultDate);
-    const rows = list(await playsRef().orderByChild("market").equalTo(market));
-    const pending = rows.filter(x => x.playDate === date && x.status === "PENDING");
+    const rows = list(await playsRef().orderByChild("playDate").equalTo(date));
+    const pending = rows.filter(x => clean(x.market).toLowerCase() === market.toLowerCase() && x.status === "PENDING");
     const out = { settled: 0, wins: 0, losses: 0 };
     for (const p of pending) {
       await settleOne(p._id, p, result);
