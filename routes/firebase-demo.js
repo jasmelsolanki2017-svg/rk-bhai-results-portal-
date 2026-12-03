@@ -173,13 +173,17 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     if(!walletBefore)return res.status(404).json({error:"Demo account record नहीं मिला। दोबारा Login करें।"});
     let debitCheck = "not_checked";
     const debit=await pRef.transaction(p=>{
-      if(!p){debitCheck="user_missing";return;}
-      if(String(p.status||"").toLowerCase()!=="approved"){debitCheck="not_approved";return;}
-      const balance=Number(p.walletPoints);
+      // RTDB may invoke the transaction updater first with an empty local cache.
+      // Reuse the just-read server snapshot for that initial invocation; when the
+      // server has a newer value, RTDB retries this updater with the server value.
+      const current = p === null ? walletBefore : p;
+      if(!current){debitCheck="user_missing";return;}
+      if(String(current.status||"").toLowerCase()!=="approved"){debitCheck="not_approved";return;}
+      const balance=Number(current.walletPoints);
       if(!Number.isFinite(balance)){debitCheck="invalid_wallet";return;}
       if(balance<total){debitCheck="insufficient_points";return;}
       debitCheck="ready";
-      return {...p,walletPoints:balance-total};
+      return {...current,walletPoints:balance-total};
     });
     if(!debit.committed){
       console.error("Firebase Demo wallet debit aborted:",{playerId:req.demoPlayer.id,reason:debitCheck,total});
