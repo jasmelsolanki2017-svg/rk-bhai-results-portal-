@@ -19,7 +19,7 @@
 <section class="demo-panel"><h2 style="margin-top:0;color:#f4d58b">अपना Demo चुनें</h2>
 <div class="demo-grid">
 <div class="demo-field"><label for="demoMarket">मार्केट चुनें</label><select id="demoMarket"><option value="">मार्केट लोड हो रहे हैं…</option></select></div>
-<div class="demo-field"><label for="demoNumber">नंबर / लाइन चुनें (जैसे 27, 1-12 या 111)</label><input id="demoNumber" inputmode="numeric" maxlength="400" placeholder="27, 45, 78, 1-12 या 111" autocomplete="off"></div>
+<div class="demo-field"><label for="demoNumber">नंबर / लाइन चुनें (जैसे 27, 1-12 या 111)</label><input id="demoNumber" inputmode="numeric" maxlength="400" placeholder="27,45,78,1-12 या 111" autocomplete="off"></div>
 <div class="demo-field"><label for="demoStake">हर नंबर / लाइन के Virtual Points</label><input id="demoStake" type="number" inputmode="numeric" min="1" max="1000000" step="1" placeholder="हर नंबर / लाइन के Points भरें" autocomplete="off"></div>
 <div class="demo-field"><label>नियम</label><input value="नंबर: 97x · लाइन: 9.7x" readonly></div>
 </div>
@@ -73,6 +73,7 @@ const marketGroups=[];display.forEach(g=>{const name=String(g.first.market||"अ
  const sublist=(id,title,items)=>'<details class="demo-subfolder"><summary>'+title+' · '+items.reduce((s,g)=>s+g.rows.length,0)+' Plays</summary><div class="demo-market-items">'+(items.length?items.map(card).join(""):'<p class="demo-empty">कोई रिकॉर्ड नहीं।</p>')+'</div></details>';
  $("demoHistory").insertAdjacentHTML("beforeend",sublist("wins","🏆 Winning History",wonGroups)+sublist("pending","⏳ Pending Plays",pendingGroups));
 }
+$("demoNumber").addEventListener("input",()=>{const field=$("demoNumber");field.value=field.value.split(",").map(part=>part.trim()).join(",");});
 const dateInput=$("demoPlayDate");if(dateInput){dateInput.value=localDateKey(Date.now());dateInput.addEventListener("change",render);$("demoPlayToday").addEventListener("click",()=>{dateInput.value=localDateKey(Date.now());render();});}
 const GITHUB_DATA_BASE="https://raw.githubusercontent.com/jasmelsolanki2017-svg/rk-bhai-results-portal-/public-data/data/";
 const marketKey=value=>String(value||"").trim().toLocaleLowerCase("en").replace(/\s+city$/i,"").replace(/\s+/g," ");
@@ -173,7 +174,7 @@ $("demoPlayButton").addEventListener("click",async()=>{
  if(!market)return $("demoMessage").textContent="पहले मार्केट चुनें।";
  let numbers=[],lines=[];
  const parts=rawNumber.split(",").map(x=>x.trim());
- if(!rawNumber||parts.some(x=>!x))return $("demoMessage").textContent="नंबर सही लिखें, जैसे 45,78,12, 1-12 या 111।";
+ if(!rawNumber||parts.some(x=>!x))return $("demoMessage").textContent="नंबर सही लिखें, जैसे 45,78,12,1-12 या 111।";
  for(const part of parts){
   if(/^([1-9])\1{2}$/.test(part)){lines.push(Number(part[0]));continue;}
   const range=part.match(/^(\d{1,2})\s*-\s*(\d{1,2})$/);
