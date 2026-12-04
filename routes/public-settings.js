@@ -13,7 +13,6 @@ function createPublicSettingsRoutes({ adminOnly, mongoose, Announcement, Poster,
     const projection = {
       announcement: source.announcement && source.announcement.enabled && source.announcement.message ? source.announcement : { enabled: false },
       poster: source.poster && source.poster.enabled && source.poster.description ? source.poster : { enabled: false },
-      popupAd: source.popupAd && source.popupAd.enabled ? source.popupAd : { enabled: false },
       popupAds: {},
       blinkMessages: {}
     };
