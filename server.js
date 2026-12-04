@@ -2204,6 +2204,64 @@ async function seedHistoricalRecords() {
   console.log(`Historical archive records checked: ${records.length}`);
 }
 
+// Metro City is independent of the external parser/Auto City workflow.
+// Generate at most one directly-published result per India calendar day.
+let metroCitySchedulerBusy = false;
+function getIndiaDateParts(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(date);
+  return Object.fromEntries(parts.filter(part => part.type !== "literal").map(part => [part.type, part.value]));
+}
+async function generateMetroCityDailyRandomResult() {
+  if (metroCitySchedulerBusy || mongoose.connection.readyState !== 1) return;
+  const now = new Date();
+  const local = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).format(now);
+  if (local < "19:00") return;
+
+  metroCitySchedulerBusy = true;
+  try {
+    const { year, month, day } = getIndiaDateParts(now);
+    // Store at 12:00 UTC, matching this portal's calendar-day result records.
+    const resultDate = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), 12));
+    const dayStart = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+    const dayEnd = new Date(dayStart.getTime() + 86400000);
+    const existing = await Result.findOne({
+      title: { $regex: "^\\s*metro(?:\\s+city)?\\s*$", $options: "i" },
+      resultDate: { $gte: dayStart, $lt: dayEnd }
+    }).select("_id").lean();
+    if (existing) return;
+
+    const value = Math.floor(Math.random() * 100) + 1;
+    // Existing result format is two digits; 100 is represented as 00.
+    const resultText = value === 100 ? "00" : String(value).padStart(2, "0");
+    const row = await Result.create({
+      title: "Metro City",
+      resultText,
+      resultDate,
+      published: true,
+      deleted: false,
+      sourceUrl: "random-auto://metro-city/daily",
+      resultSource: "automatic",
+      ownerUserId: null,
+      cityId: null
+    });
+    console.log("Metro City daily random result published:", resultText, year + "-" + month + "-" + day);
+    try {
+      await syncPublicSnapshot();
+      console.log("Metro City public snapshot updated:", String(row._id));
+    } catch (snapshotError) {
+      console.error("Metro City result saved, but public snapshot sync failed:", snapshotError.message);
+    }
+  } catch (error) {
+    console.error("Metro City daily random result scheduler failed:", error.message);
+  } finally {
+    metroCitySchedulerBusy = false;
+  }
+}
+
 async function disableExpiredUsers() {
   const result = await User.updateMany({ active: true, expiresAt: { $ne: null, $lte: new Date() } }, { $set: { active: false } });
   if (result.modifiedCount) console.log("Expired user accounts disabled:", result.modifiedCount);
