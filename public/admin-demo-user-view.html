@@ -8,7 +8,7 @@
 <div id="status" role="status" aria-live="polite">खाता लोड हो रहा है…</div><div id="account" hidden>
 <section class="account-card"><h2 id="name">Demo User</h2><div class="account-grid" id="profile"></div></section>
 <section class="account-card"><h3>🎮 Play History <span id="playCount"></span></h3><div class="account-table-wrap"><table><thead><tr><th>तारीख / समय</th><th>Market</th><th>Number</th><th>Points</th><th>Status</th></tr></thead><tbody id="plays"></tbody></table></div></section>
-<section class="account-card"><h3>💳 Wallet Transactions <span id="txCount"></span></h3><div class="account-table-wrap"><table><thead><tr><th>तारीख / समय</th><th>विवरण</th><th>Type</th><th>Points</th></tr></thead><tbody id="transactions"></tbody></table></div></section>
+<section class="account-card"><h3>📊 Market-wise Wallet हिसाब</h3><p class="muted">हर Market के Debit, Refund और Net खर्च का अलग हिसाब।</p><div class="account-table-wrap"><table><thead><tr><th>Market</th><th>कुल लगाए</th><th>Refund</th><th>Net खर्च</th></tr></thead><tbody id="marketWallet"></tbody></table></div></section><section class="account-card"><h3>💳 Wallet Transactions <span id="txCount"></span></h3><div class="account-table-wrap"><table><thead><tr><th>तारीख / समय</th><th>विवरण</th><th>Type</th><th>Points</th></tr></thead><tbody id="transactions"></tbody></table></div></section>
 <section class="account-card"><h3>🎁 Redeem Requests <span id="redeemCount"></span></h3><div class="account-table-wrap"><table><thead><tr><th>तारीख / समय</th><th>Points</th><th>Status</th><th>Admin Note</th></tr></thead><tbody id="redeems"></tbody></table></div></section>
 </div></main>
 <script>
@@ -53,7 +53,21 @@ async function load(){
    const stake=count>1?money(first.points)+" × "+count+" = "+money(total):money(total);
    return '<tr><td>'+esc(date(first.createdAt))+'</td><td>'+esc(first.market)+'</td><td>'+esc(numberLabel)+'</td><td>'+stake+' Demo Points</td><td>'+esc(first.status)+'</td></tr>';
   }).join("")||'<tr><td colspan="5">कोई Play नहीं मिली।</td></tr>';
-  $("#transactions").innerHTML=d.transactions.map(x=>'<tr><td>'+esc(date(x.createdAt))+'</td><td>'+esc(String(x.reason||"—").replace(/^Demo Play\s*·\s*/i,""))+'</td><td>'+esc(x.type)+'</td><td>'+(x.type==="CREDIT"?"+":"−")+money(x.amount)+'</td></tr>').join("")||'<tr><td colspan="4">कोई Wallet Transaction नहीं मिली।</td></tr>';
+  const txRows=[...d.transactions].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+  const marketNames=[...new Set(d.plays.map(x=>String(x.market||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"hi"));
+  const marketTx=new Map(marketNames.map(name=>[name,{market:name,debit:0,refund:0}]));
+  const otherTx={market:"अन्य Wallet",debit:0,refund:0};
+  txRows.forEach(x=>{
+   const reason=String(x.reason||"");
+   const market=marketNames.find(name=>reason.toLowerCase().includes(name.toLowerCase()));
+   const bucket=market?marketTx.get(market):otherTx;
+   if(x.type==="DEBIT")bucket.debit+=Number(x.amount||0);
+   else if(x.type==="CREDIT"&&market&&/refund|not ok/i.test(reason))bucket.refund+=Number(x.amount||0);
+  });
+  const walletSummary=[...marketTx.values()].filter(x=>x.debit||x.refund);
+  $("#marketWallet").innerHTML=walletSummary.map(x=>'<tr><td><b>'+esc(x.market)+'</b></td><td>'+money(x.debit)+'</td><td>+'+money(x.refund)+'</td><td><b>'+money(Math.max(0,x.debit-x.refund))+'</b></td></tr>').join("")+(otherTx.debit||otherTx.refund?'<tr><td>'+esc(otherTx.market)+'</td><td>'+money(otherTx.debit)+'</td><td>+'+money(otherTx.refund)+'</td><td>'+money(Math.max(0,otherTx.debit-otherTx.refund))+'</td></tr>':"")||'<tr><td colspan="4">अभी Market-wise Wallet Transaction उपलब्ध नहीं है।</td></tr>';
+  $("#txCount").textContent="("+txRows.length+")";
+  $("#transactions").innerHTML=txRows.map(x=>'<tr><td>'+esc(date(x.createdAt))+'</td><td>'+esc(String(x.reason||"—").replace(/^Demo Play\\s*·\\s*/i,""))+'</td><td>'+esc(x.type)+'</td><td>'+(x.type==="CREDIT"?"+":"−")+money(x.amount)+'</td></tr>').join("")||'<tr><td colspan="4">कोई Wallet Transaction नहीं मिली।</td></tr>';
   $("#redeemCount").textContent="("+d.redeemRequests.length+")";
   $("#redeems").innerHTML=d.redeemRequests.map(x=>'<tr><td>'+esc(date(x.createdAt))+'</td><td>'+money(x.points)+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.adminNote||"—")+'</td></tr>').join("")||'<tr><td colspan="4">कोई Redeem Request नहीं है।</td></tr>';
   $("#status").hidden=true;$("#account").hidden=false;
