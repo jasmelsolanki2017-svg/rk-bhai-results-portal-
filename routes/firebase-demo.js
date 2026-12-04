@@ -227,7 +227,29 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   });
   function indiaDateFor(value){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value));}
   async function settleOne(key,p,result){
-    const pairs=String(result.resultText||"").match(/\d{2}/g)||[], selections=Array.isArray(p.selections)&&p.selections.length?p.selections:[{number:p.number,playType:p.playType,lineDigit:p.lineDigit,points:p.points,status:p.status}], stamp=now();
+    const stamp=now(),pRef=usersRef().child(p.playerId),playRef=playsRef().child(key);
+    // A play must be explicitly accepted by Admin before it can enter result settlement.
+    // Unreviewed / pending review plays are automatically rejected and refunded.
+    if(p.adminReviewStatus!=="OK"){
+      const walletBefore=await read(pRef);
+      if(!walletBefore)throw new Error("Demo wallet auto-refund user missing");
+      const amount=Number(p.totalPoints??p.points??(Array.isArray(p.selections)?p.selections.reduce((sum,x)=>sum+Number(x.points||0),0):0));
+      if(!Number.isSafeInteger(amount)||amount<0)throw new Error("Invalid Demo play refund amount");
+      const refund=await pRef.transaction(current=>{
+        const account=current===null?walletBefore:current;if(!account)return;
+        const refunded=account.refundedPlayIds||{};
+        if(refunded[key])return account;
+        return {...account,walletPoints:Number(account.walletPoints||0)+amount,refundedPlayIds:{...refunded,[key]:true}};
+      });
+      if(!refund.committed)throw new Error("Demo wallet auto-refund transaction failed");
+      if(!walletBefore.refundedPlayIds?.[key]&&refund.snapshot.val()?.refundedPlayIds?.[key]){
+        await txRef().child("refund_"+key).set({playerId:p.playerId,type:"CREDIT",amount,reason:"Auto NOT OK refund · Admin approval pending · "+p.market,createdAt:stamp});
+      }
+      const rejectedSelections=(Array.isArray(p.selections)?p.selections:[]).map(x=>({...x,status:"NOT OK",result:String(result.resultText||"")}));
+      await playRef.transaction(current=>current&&current.status==="PENDING"?{...current,selections:rejectedSelections,status:"NOT OK",adminReviewStatus:"NOT OK",adminReviewReason:"AUTO_REJECTED_NO_ADMIN_OK",result:String(result.resultText||""),refundedPoints:amount,resolvedAt:stamp}:current);
+      return;
+    }
+    const pairs=String(result.resultText||"").match(/\d{2}/g)||[], selections=Array.isArray(p.selections)&&p.selections.length?p.selections:[{number:p.number,playType:p.playType,lineDigit:p.lineDigit,points:p.points,status:p.status}];
     const evaluated=selections.map(item=>{
       const isLine=item.playType==="LINE",win=isLine?pairs.some(x=>x.endsWith(String(item.lineDigit))):pairs.includes(String(item.number).padStart(2,"0"));
       const stake=Number(item.points||0),reward=win?stake*(isLine?9.7:97):0;
@@ -235,7 +257,6 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     });
     const reward=evaluated.reduce((sum,x)=>sum+Number(x.reward||0),0),stake=evaluated.reduce((sum,x)=>sum+Number(x.points||0),0);
     const allDone=evaluated.every(x=>x.status!=="PENDING"),status=allDone?(evaluated.some(x=>x.status==="WIN")?"WIN":"NO MATCH"):"PENDING";
-    const pRef=usersRef().child(p.playerId),playRef=playsRef().child(key);
     if(reward){
       const walletBefore=await read(pRef);if(!walletBefore)throw new Error("Demo wallet settlement user missing");
       const wallet=await pRef.transaction(current=>{
