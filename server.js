@@ -10,6 +10,7 @@ const XLSX = require("xlsx");
 const { createResultCardPng } = require("./scripts/telegram-result-card");
 const { syncPublicSnapshots } = require("./scripts/public-snapshot");
 const { createFirebaseDemoRoutes } = require("./routes/firebase-demo");
+const { createPaidAdsRoutes } = require("./routes/paid-ads");
 
 const app = express();
 // Render runs behind one trusted proxy; use the original client IP for login throttling.
@@ -74,7 +75,8 @@ const publicFrontendApiPaths = new Set([
   "/api/public/popup-ad",
   "/api/public/popup-ads",
   "/api/public/blink-messages",
-  "/api/robot/chat"
+  "/api/robot/chat",
+  "/api/advertiser/submit"
 ]);
 app.use((req, res, next) => {
   if (!publicFrontendApiPaths.has(req.path)) return next();
@@ -107,7 +109,7 @@ async function hasAdminSession(req) {
 // Admin HTML routes are gated before static files are served. Without a valid
 // admin cookie, only the standalone username/password page is returned.
 app.use((req, res, next) => {
-  const adminPages = new Set(["/admin", "/admin/audit", "/admin/", "/admin/advertisements", "/admin.html", "/admin/export.html", "/admin/backup.html", "/admin-demo-redeem.html", "/admin-demo-users.html", "/admin-demo-all-users.html", "/admin-demo-plays.html", "/admin-demo-ledger.html", "/admin-demo-approval.html", "/admin-demo-user-view.html", "/admin-chandigarh-points.html"]);
+  const adminPages = new Set(["/admin", "/admin/audit", "/admin/", "/admin/advertisements", "/admin.html", "/admin/export.html", "/admin/backup.html", "/admin-demo-redeem.html", "/admin-demo-users.html", "/admin-demo-all-users.html", "/admin-demo-plays.html", "/admin-demo-ledger.html", "/admin-demo-approval.html", "/admin-demo-user-view.html", "/admin-chandigarh-points.html", "/admin/paid-ads"]);
   if (!adminPages.has(req.path)) return next();
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
   res.setHeader("Pragma", "no-cache");
@@ -123,6 +125,7 @@ app.use(express.static(path.join(__dirname, "public")));
 app.get("/admin/audit", (req, res) => res.sendFile(path.join(__dirname, "reports", "site-audit-2026-11-25.html")));
 app.get("/admin", (req, res) => res.sendFile(path.join(__dirname, "public", "admin.html")));
 app.get("/admin/advertisements", (req, res) => res.sendFile(path.join(__dirname, "public", "admin.html")));
+app.get("/admin/paid-ads", (req, res) => res.sendFile(path.join(__dirname, "public", "paid-ads-admin.html")));
 app.get("/user", (req, res) => res.sendFile(path.join(__dirname, "public", "user.html")));
 
 const User = mongoose.model("PortalUser", new mongoose.Schema({
@@ -355,6 +358,8 @@ async function adminOnly(req, res, next) {
 
   return next();
 }
+
+app.use(createPaidAdsRoutes({ mongoose, adminOnly }));
 
 async function demoPlayerOnly(req, res, next) {
   try {
