@@ -2285,13 +2285,8 @@ async function connectDatabaseWithRetry() {
   try {
     await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
     console.log("MongoDB connected");
-    if (!metroCitySchedulerStarted) {
-      metroCitySchedulerStarted = true;
-      // Check twice per minute; date-level idempotency prevents duplicate results.
-      setInterval(() => generateMetroCityDailyRandomResult(), 30000);
-      generateMetroCityDailyRandomResult().catch(error => console.error("Metro City scheduler startup check failed:", error.message));
-      console.log("Metro City daily random result scheduler active (Asia/Kolkata, 19:00).");
-    }
+    // Metro City daily result generation is handled by GitHub Actions.
+    // The legacy Render 30-second polling scheduler is intentionally disabled.
     if (!databaseStartupTasksDone && process.env.SKIP_STARTUP_MAINTENANCE !== "true") {
       try {
         // Remove the legacy one-city-per-user unique index so one account can own multiple cities.
