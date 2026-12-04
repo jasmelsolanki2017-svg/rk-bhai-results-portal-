@@ -97,13 +97,14 @@ function createPaidAdsRoutes({ mongoose, adminOnly }) {
   router.post("/api/admin/paid-ads", adminOnly, async (req, res) => {
     const b = req.body || {};
     const error = validPayload({ ...b, advertiserName: b.advertiserName || "Admin", mobile: b.mobile || "9999999999" });
+    if (error) return res.status(400).json({ error });
     if (!String(b.title || "").trim() || !String(b.description || "").trim() || !["header", "chart", "footer"].includes(b.placement)) return res.status(400).json({ error: "शीर्षक, विवरण और विज्ञापन की जगह जरूरी है।" });
     if (b.url && normalizeWebsiteUrl(b.url) === null) return res.status(400).json({ error: "सही वेबसाइट लिंक भरें, जैसे emitrawala.online" });
     try {
       const item = await AdRequest.create({
         advertiserName: "Admin", mobile: "9999999999", businessName: String(b.businessName || "").slice(0, 100),
         title: String(b.title).trim().slice(0, 100), description: String(b.description).trim().slice(0, 500),
-        url: String(b.url || "").trim().slice(0, 500), placement: b.placement,
+        url: normalizeWebsiteUrl(b.url) || "", placement: b.placement,
         price: Number(b.price) || 0, status: b.status === "approved" ? "approved" : "pending",
         paymentStatus: b.paymentStatus === "confirmed" ? "confirmed" : "pending",
         startsAt: b.startsAt ? new Date(b.startsAt) : new Date(),
