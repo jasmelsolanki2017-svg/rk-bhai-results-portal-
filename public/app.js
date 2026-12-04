@@ -410,7 +410,21 @@ async function loadMonth(){
   nextButton.disabled=monthKey(selectedMonth)>=monthKey(new Date());
   chartHost.innerHTML='<p class="muted">रिकॉर्ड लोड हो रहे हैं…</p>';
   try{
-    const [rows,cities]=await Promise.all([getJson("/api/results?month="+encodeURIComponent(key)),getJson("/api/public/cities")]);
+    let rows,cities;
+    if(typeof API_BASE!=="undefined"){
+      const snapshotRoot="https://raw.githubusercontent.com/jasmelsolanki2017-svg/rk-bhai-results-portal-/public-data/data/";
+      const [monthResponse,citiesResponse]=await Promise.all([
+        fetch(snapshotRoot+"monthly/"+encodeURIComponent(key)+".json",{cache:"no-store"}),
+        fetch(snapshotRoot+"public-cities.json",{cache:"no-store"})
+      ]);
+      if(!monthResponse.ok)throw new Error("Monthly GitHub snapshot unavailable: "+monthResponse.status);
+      if(!citiesResponse.ok)throw new Error("Public city snapshot unavailable: "+citiesResponse.status);
+      const [monthSnapshot,citySnapshot]=await Promise.all([monthResponse.json(),citiesResponse.json()]);
+      rows=Array.isArray(monthSnapshot.results)?monthSnapshot.results:[];
+      cities=Array.isArray(citySnapshot.cities)?citySnapshot.cities:[];
+    }else{
+      [rows,cities]=await Promise.all([getJson("/api/results?month="+encodeURIComponent(key)),getJson("/api/public/cities")]);
+    }
     monthRows=rows;monthCities=cities;
     const monthStat=document.getElementById("statMonth"),cityStat=document.getElementById("statCities");
     if(monthStat)monthStat.textContent=rows.length;
