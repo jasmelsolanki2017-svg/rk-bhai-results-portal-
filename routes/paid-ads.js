@@ -4,7 +4,7 @@ function createPaidAdsRoutes({ mongoose, adminOnly }) {
   const router = express.Router();
   const AdRequest = mongoose.models.PaidAdRequest || mongoose.model("PaidAdRequest", new mongoose.Schema({
     advertiserName: { type: String, required: true, trim: true, maxlength: 80 },
-    mobile: { type: String, required: true, match: /^[6-9]\\d{9}$/ },
+    mobile: { type: String, required: true, match: /^[6-9]\d{9}$/ },
     businessName: { type: String, default: "", trim: true, maxlength: 100 },
     title: { type: String, required: true, trim: true, maxlength: 100 },
     description: { type: String, required: true, trim: true, maxlength: 500 },
@@ -52,10 +52,10 @@ function createPaidAdsRoutes({ mongoose, adminOnly }) {
     const description = String(b.description || "").trim();
     const placement = String(b.placement || "");
     const url = String(b.url || "").trim();
-    if (!String(b.advertiserName || "").trim() || !/^[6-9]\\d{9}$/.test(mobile)) return "नाम और सही 10 अंकों का मोबाइल नंबर भरें।";
+    if (!String(b.advertiserName || "").trim() || !/^[6-9]\d{9}$/.test(mobile)) return "नाम और सही 10 अंकों का मोबाइल नंबर भरें।";
     if (!title || !description) return "विज्ञापन का शीर्षक और विवरण भरें।";
     if (!["header", "chart", "footer"].includes(placement)) return "विज्ञापन की जगह चुनें।";
-    if (url && !/^https:\\/\\//i.test(url)) return "लिंक https:// से शुरू होना चाहिए।";
+    if (url && !/^https:\/\//i.test(url)) return "लिंक https:// से शुरू होना चाहिए।";
     return "";
   }
 
@@ -88,7 +88,7 @@ function createPaidAdsRoutes({ mongoose, adminOnly }) {
     const b = req.body || {};
     const error = validPayload({ ...b, advertiserName: b.advertiserName || "Admin", mobile: b.mobile || "9999999999" });
     if (!String(b.title || "").trim() || !String(b.description || "").trim() || !["header", "chart", "footer"].includes(b.placement)) return res.status(400).json({ error: "शीर्षक, विवरण और विज्ञापन की जगह जरूरी है।" });
-    if (b.url && !/^https:\\/\\//i.test(String(b.url))) return res.status(400).json({ error: "लिंक https:// से शुरू होना चाहिए।" });
+    if (b.url && !/^https:\/\//i.test(String(b.url))) return res.status(400).json({ error: "लिंक https:// से शुरू होना चाहिए।" });
     try {
       const item = await AdRequest.create({
         advertiserName: "Admin", mobile: "9999999999", businessName: String(b.businessName || "").slice(0, 100),
