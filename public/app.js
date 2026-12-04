@@ -462,6 +462,8 @@ if(citySearch)citySearch.addEventListener("input",renderRecent);
 if(chartCity)chartCity.addEventListener("change",renderMonthTable);
 if(historyDate)historyDate.addEventListener("change",()=>{if(historyDate.value){const chosen=new Date(historyDate.value+"T00:00:00");selectedMonth=new Date(chosen.getFullYear(),chosen.getMonth(),1);loadMonth();}else{renderMonthTable();}});
 if(clearDate)clearDate.addEventListener("click",()=>{if(historyDate)historyDate.value="";renderMonthTable();});
+const resetArchiveFilters=document.getElementById("resetArchiveFilters");
+if(resetArchiveFilters)resetArchiveFilters.addEventListener("click",()=>{if(chartCity)chartCity.value="";if(historyDate)historyDate.value="";selectedMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);loadMonth();});
 
 loadMonth();
 loadResults();
