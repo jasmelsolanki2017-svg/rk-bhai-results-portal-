@@ -176,8 +176,7 @@ async function loadResultConflictPopup(){
       '<div style="padding:12px;border:1px solid #35a66b;border-radius:10px"><small>ऑटोमैटिक रिजल्ट</small><div style="font-size:28px;font-weight:800">'+esc(c.incomingValue)+'</div></div></div>'+
       '<p class="muted" style="font-size:12px">जाँच वाले स्रोत: '+esc(sources||"दोबारा जाँचे गए स्रोत")+'</p>'+
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
-      '<button type="button" data-conflict-index="'+i+'" data-conflict-choice="manual" class="secondary">मैनुअल वाला रखें</button>'+
-      '<button type="button" data-conflict-index="'+i+'" data-conflict-choice="automatic">ऑटोमैटिक वाला रखें</button></div></article>';
+      '<button type="button" data-conflict-index="'+i+'" data-conflict-choice="manual" class="secondary">मैनुअल वाला रखें</button>'+      '<button type="button" data-conflict-index="'+i+'" data-conflict-choice="automatic">ऑटोमैटिक वाला रखें</button></div></article>';
   }).join("");
   modal.hidden=false;modal.style.display="flex";message.textContent="";
   modal.dataset.conflicts=JSON.stringify(pending);
@@ -273,7 +272,9 @@ async function renderAdminTopResults(){
    const info=cities.find(c=>c.cityName===city)||{},cityKey=city.trim().toLowerCase().replace(/\s+city$/,""),time=cityKey==="chandigarh"?"08:30 PM":(info.expectedTime||info.resultTime||info.time||fixed[cityKey]||"");
    const value=isGali?"-":(now?String(now.resultText):"WAIT");
    const date=now?new Date(now.resultDate).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"}):"";
-   const message=["❤️ "+city.toUpperCase()+" ❤️","👇 LIVE RESULT 👇","","*✅   (( "+(isGali&&now?now.resultText:value)+" ))   ✅*","","Date : "+date,"","Website: https://jasmelsolanki2017-svg.github.io/rk-bhai-results-portal-/"].join("\n");
+   const shareDate=now?new Date(now.resultDate).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"}).replace(/ /g,"-"):date;
+   const shareValue=isGali&&now?now.resultText:value;
+   const message="💓 *"+city.toUpperCase()+"*💓\n*👇𝐋𝐢𝐯𝐞 𝐑𝐞𝐬𝐮𝐥𝐭👇*\n    ____\n    *✅((  "+shareValue+"  ))✅*\n\n*https://satta-king-superfast.com*\n*𝐃𝐚𝐭𝐞 :"+shareDate+"*";
    const shareAttrs=now?'href="https://wa.me/?text='+encodeURIComponent(message)+'" target="_blank" rel="noopener" data-share-city="'+esc(city)+'" data-share-value="'+esc(isGali?now.resultText:value)+'" data-share-date="'+esc(now.resultDate)+'"':'aria-disabled="true"';
    const telegramButton=now&&now.published===true?'<button type="button" class="dashboard-whatsapp-share telegram-manual-send" data-telegram-result-id="'+esc(now._id)+'">📨 Telegram भेजें</button>':'';
    return '<article class="top-result-card"><h3>'+esc(city)+'</h3><p class="top-result-time">'+(time?'( '+esc(time)+' )':'&nbsp;')+'</p><div class="top-result-values"><span class="top-previous'+(blinkLeft?' result-blink':'')+'">'+(blinkLeft?'<span class="new-result-badge">NEW</span>':'')+(previousDisplay?esc(previousDisplay.resultText):"XX")+'</span><span class="top-result-arrow">➡️</span><span class="top-current-wrap">'+(blinkRight?'<span class="new-result-badge">NEW</span>':'')+'<span class="top-current'+(blinkRight?' result-blink':'')+'">'+esc(value)+'</span></span></div><div class="dashboard-share-options"><a class="dashboard-whatsapp-share" '+shareAttrs+' data-share-mode="both">कार्ड + मैसेज</a><a class="dashboard-whatsapp-share" '+shareAttrs+' data-share-mode="card">केवल कार्ड</a><a class="dashboard-whatsapp-share" '+shareAttrs+' data-share-mode="message">केवल मैसेज</a>'+telegramButton+'</div></article>';
@@ -356,8 +357,7 @@ function renderCityLinks(){
  const stats=Array.isArray(adminSummary.cityStats)?adminSummary.cityStats:[];
  const counts=new Map();
  stats.forEach(x=>{const name=canonicalMarketName(x.title);if(name&&!hiddenCityNames.has(String(x.title||"").trim()))counts.set(name,(counts.get(name)||0)+(Number(x.count)||0));});
- const cities=[...counts.keys()].sort((a,b)=>{const ac=/chandigarh/i.test(a),bc=/chandigarh/i.test(b);return ac!==bc?(ac?1:-1):a.localeCompare(b,"hi");});
- cityNames=cities;
+ const cities=[...counts.keys()].sort((a,b)=>{const ac=/chandigarh/i.test(a),bc=/chandigarh/i.test(b);return ac!==bc?(ac?1:-1):a.localeCompare(b,"hi");}); cityNames=cities;
  $("#cityLinks").innerHTML=cities.map(city=>"<a class=\"city-link\" href=\"/city.html?name="+encodeURIComponent(city)+"\"><strong>"+esc(city)+"</strong><span>"+(counts.get(city)||0)+" रिकॉर्ड</span></a>").join("")||"<p class=\"muted\">अभी कोई शहर/मार्केट रिकॉर्ड नहीं है।</p>";
 }
 function populateAdminChartCityFilter(rows){
