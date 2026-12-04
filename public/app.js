@@ -494,7 +494,7 @@ if(themeToggleButton)themeToggleButton.addEventListener("click",()=>applyTheme(d
 
 // Public announcement, poster, popup and blink settings are served from Firebase.
 // If Firebase rules/configuration are not ready yet, retain the Render API fallback.
-const PUBLIC_SETTINGS_URL="https://rk-bhai-results-portal-default-rtdb.asia-southeast1.firebasedatabase.app/publicSettings.json";
+const PUBLIC_SETTINGS_URL="https://rk-bhai-results-portal-default-rtdb.asia-southeast1.firebasedatabase.app/publicSettingsPublic.json";
 let publicSettingsPromise;
 function loadPublicSettings(){
  if(!publicSettingsPromise)publicSettingsPromise=(async()=>{
