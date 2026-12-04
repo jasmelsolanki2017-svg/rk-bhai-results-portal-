@@ -2388,3 +2388,52 @@ body.theme-light .robot-chat-head{background:#17365d!important}
   font-size:10px!important;
   line-height:1.2!important;
 }
+
+
+/* Final fix: lock the published-result flag to the robot's raised hand. */
+.published-result-highlight .happy-robot-scene .robot-arm-right{
+  position:absolute!important;
+  top:48px!important;
+  right:11px!important;
+  left:auto!important;
+  height:27px!important;
+  transform:rotate(-145deg)!important;
+  transform-origin:top center!important;
+  animation:none!important;
+  z-index:8!important;
+}
+.published-result-highlight .happy-robot-scene .robot-arm-right:before{
+  left:-32px!important;
+  top:-35px!important;
+  width:40px!important;
+  height:26px!important;
+  transform:rotate(145deg) scaleX(-1)!important;
+}
+.published-result-highlight .happy-robot-scene .robot-arm-right .result-flag{
+  left:-29px!important;
+  top:-32px!important;
+  width:34px!important;
+  height:20px!important;
+  transform:rotate(145deg) scaleX(-1)!important;
+  font-size:11px!important;
+  z-index:9!important;
+}
+@media(max-width:420px){
+  .published-result-highlight .happy-robot-scene .robot-arm-right{
+    top:49px!important;
+    right:8px!important;
+  }
+  .published-result-highlight .happy-robot-scene .robot-arm-right:before{
+    left:-30px!important;
+    top:-33px!important;
+    width:38px!important;
+    height:25px!important;
+  }
+  .published-result-highlight .happy-robot-scene .robot-arm-right .result-flag{
+    left:-27px!important;
+    top:-30px!important;
+    width:32px!important;
+    height:19px!important;
+    font-size:10px!important;
+  }
+}
