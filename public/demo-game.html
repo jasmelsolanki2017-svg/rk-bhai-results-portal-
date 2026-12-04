@@ -148,6 +148,7 @@ async function checkResults(){
  $("demoMessage").textContent="GitHub से प्रकाशित रिजल्ट चेक हो रहे हैं…";
  try{
   await ensureApproved();
+  await syncWallet(); // Refresh Admin OK / NOT OK review status from Firebase.
   const snapshot=await loadGitHubSnapshot("recent-results.json");
   const results=Array.isArray(snapshot.results)?snapshot.results:[];
   const hasMatchingResult=(state.plays||[]).some(play=>{
