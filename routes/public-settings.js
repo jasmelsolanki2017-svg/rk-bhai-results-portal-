@@ -8,10 +8,40 @@ function createPublicSettingsRoutes({ adminOnly, mongoose, Announcement, Poster,
   const rootPath = "publicSettings";
   const configured = () => !!(process.env.FIREBASE_SERVICE_ACCOUNT_JSON && process.env.FIREBASE_DATABASE_URL);
 
+  function publicProjection(settings) {
+    const source = settings || {};
+    const projection = {
+      announcement: source.announcement && source.announcement.enabled && source.announcement.message ? source.announcement : { enabled: false },
+      poster: source.poster && source.poster.enabled && source.poster.description ? source.poster : { enabled: false },
+      popupAd: source.popupAd && source.popupAd.enabled ? source.popupAd : { enabled: false },
+      popupAds: {},
+      blinkMessages: {}
+    };
+    for (const [id, item] of Object.entries(source.popupAds || {})) if (item && item.enabled) projection.popupAds[id] = item;
+    for (const [id, item] of Object.entries(source.blinkMessages || {})) if (item && item.enabled) projection.blinkMessages[id] = item;
+    return projection;
+  }
+
+  async function syncPublicSettings(settings) {
+    const source = settings || (await getDatabase().ref(rootPath).get()).val() || {};
+    await getDatabase().ref("publicSettingsPublic").set(publicProjection(source));
+  }
+
+  async function writeSetting(path, value) {
+    await getDatabase().ref(rootPath + "/" + path).set(value);
+    await syncPublicSettings();
+  }
+
   async function readSettings() {
     const ref = getDatabase().ref(rootPath);
     const current = await ref.get();
-    if (current.exists()) return current.val() || {};
+    if (current.exists()) {
+      const settings = current.val() || {};
+      const publicRef = getDatabase().ref("publicSettingsPublic");
+      const publicSnap = await publicRef.get();
+      if (!publicSnap.exists()) await syncPublicSettings(settings);
+      return settings;
+    }
 
     // One-time, non-destructive migration: copy existing Mongo settings into
     // Firebase only when the Firebase namespace has not been initialized.
@@ -72,6 +102,7 @@ function createPublicSettingsRoutes({ adminOnly, mongoose, Announcement, Poster,
     const check = await ref.get();
     if (check.exists()) return check.val() || {};
     await ref.set(initial);
+    await syncPublicSettings(initial);
     return initial;
   }
 
@@ -102,7 +133,7 @@ function createPublicSettingsRoutes({ adminOnly, mongoose, Announcement, Poster,
       const { title, message, enabled } = req.body || {};
       if (!String(message || "").trim()) return res.status(400).json({ error: "सूचना का message लिखें।" });
       const value = { title: String(title || "").slice(0, 120), message: String(message || "").slice(0, 1000), enabled: !!enabled, updatedAt: new Date().toISOString() };
-      await getDatabase().ref(rootPath + "/announcement").set(value);
+      await writeSetting("announcement", value);
       res.json({ ok: true, enabled: value.enabled });
     } catch (e) { handleFailure(e, res, next); }
   });
@@ -125,7 +156,7 @@ function createPublicSettingsRoutes({ adminOnly, mongoose, Announcement, Poster,
       const buttonUrl = String(b.buttonUrl || "").trim();
       if (buttonUrl && !/^https:\/\//i.test(buttonUrl)) return res.status(400).json({ error: "Button link https:// से शुरू होना चाहिए।" });
       const value = { heading: String(b.heading || "").slice(0, 120), description: String(b.description || "").slice(0, 1000), buttonText: String(b.buttonText || "").slice(0, 50), buttonUrl: buttonUrl.slice(0, 500), design: b.design && typeof b.design === "object" ? b.design : {}, enabled: !!b.enabled, updatedAt: new Date().toISOString() };
-      await getDatabase().ref(rootPath + "/poster").set(value);
+      await writeSetting("poster", value);
       res.json({ ok: true, enabled: value.enabled });
     } catch (e) { handleFailure(e, res, next); }
   });
@@ -149,7 +180,7 @@ function createPublicSettingsRoutes({ adminOnly, mongoose, Announcement, Poster,
       if (buttonUrl && !/^https:\/\//i.test(buttonUrl)) return res.status(400).json({ error: "लिंक https:// से शुरू होना चाहिए।" });
       const old = (await readSettings()).popupAd || {};
       const value = { title: String(b.title || "").slice(0, 120), description: String(b.description || "").slice(0, 500), imageData: imageData || old.imageData || "", buttonText: String(b.buttonText || "अभी देखें").slice(0, 40), buttonUrl: buttonUrl.slice(0, 500), delaySeconds: [0,5,10,15].includes(Number(b.delaySeconds)) ? Number(b.delaySeconds) : 0, frequencyMinutes: [0,10,20,30].includes(Number(b.frequencyMinutes)) ? Number(b.frequencyMinutes) : 0, enabled: !!b.enabled, updatedAt: new Date().toISOString() };
-      await getDatabase().ref(rootPath + "/popupAd").set(value);
+      await writeSetting("popupAd", value);
       res.json({ ok: true, enabled: value.enabled });
     } catch (e) { handleFailure(e, res, next); }
   });
@@ -173,6 +204,7 @@ function createPublicSettingsRoutes({ adminOnly, mongoose, Announcement, Poster,
       const id = new mongoose.Types.ObjectId().toString(), now = new Date().toISOString();
       const value = { id, title: String(b.title || "").slice(0,120), description: String(b.description || "").slice(0,500), imageData, buttonText: String(b.buttonText || "अभी देखें").slice(0,40), buttonUrl: url.slice(0,500), delaySeconds: [0,5,10,15].includes(Number(b.delaySeconds)) ? Number(b.delaySeconds) : 0, frequencyMinutes: [0,10,20,30].includes(Number(b.frequencyMinutes)) ? Number(b.frequencyMinutes) : 0, design: b.design && typeof b.design === "object" ? b.design : {}, enabled: !!b.enabled, createdAt: now, updatedAt: now };
       await getDatabase().ref(rootPath + "/popupAds/" + id).set(value);
+      await syncPublicSettings();
       res.status(201).json({ ok: true, id });
     } catch (e) { handleFailure(e, res, next); }
   });
@@ -195,7 +227,7 @@ function createPublicSettingsRoutes({ adminOnly, mongoose, Announcement, Poster,
       if ("frequencyMinutes" in b) u.frequencyMinutes = [0,10,20,30].includes(Number(b.frequencyMinutes)) ? Number(b.frequencyMinutes) : 0;
       if ("design" in b) u.design = b.design && typeof b.design === "object" ? b.design : {};
       if ("enabled" in b) u.enabled = !!b.enabled;
-      await ref.set(u); res.json({ ok: true, enabled: !!u.enabled });
+      await ref.set(u); await syncPublicSettings(); res.json({ ok: true, enabled: !!u.enabled });
     } catch (e) { handleFailure(e, res, next); }
   });
   router.delete("/admin/popup-ads/:id", adminOnly, async (req, res, next) => {
@@ -204,7 +236,7 @@ function createPublicSettingsRoutes({ adminOnly, mongoose, Announcement, Poster,
       if (!/^[a-f0-9]{24}$/i.test(id)) return res.status(400).json({ error: "विज्ञापन ID सही नहीं है।" });
       const ref = getDatabase().ref(rootPath + "/popupAds/" + id), snap = await ref.get();
       if (!snap.exists()) return res.status(404).json({ error: "विज्ञापन नहीं मिला।" });
-      await ref.remove(); res.json({ ok: true });
+      await ref.remove(); await syncPublicSettings(); res.json({ ok: true });
     } catch (e) { handleFailure(e, res, next); }
   });
 
@@ -226,6 +258,7 @@ function createPublicSettingsRoutes({ adminOnly, mongoose, Announcement, Poster,
       const id = new mongoose.Types.ObjectId().toString(), now = new Date().toISOString();
       const value = { id, title: String(b.title || "").slice(0,100), message: message.slice(0,500), link: link.slice(0,500), backgroundColor: /^#[0-9a-f]{6}$/i.test(b.backgroundColor) ? b.backgroundColor : "#20170d", textColor: /^#[0-9a-f]{6}$/i.test(b.textColor) ? b.textColor : "#fff0c2", borderColor: /^#[0-9a-f]{6}$/i.test(b.borderColor) ? b.borderColor : "#d6ad55", speed: [0.5,0.8,1,1.5,2].includes(Number(b.speed)) ? Number(b.speed) : 1, enabled: !!b.enabled, createdAt: now, updatedAt: now };
       await getDatabase().ref(rootPath + "/blinkMessages/" + id).set(value);
+      await syncPublicSettings();
       res.status(201).json({ ok: true, id });
     } catch (e) { handleFailure(e, res, next); }
   });
@@ -242,7 +275,7 @@ function createPublicSettingsRoutes({ adminOnly, mongoose, Announcement, Poster,
       for (const k of ["backgroundColor","textColor","borderColor"]) if (k in b) u[k] = /^#[0-9a-f]{6}$/i.test(b[k]) ? b[k] : "#20170d";
       if ("speed" in b) u.speed = [0.5,0.8,1,1.5,2].includes(Number(b.speed)) ? Number(b.speed) : 1;
       if ("enabled" in b) u.enabled = !!b.enabled;
-      await ref.set(u); res.json({ ok: true });
+      await ref.set(u); await syncPublicSettings(); res.json({ ok: true });
     } catch (e) { handleFailure(e, res, next); }
   });
   router.delete("/admin/blink-messages/:id", adminOnly, async (req, res, next) => {
