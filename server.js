@@ -236,7 +236,7 @@ async function getDemoMarketResultTimes() {
   return Object.fromEntries(names.map(name => {
     const key = name.toLocaleLowerCase("en");
     const city = byName.get(key);
-    const time = key === "chandigarh city" ? "20:30" : toDemoMarketTime(city?.expectedTime) || DEMO_MARKET_FALLBACK_TIMES[key] || "";
+    const time = key === "chandigarh city" ? "20:30" : key === "metro city" ? "19:00" : toDemoMarketTime(city?.expectedTime) || DEMO_MARKET_FALLBACK_TIMES[key] || "";
     return [name, time];
   }));
 }
@@ -245,7 +245,7 @@ async function getDemoMarketResultTime(market) {
   if (key === "chandigarh city" || key === "chandigarh") return "20:30";
   const approved = await City.find({ status: "approved" }).select("cityName expectedTime").lean();
   const city = approved.find(item => String(item.cityName || "").trim().toLocaleLowerCase("en") === key);
-  return toDemoMarketTime(city?.expectedTime) || DEMO_MARKET_FALLBACK_TIMES[key] || "";
+  return key === "metro" || key === "metro city" ? "19:00" : toDemoMarketTime(city?.expectedTime) || DEMO_MARKET_FALLBACK_TIMES[key] || "";
 }
 
 const Poster = mongoose.model("PortalPoster", new mongoose.Schema({heading:{type:String,default:"",maxlength:120},description:{type:String,default:"",maxlength:1000},buttonText:{type:String,default:""},buttonUrl:{type:String,default:""},design:{type:mongoose.Schema.Types.Mixed,default:{}},enabled:{type:Boolean,default:false},updatedAt:{type:Date,default:Date.now}}));
