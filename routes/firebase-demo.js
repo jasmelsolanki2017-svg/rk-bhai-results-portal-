@@ -384,6 +384,16 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const plays=rows.filter(x=>!status||status==="ALL"||x.status===status).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,500);
     const players=await read(usersRef());res.json({plays:plays.map(x=>({...x,playerId:{_id:x.playerId,name:players?.[x.playerId]?.name||"Deleted User",mobile:players?.[x.playerId]?.mobile||""}}))});
   });
+  adminRouter.post("/demo-plays/:id/ok",adminOnly,async(req,res)=>{
+    const ref=playsRef().child(req.params.id),play=await read(ref);
+    if(!play)return res.status(404).json({error:"Play नहीं मिली।"});
+    if(play.status!=="PENDING")return res.status(409).json({error:"यह Play अब Pending नहीं है।"});
+    const updated=await ref.transaction(current=>current&&current.status==="PENDING"?{...current,adminReviewStatus:"OK",adminReviewedAt:now()}:current);
+    const saved=updated.snapshot.val();
+    if(!updated.committed||saved?.adminReviewStatus!=="OK")return res.status(409).json({error:"Play review update नहीं हो पाया।"});
+    const account=await read(usersRef().child(play.playerId));
+    res.json({ok:true,reviewStatus:"OK",player:{name:account?.name||"Demo User"}});
+  });
   adminRouter.post("/demo-plays/:id/not-ok",adminOnly,async(req,res)=>{
     const ref=playsRef().child(req.params.id),play=await read(ref);
     if(!play)return res.status(404).json({error:"Play नहीं मिली।"});
@@ -398,7 +408,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     if(!credit.committed)return res.status(404).json({error:"Demo User Wallet update नहीं हो पाया।"});
     const didRefund=!alreadyRefunded&&!!credit.snapshot.val()?.refundedPlayIds?.[req.params.id];
     if(didRefund)await txRef().child("refund_"+req.params.id).set({playerId:play.playerId,type:"CREDIT",amount,reason:"Not OK refund · "+play.market,createdAt:now()});
-    await ref.transaction(current=>current&&current.status==="PENDING"?{...current,status:"NOT OK",selections:Array.isArray(current.selections)?current.selections.map(x=>({...x,status:"NOT OK"})):current.selections,resolvedAt:now()}:current);
+    await ref.transaction(current=>current&&current.status==="PENDING"?{...current,status:"NOT OK",adminReviewStatus:"NOT OK",adminReviewedAt:now(),selections:Array.isArray(current.selections)?current.selections.map(x=>({...x,status:"NOT OK"})):current.selections,resolvedAt:now()}:current);
     const account=credit.snapshot.val();res.json({ok:true,refunded:didRefund?amount:0,player:{name:account?.name||"Demo User",walletPoints:Number(account?.walletPoints||0)}});
   });
   adminRouter.get("/demo-redeem-requests",adminOnly,async(req,res)=>{
