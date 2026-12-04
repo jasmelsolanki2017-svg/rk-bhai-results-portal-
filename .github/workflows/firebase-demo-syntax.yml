@@ -1,7 +1,7 @@
 name: Firebase Demo syntax check
 on:
   push:
-    branches: [firebase-demo-migration, firebase-production-integration]
+    branches: [main, firebase-demo-migration, firebase-production-integration]
   pull_request:
     branches: [main]
 jobs:
@@ -14,3 +14,5 @@ jobs:
           node-version: 20
       - run: node --check server.js
       - run: node --check routes/firebase-demo.js
+      - run: node --check routes/public-settings.js
+      - run: node --check public/app.js
