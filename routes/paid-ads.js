@@ -46,16 +46,26 @@ function createPaidAdsRoutes({ mongoose, adminOnly }) {
     return { published: ads.length };
   }
 
+  function normalizeWebsiteUrl(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return "";
+    const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : "https://" + raw;
+    let parsed;
+    try { parsed = new URL(candidate); } catch { return null; }
+    if (!["http:", "https:"].includes(parsed.protocol) || !parsed.hostname || !parsed.hostname.includes(".")) return null;
+    return parsed.href;
+  }
+
   function validPayload(b) {
     const mobile = String(b.mobile || "").trim();
     const title = String(b.title || "").trim();
     const description = String(b.description || "").trim();
     const placement = String(b.placement || "");
-    const url = String(b.url || "").trim();
+    const url = normalizeWebsiteUrl(b.url);
     if (!String(b.advertiserName || "").trim() || !/^[6-9]\d{9}$/.test(mobile)) return "नाम और सही 10 अंकों का मोबाइल नंबर भरें।";
     if (!title || !description) return "विज्ञापन का शीर्षक और विवरण भरें।";
     if (!["header", "chart", "footer"].includes(placement)) return "विज्ञापन की जगह चुनें।";
-    if (url && !/^https:\/\//i.test(url)) return "लिंक https:// से शुरू होना चाहिए।";
+    if (url === null) return "सही वेबसाइट लिंक भरें, जैसे emitrawala.online";
     return "";
   }
 
@@ -70,7 +80,7 @@ function createPaidAdsRoutes({ mongoose, adminOnly }) {
         businessName: String(b.businessName || "").trim().slice(0, 100),
         title: String(b.title).trim().slice(0, 100),
         description: String(b.description).trim().slice(0, 500),
-        url: String(b.url || "").trim().slice(0, 500),
+        url: normalizeWebsiteUrl(b.url) || "",
         placement: b.placement
       });
       res.status(201).json({ ok: true, message: "विज्ञापन अनुरोध भेज दिया गया है। Admin की Approval और Payment पुष्टि के बाद यह लाइव होगा।", requestId: String(item._id) });
@@ -88,7 +98,7 @@ function createPaidAdsRoutes({ mongoose, adminOnly }) {
     const b = req.body || {};
     const error = validPayload({ ...b, advertiserName: b.advertiserName || "Admin", mobile: b.mobile || "9999999999" });
     if (!String(b.title || "").trim() || !String(b.description || "").trim() || !["header", "chart", "footer"].includes(b.placement)) return res.status(400).json({ error: "शीर्षक, विवरण और विज्ञापन की जगह जरूरी है।" });
-    if (b.url && !/^https:\/\//i.test(String(b.url))) return res.status(400).json({ error: "लिंक https:// से शुरू होना चाहिए।" });
+    if (b.url && normalizeWebsiteUrl(b.url) === null) return res.status(400).json({ error: "सही वेबसाइट लिंक भरें, जैसे emitrawala.online" });
     try {
       const item = await AdRequest.create({
         advertiserName: "Admin", mobile: "9999999999", businessName: String(b.businessName || "").slice(0, 100),
