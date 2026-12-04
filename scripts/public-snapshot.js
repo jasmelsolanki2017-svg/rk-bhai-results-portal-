@@ -36,7 +36,7 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
   const cityMap = new Map();
   for (const city of approvedCities) {
     cityMap.set(String(city.cityName).trim().toLocaleLowerCase("en"), {
-      cityName: city.cityName, expectedTime: city.expectedTime || ""
+      cityName: city.cityName, expectedTime: /^metro(?:\\s+city)?$/i.test(String(city.cityName || "").trim()) ? "19:00" : (city.expectedTime || "")
     });
   }
   for (const row of rows) {
