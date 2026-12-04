@@ -45,7 +45,7 @@ async function main() {
     const dayStart = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
     const dayEnd = new Date(dayStart.getTime() + 86400000);
     const existing = await Result.findOne({
-      title: { $regex: "^\\\\s*metro(?:\\\\s+city)?\\\\s*$", $options: "i" },
+      title: { $regex: "^\\s*metro(?:\\s+city)?\\s*$", $options: "i" },
       resultDate: { $gte: dayStart, $lt: dayEnd }
     }).select("_id resultText").lean();
 
