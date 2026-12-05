@@ -379,7 +379,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   });
   adminRouter.get("/chandigarh-number-report",adminOnly,async(req,res)=>{
     const date=clean(req.query.date)||indiaDate();
-    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
     const cityOwner=await City.findOne({cityName:/^Chandigarh City$/i,status:"approved"}).select("userId cityName").lean();
     const superUser=cityOwner?.userId?await User.findById(cityOwner.userId).select("name username").lean():null;
     const rows=list(await playsRef().orderByChild("playDate").equalTo(date)).filter(x=>clean(x.market).toLowerCase()==="chandigarh city"&&["PENDING","WIN","NO MATCH"].includes(x.status));
