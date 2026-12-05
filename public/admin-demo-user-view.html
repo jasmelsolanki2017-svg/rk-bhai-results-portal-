@@ -8,7 +8,7 @@
 <div id="status" role="status" aria-live="polite">खाता लोड हो रहा है…</div><div id="account" hidden>
 <section class="account-card"><h2 id="name">Demo User</h2><div class="account-grid" id="profile"></div></section>
 <section class="account-card"><h3>📅 तारीख के अनुसार खाता</h3><label for="accountDate" class="muted">रिकॉर्ड देखने की तारीख चुनें</label><input id="accountDate" type="date" style="display:block;margin-top:8px;padding:10px;border:1px solid #8c7540;border-radius:8px;background:#211a0d;color:#f4e5bd;max-width:100%;"></section>
-<section class="account-card"><h3>🎮 Play History <span id="playCount"></span></h3><div class="account-table-wrap"><table><thead><tr><th>तारीख / समय</th><th>Market</th><th>Number</th><th>Points</th><th>Status</th></tr></thead><tbody id="plays"></tbody></table></div></section>
+<section class="account-card"><h3>🎮 Play History <span id="playCount"></span></h3><div class="account-table-wrap"><table><thead><tr><th>तारीख / समय</th><th>Market</th><th>Number</th><th>Points</th><th>Status</th></tr></thead><tbody id="plays"></tbody></table></div></section>\n<section class="account-card"><h3>🚫 NOT OK नंबर <span id="notOkCount"></span></h3><p class="muted">जिन नंबरों का Status NOT OK है, वे यहाँ अलग दिखेंगे।</p><div class="account-table-wrap"><table><thead><tr><th>तारीख / समय</th><th>Market</th><th>Number</th><th>Points</th><th>Status</th></tr></thead><tbody id="notOkPlays"></tbody></table></div></section>
 <section class="account-card"><h3>📊 Market-wise Wallet हिसाब</h3><p class="muted">हर Market के Debit, Refund और Net खर्च का अलग हिसाब।</p><div class="account-table-wrap"><table><thead><tr><th>Market</th><th>कुल लगाए</th><th>Refund</th><th>Net खर्च</th></tr></thead><tbody id="marketWallet"></tbody></table></div></section><section class="account-card"><h3>💳 Wallet Transactions <span id="txCount"></span></h3><div class="account-table-wrap"><table><thead><tr><th>तारीख / समय</th><th>विवरण</th><th>Type</th><th>Points</th></tr></thead><tbody id="transactions"></tbody></table></div></section>
 <section class="account-card"><h3>🎁 Redeem Requests <span id="redeemCount"></span></h3><div class="account-table-wrap"><table><thead><tr><th>तारीख / समय</th><th>Points</th><th>Status</th><th>Admin Note</th></tr></thead><tbody id="redeems"></tbody></table></div></section>
 </div></main>
@@ -31,17 +31,24 @@ function showError(message){const status=$("#status");status.hidden=false;status
 let accountId="",currentDayRequest=0;
 function renderDateView(d){
  const dayPlays=d.plays||[],dayTransactions=(d.transactions||[]).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)),dayRedeems=(d.redeemRequests||[]).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
- const sortedPlays=[...dayPlays].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt)),playGroups=[];
- sortedPlays.forEach(x=>{const key=[x.market,x.status,x.result||"",x.playType||"NUMBER"].join("|");let g=playGroups.find(g=>g.key===key);if(!g){g={key,rows:[]};playGroups.push(g);}g.rows.push(x);});
- playGroups.sort((a,b)=>new Date(b.rows[0].createdAt)-new Date(a.rows[0].createdAt));
- $("#playCount").textContent="("+dayPlays.length+" Plays · "+playGroups.length+" Groups)";
- $("#plays").innerHTML=playGroups.map(g=>{
-  const first=g.rows[0],count=g.rows.length,total=g.rows.reduce((sum,x)=>sum+Number(x.points||0),0),byNumber=new Map();
-  g.rows.forEach(x=>{const label=x.playType==="LINE"?"Line "+x.lineDigit:String(x.number);byNumber.set(label,(byNumber.get(label)||0)+Number(x.points||0));});
-  const stakeGroups=new Map();byNumber.forEach((points,label)=>{const k=String(points);if(!stakeGroups.has(k))stakeGroups.set(k,[]);stakeGroups.get(k).push(label);});
-  const numberLabel=[...stakeGroups.entries()].map(([points,labels])=>labels.join(", ")+" — "+money(points)+" Points").join(" · ");
-  return '<tr><td>'+esc(date(first.createdAt))+'</td><td>'+esc(first.market)+'</td><td>'+esc(numberLabel)+'</td><td>'+(count>1?money(first.points)+" × "+count+" = "+money(total):money(total))+' Demo Points</td><td>'+esc(first.status)+'</td></tr>';
- }).join("")||'<tr><td colspan="5">इस तारीख को कोई Play नहीं मिली।</td></tr>';
+ const normalPlays=dayPlays.filter(x=>String(x.status||"").toUpperCase()!=="NOT OK");
+ const notOkPlays=dayPlays.filter(x=>String(x.status||"").toUpperCase()==="NOT OK");
+ function renderPlayRows(rows,emptyText){
+  const sortedPlays=[...rows].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt)),playGroups=[];
+  sortedPlays.forEach(x=>{const key=[x.market,x.status,x.result||"",x.playType||"NUMBER"].join("|");let g=playGroups.find(g=>g.key===key);if(!g){g={key,rows:[]};playGroups.push(g);}g.rows.push(x);});
+  playGroups.sort((a,b)=>new Date(b.rows[0].createdAt)-new Date(a.rows[0].createdAt));
+  return playGroups.map(g=>{
+   const first=g.rows[0],count=g.rows.length,total=g.rows.reduce((sum,x)=>sum+Number(x.points||0),0),byNumber=new Map();
+   g.rows.forEach(x=>{const label=x.playType==="LINE"?"Line "+x.lineDigit:String(x.number);byNumber.set(label,(byNumber.get(label)||0)+Number(x.points||0));});
+   const stakeGroups=new Map();byNumber.forEach((points,label)=>{const k=String(points);if(!stakeGroups.has(k))stakeGroups.set(k,[]);stakeGroups.get(k).push(label);});
+   const numberLabel=[...stakeGroups.entries()].map(([points,labels])=>labels.join(", ")+" — "+money(points)+" Points").join(" · ");
+   return '<tr><td>'+esc(date(first.createdAt))+'</td><td>'+esc(first.market)+'</td><td>'+esc(numberLabel)+'</td><td>'+(count>1?money(first.points)+" × "+count+" = "+money(total):money(total))+' Demo Points</td><td>'+esc(first.status)+'</td></tr>';
+  }).join("")||'<tr><td colspan="5">'+emptyText+'</td></tr>';
+ }
+ $("#playCount").textContent="("+normalPlays.length+" Plays)";
+ $("#plays").innerHTML=renderPlayRows(normalPlays,"इस तारीख को कोई सामान्य Play नहीं मिली।");
+ $("#notOkCount").textContent="("+notOkPlays.length+")";
+ $("#notOkPlays").innerHTML=renderPlayRows(notOkPlays,"इस तारीख को कोई NOT OK नंबर नहीं है।");
  const marketNames=[...new Set(dayPlays.map(x=>String(x.market||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"hi"));
  const marketTx=new Map(marketNames.map(name=>[name,{market:name,debit:0,refund:0}])),otherTx={market:"अन्य Wallet",debit:0,refund:0};
  dayTransactions.forEach(x=>{const reason=String(x.reason||""),market=marketNames.find(name=>reason.toLowerCase().includes(name.toLowerCase())),bucket=market?marketTx.get(market):otherTx;if(x.type==="DEBIT")bucket.debit+=Number(x.amount||0);else if(x.type==="CREDIT"&&market&&/refund|not ok/i.test(reason))bucket.refund+=Number(x.amount||0);});
