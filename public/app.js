@@ -428,7 +428,7 @@ async function loadMonth(){
     monthRows=rows;monthCities=cities;
     const monthStat=document.getElementById("statMonth"),cityStat=document.getElementById("statCities");
     if(monthStat)monthStat.textContent=rows.length;
-    if(cityStat)cityStat.textContent=new Set(rows.map(r=>r.title)).size;
+    if(cityStat)cityStat.textContent=new Set(cities.filter(c=>c.active!==false).map(c=>chartMarketLabel(c.cityName))).size;
     populateCityFilter(cities,rows);
 
     renderMonthTable();
