@@ -1474,12 +1474,12 @@ app.get("/api/public/cities", async (req, res) => {
     const cityName = canonicalMarketName(c.cityName);
     const key = cityName.toLocaleLowerCase("en");
     const current = byName.get(key);
-    if (!current || (!current.expectedTime && c.expectedTime)) byName.set(key, { cityName, expectedTime: c.expectedTime || "" });
+    if (!current || (!current.expectedTime && c.expectedTime)) byName.set(key, { cityName, expectedTime: c.expectedTime || "", active: true });
   }
   for (const title of globalTitles) {
     const cityName = canonicalMarketName(title);
     const key = cityName.toLocaleLowerCase("en");
-    if (key && !byName.has(key)) byName.set(key, { cityName, expectedTime: "" });
+    if (key && !byName.has(key)) byName.set(key, { cityName, expectedTime: "", active: false });
   }
   res.setHeader("Cache-Control", "no-store");
   res.json([...byName.values()].sort((a,b) => a.cityName.localeCompare(b.cityName)));
