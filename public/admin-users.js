@@ -57,6 +57,29 @@ async function loadDemoPlays(){
 function currentIndiaDate(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
 function currentIndiaMonth(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit"}).format(new Date());}
 function money(v){return Number(v||0).toLocaleString("en-IN",{maximumFractionDigits:1});}
+function renderLedgerPlayGroup(play){
+  const selections=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
+  const groups=new Map();
+  for(const item of selections){
+   const type=item.playType==="LINE"?"LINE":"NUMBER";
+   const value=type==="LINE"?String(item.lineDigit??""):String(item.number??"").padStart(2,"0");
+   const points=Number(item.points||0),status=String(item.status||play.status||"PENDING");
+   const key=[type,points,status].join("|");
+   if(!groups.has(key))groups.set(key,{type,points,status,values:[]});
+   groups.get(key).values.push(value);
+  }
+  return [...groups.values()].map(group=>{
+   const values=group.values.sort((a,b)=>group.type==="NUMBER"?Number(a)-Number(b):a.localeCompare(b,"en",{numeric:true}));
+   let labels=[];
+   if(group.type==="NUMBER"){
+    const nums=values.map(Number);let start=nums[0],prev=nums[0];
+    for(let i=1;i<=nums.length;i++){const current=nums[i];if(current===prev+1){prev=current;continue;}labels.push(start===prev?String(start).padStart(2,"0"):String(start).padStart(2,"0")+"–"+String(prev).padStart(2,"0"));start=current;prev=current;}
+   }else labels=values;
+   const label=group.type==="LINE"?"Line "+labels.join(", "):"Number "+labels.join(", ");
+   const each=group.type==="NUMBER"?"प्रत्येक":"";
+   return esc(label)+" · "+money(group.points)+" Points "+each+" · "+esc(group.status);
+  }).join("<br>");
+}
 async function loadDemoLedger(){
  const userId=$("#demoLedgerUser").value,month=$("#demoLedgerMonth").value,msg=$("#demoLedgerMsg"),out=$("#demoLedgerResult");
  if(!userId||!month){msg.textContent="पहले Demo User और महीना चुनें।";return;}
@@ -64,7 +87,7 @@ async function loadDemoLedger(){
  try{
   const d=await api("/api/admin/demo-players/"+encodeURIComponent(userId)+"/ledger?month="+encodeURIComponent(month));
   msg.textContent=d.player.name+" · "+month+" · कुल लगाए "+money(d.totals.staked)+" Points · Return "+money(d.totals.returned)+" Points · Net "+(d.totals.net>=0?"+":"")+money(d.totals.net)+" Points";
-  out.innerHTML=d.markets.length?d.markets.map(m=> '<section class="admin-box" style="margin-top:12px"><h3>'+esc(m.market)+'</h3><p class="muted">कुल Play: '+m.totals.plays+' · जीत: '+m.totals.wins+' · हार: '+m.totals.losses+' · Pending: '+m.totals.pending+' · लगाए: '+money(m.totals.staked)+' · Return: '+money(m.totals.returned)+' · Net: '+(m.totals.net>=0?"+":"")+money(m.totals.net)+'</p><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:650px"><thead><tr><th style="text-align:left;padding:8px">तारीख</th><th style="text-align:left;padding:8px">Number / Line और Points</th><th style="text-align:right;padding:8px">Play</th><th style="text-align:right;padding:8px">जीत / हार / Pending</th><th style="text-align:right;padding:8px">लगाए Points</th><th style="text-align:right;padding:8px">Return</th><th style="text-align:right;padding:8px">Net</th></tr></thead><tbody>'+m.days.map(day=> '<tr><td style="padding:8px">'+esc(day.date)+'</td><td style="padding:8px">'+(day.details||[]).map(p=>(p.selections||[p]).map(x=>esc((x.playType==="LINE"?"Line "+x.lineDigit:"Number "+String(x.number||"").padStart(2,"0"))+" — "+money(x.points)+" Points · "+(x.status||p.status))).join("<br>")).join("<br><br>")+'</td><td style="text-align:right;padding:8px">'+day.plays+'</td><td style="text-align:right;padding:8px">'+day.wins+' / '+day.losses+' / '+day.pending+'</td><td style="text-align:right;padding:8px">'+money(day.staked)+'</td><td style="text-align:right;padding:8px">'+money(day.returned)+'</td><td style="text-align:right;padding:8px">'+(day.net>=0?"+":"")+money(day.net)+'</td></tr>').join("")+'</tbody></table></div></section>').join(""):'<p class="muted">इस महीने इस User की कोई Play नहीं मिली।</p>';
+  out.innerHTML=d.markets.length?d.markets.map(m=> '<section class="admin-box" style="margin-top:12px"><h3>'+esc(m.market)+'</h3><p class="muted">कुल Play: '+m.totals.plays+' · जीत: '+m.totals.wins+' · हार: '+m.totals.losses+' · Pending: '+m.totals.pending+' · लगाए: '+money(m.totals.staked)+' · Return: '+money(m.totals.returned)+' · Net: '+(m.totals.net>=0?"+":"")+money(m.totals.net)+'</p><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:650px"><thead><tr><th style="text-align:left;padding:8px">तारीख</th><th style="text-align:left;padding:8px">Number / Line और Points</th><th style="text-align:right;padding:8px">Play</th><th style="text-align:right;padding:8px">जीत / हार / Pending</th><th style="text-align:right;padding:8px">लगाए Points</th><th style="text-align:right;padding:8px">Return</th><th style="text-align:right;padding:8px">Net</th></tr></thead><tbody>'+m.days.map(day=> '<tr><td style="padding:8px">'+esc(day.date)+'</td><td style="padding:8px">'+(day.details||[]).map(p=>renderLedgerPlayGroup(p)).join("<br><br>")+'</td><td style="text-align:right;padding:8px">'+day.plays+'</td><td style="text-align:right;padding:8px">'+day.wins+' / '+day.losses+' / '+day.pending+'</td><td style="text-align:right;padding:8px">'+money(day.staked)+'</td><td style="text-align:right;padding:8px">'+money(day.returned)+'</td><td style="text-align:right;padding:8px">'+(day.net>=0?"+":"")+money(day.net)+'</td></tr>').join("")+'</tbody></table></div></section>').join(""):'<p class="muted">इस महीने इस User की कोई Play नहीं मिली।</p>';
   if(d.walletTransactions.length)out.innerHTML+= '<section class="admin-box" style="margin-top:12px"><h3>Wallet Transactions</h3>'+d.walletTransactions.map(t=> '<p style="padding:7px 0;border-bottom:1px solid #ddd">'+esc(t.date)+' · '+esc(String(t.reason||"—").replace(/^Demo Play\s*·\s*/i,""))+' · <b>'+(t.type==="CREDIT"?"+":"-")+money(t.amount)+'</b></p>').join("")+'</section>';
  }catch(e){msg.textContent=e.message;}
 }
