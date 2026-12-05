@@ -35,7 +35,7 @@ async function loadDemoPlays(){
   const d=await api("/api/admin/demo-plays?status="+encodeURIComponent(status)+"&date="+encodeURIComponent(date));
   const allPlays=d.plays||[],plays=userId?allPlays.filter(p=>String(p.playerId?._id||"")===String(userId)):allPlays;
   const userLabel=userId?($("#demoPlayUserFilter")?.selectedOptions[0]?.textContent||"चुना हुआ User"):"सभी Demo Users";
-  msg.textContent=userLabel+" · कुल "+plays.length+" Groups";
+  msg.textContent=date+" · "+userLabel+" · कुल "+plays.length+" Groups";
   const cards=plays.map(p=>{
    const items=Array.isArray(p.selections)&&p.selections.length?p.selections:[p],total=items.reduce((sum,x)=>sum+Number(x.points||0),0);
    const stakeByNumber=new Map();items.forEach(x=>{const label=x.playType==="LINE"?"Line "+x.lineDigit:String(x.number||"").padStart(2,"0");stakeByNumber.set(label,(stakeByNumber.get(label)||0)+Number(x.points||0));});
