@@ -22,67 +22,64 @@ async function fetchWithTimeout(url,options={},ms=12000){
  catch(error){if(error.name==="AbortError")throw new Error("सर्वर से जवाब आने में समय लग रहा है। Retry दबाकर दोबारा कोशिश करें।");throw new Error("Network कनेक्शन नहीं हो पाया। इंटरनेट जाँचकर Retry करें।");}
  finally{clearTimeout(timer);}
 }
-function showError(message){const status=$("#status");status.hidden=false;status.textContent=message;const retry=document.createElement("button");retry.type="button";retry.textContent="↻ दोबारा कोशिश करें";retry.style.cssText="display:block;margin-top:12px;padding:10px 16px;border:1px solid #c6a45b;border-radius:9px;background:#30240e;color:#ffe2a0;font-weight:700;";retry.onclick=()=>load();status.appendChild(retry);}
+function indiaDateKey(value){
+ const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(value instanceof Date?value:new Date(value));
+ const part=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ return part.year+"-"+part.month+"-"+part.day;
+}
+function showError(message){const status=$("#status");status.hidden=false;status.textContent=message;const retry=document.createElement("button");retry.type="button";retry.textContent="↻ दोबारा कोशिश करें";retry.style.cssText="display:block;margin-top:12px;padding:10px 16px;border:1px solid #c6a45b;border-radius:9px;background:#30240e;color:#ffe2a0;font-weight:700;";retry.onclick=()=>loadDate($("#accountDate").value);status.appendChild(retry);}
+let accountId="",currentDayRequest=0;
+function renderDateView(d){
+ const dayPlays=d.plays||[],dayTransactions=(d.transactions||[]).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)),dayRedeems=(d.redeemRequests||[]).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+ const sortedPlays=[...dayPlays].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt)),playGroups=[];
+ sortedPlays.forEach(x=>{const key=[x.market,x.status,x.result||"",x.playType||"NUMBER"].join("|");let g=playGroups.find(g=>g.key===key);if(!g){g={key,rows:[]};playGroups.push(g);}g.rows.push(x);});
+ playGroups.sort((a,b)=>new Date(b.rows[0].createdAt)-new Date(a.rows[0].createdAt));
+ $("#playCount").textContent="("+dayPlays.length+" Plays · "+playGroups.length+" Groups)";
+ $("#plays").innerHTML=playGroups.map(g=>{
+  const first=g.rows[0],count=g.rows.length,total=g.rows.reduce((sum,x)=>sum+Number(x.points||0),0),byNumber=new Map();
+  g.rows.forEach(x=>{const label=x.playType==="LINE"?"Line "+x.lineDigit:String(x.number);byNumber.set(label,(byNumber.get(label)||0)+Number(x.points||0));});
+  const stakeGroups=new Map();byNumber.forEach((points,label)=>{const k=String(points);if(!stakeGroups.has(k))stakeGroups.set(k,[]);stakeGroups.get(k).push(label);});
+  const numberLabel=[...stakeGroups.entries()].map(([points,labels])=>labels.join(", ")+" — "+money(points)+" Points").join(" · ");
+  return '<tr><td>'+esc(date(first.createdAt))+'</td><td>'+esc(first.market)+'</td><td>'+esc(numberLabel)+'</td><td>'+(count>1?money(first.points)+" × "+count+" = "+money(total):money(total))+' Demo Points</td><td>'+esc(first.status)+'</td></tr>';
+ }).join("")||'<tr><td colspan="5">इस तारीख को कोई Play नहीं मिली।</td></tr>';
+ const marketNames=[...new Set(dayPlays.map(x=>String(x.market||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"hi"));
+ const marketTx=new Map(marketNames.map(name=>[name,{market:name,debit:0,refund:0}])),otherTx={market:"अन्य Wallet",debit:0,refund:0};
+ dayTransactions.forEach(x=>{const reason=String(x.reason||""),market=marketNames.find(name=>reason.toLowerCase().includes(name.toLowerCase())),bucket=market?marketTx.get(market):otherTx;if(x.type==="DEBIT")bucket.debit+=Number(x.amount||0);else if(x.type==="CREDIT"&&market&&/refund|not ok/i.test(reason))bucket.refund+=Number(x.amount||0);});
+ const walletSummary=[...marketTx.values()].filter(x=>x.debit||x.refund);
+ $("#marketWallet").innerHTML=walletSummary.map(x=>'<tr><td><b>'+esc(x.market)+'</b></td><td>'+money(x.debit)+'</td><td>+'+money(x.refund)+'</td><td><b>'+money(Math.max(0,x.debit-x.refund))+'</b></td></tr>').join("")+(otherTx.debit||otherTx.refund?'<tr><td>'+esc(otherTx.market)+'</td><td>'+money(otherTx.debit)+'</td><td>+'+money(otherTx.refund)+'</td><td>'+money(Math.max(0,otherTx.debit-otherTx.refund))+'</td></tr>':"")||'<tr><td colspan="4">इस तारीख का Market-wise Wallet हिसाब उपलब्ध नहीं है।</td></tr>';
+ $("#txCount").textContent="("+dayTransactions.length+")";
+ $("#transactions").innerHTML=dayTransactions.map(x=>'<tr><td>'+esc(date(x.createdAt))+'</td><td>'+esc(String(x.reason||"—").replace(/^Demo Play\s*·\s*/i,""))+'</td><td>'+esc(x.type)+'</td><td>'+(x.type==="CREDIT"?"+":"−")+money(x.amount)+'</td></tr>').join("")||'<tr><td colspan="4">इस तारीख को कोई Wallet Transaction नहीं मिली।</td></tr>';
+ $("#redeemCount").textContent="("+dayRedeems.length+")";
+ $("#redeems").innerHTML=dayRedeems.map(x=>'<tr><td>'+esc(date(x.createdAt))+'</td><td>'+money(x.points)+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.adminNote||"—")+'</td></tr>').join("")||'<tr><td colspan="4">इस तारीख को कोई Redeem Request नहीं है।</td></tr>';
+}
+async function loadDate(selectedDate){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(selectedDate||""))return;
+ const request=++currentDayRequest,status=$("#status");
+ status.hidden=false;status.textContent=selectedDate+" का हिसाब लोड हो रहा है…";
+ try{
+  const r=await fetchWithTimeout("/api/admin/demo-players/"+encodeURIComponent(accountId)+"/account?date="+encodeURIComponent(selectedDate),{credentials:"same-origin",cache:"no-store"},25000);
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||"इस तारीख का हिसाब लोड नहीं हुआ।");
+  if(request!==currentDayRequest)return;
+  renderDateView(d);
+  status.hidden=true;
+ }catch(e){if(request===currentDayRequest)showError(e.message||"इस तारीख का हिसाब लोड नहीं हो पाया।");}
+}
 async function load(){
  const status=$("#status");status.hidden=false;status.textContent="खाता लोड हो रहा है…";$("#account").hidden=true;
- const id=new URLSearchParams(location.search).get("id");
- if(!id){$("#status").textContent="Demo User ID नहीं मिला।";return;}
+ accountId=new URLSearchParams(location.search).get("id")||"";
+ if(!accountId){status.textContent="Demo User ID नहीं मिला।";return;}
  try{
   const session=await fetchWithTimeout("/api/admin/session",{credentials:"same-origin",cache:"no-store"},10000);
   if(!session.ok){location.href="/admin";return;}
-  const r=await fetchWithTimeout("/api/admin/demo-players/"+encodeURIComponent(id)+"/account",{credentials:"same-origin",cache:"no-store"},25000);
+  const dateInput=$("#accountDate");dateInput.value=indiaDateKey(new Date());
+  const r=await fetchWithTimeout("/api/admin/demo-players/"+encodeURIComponent(accountId)+"/account?date="+encodeURIComponent(dateInput.value),{credentials:"same-origin",cache:"no-store"},25000);
   const d=await r.json().catch(()=>({}));
   if(!r.ok)throw new Error(d.error||"खाता लोड नहीं हुआ।");
   const p=d.player;$("#name").textContent=p.name||"Demo User";
-  $("#profile").innerHTML=[
-   ["मोबाइल",p.mobile],["Email",p.email||"—"],["स्थिति",p.status],["Wallet Balance",money(p.walletPoints)+" Demo Points"],["Registration",date(p.createdAt)],["Approved",date(p.approvedAt)]
-  ].map(x=>'<div class="account-stat"><small>'+esc(x[0])+'</small><b>'+esc(x[1])+'</b></div>').join("");
-  const dateKey=v=>{if(!v)return "";const d=new Date(v);if(Number.isNaN(d.getTime()))return "";return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);};
-  const todayKey=dateKey(new Date());
-  const dateInput=$("#accountDate");dateInput.value=todayKey;
-  function renderDateView(){
-   const selected=dateInput.value||todayKey;
-   const dayPlays=d.plays.filter(x=>dateKey(x.createdAt)===selected);
-   const dayTransactions=d.transactions.filter(x=>dateKey(x.createdAt)===selected).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
-   const dayRedeems=d.redeemRequests.filter(x=>dateKey(x.createdAt)===selected).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
-   const sortedPlays=[...dayPlays].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
-   const playGroups=[];
-   sortedPlays.forEach(x=>{
-    const key=[x.market,x.status,x.result||"",x.playType||"NUMBER",dateKey(x.createdAt)].join("|");
-    let g=playGroups.find(g=>g.key===key);
-    if(!g){g={key,rows:[]};playGroups.push(g);}
-    g.rows.push(x);
-   });
-   playGroups.sort((a,b)=>new Date(b.rows[0].createdAt)-new Date(a.rows[0].createdAt));
-   $("#playCount").textContent="("+dayPlays.length+" Plays · "+playGroups.length+" Groups)";
-   $("#plays").innerHTML=playGroups.map(g=>{
-    const first=g.rows[0],count=g.rows.length,total=g.rows.reduce((sum,x)=>sum+Number(x.points||0),0);
-    const byNumber=new Map();g.rows.forEach(x=>{const label=x.playType==="LINE"?"Line "+x.lineDigit:String(x.number);byNumber.set(label,(byNumber.get(label)||0)+Number(x.points||0));});const stakeGroups=new Map();byNumber.forEach((points,label)=>{const k=String(points);if(!stakeGroups.has(k))stakeGroups.set(k,[]);stakeGroups.get(k).push(label);});const numberLabel=[...stakeGroups.entries()].map(([points,labels])=>labels.join(", ")+" — "+money(points)+" Points").join(" · ");
-    const stake=count>1?money(first.points)+" × "+count+" = "+money(total):money(total);
-    return '<tr><td>'+esc(date(first.createdAt))+'</td><td>'+esc(first.market)+'</td><td>'+esc(numberLabel)+'</td><td>'+stake+' Demo Points</td><td>'+esc(first.status)+'</td></tr>';
-   }).join("")||'<tr><td colspan="5">इस तारीख को कोई Play नहीं मिली।</td></tr>';
-   const marketNames=[...new Set(dayPlays.map(x=>String(x.market||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"hi"));
-   const marketTx=new Map(marketNames.map(name=>[name,{market:name,debit:0,refund:0}]));
-   const otherTx={market:"अन्य Wallet",debit:0,refund:0};
-   dayTransactions.forEach(x=>{
-    const reason=String(x.reason||"");
-    const market=marketNames.find(name=>reason.toLowerCase().includes(name.toLowerCase()));
-    const bucket=market?marketTx.get(market):otherTx;
-    if(x.type==="DEBIT")bucket.debit+=Number(x.amount||0);
-    else if(x.type==="CREDIT"&&market&&/refund|not ok/i.test(reason))bucket.refund+=Number(x.amount||0);
-   });
-   const walletSummary=[...marketTx.values()].filter(x=>x.debit||x.refund);
-   $("#marketWallet").innerHTML=walletSummary.map(x=>'<tr><td><b>'+esc(x.market)+'</b></td><td>'+money(x.debit)+'</td><td>+'+money(x.refund)+'</td><td><b>'+money(Math.max(0,x.debit-x.refund))+'</b></td></tr>').join("")+(otherTx.debit||otherTx.refund?'<tr><td>'+esc(otherTx.market)+'</td><td>'+money(otherTx.debit)+'</td><td>+'+money(otherTx.refund)+'</td><td>'+money(Math.max(0,otherTx.debit-otherTx.refund))+'</td></tr>':"")||'<tr><td colspan="4">इस तारीख का Market-wise Wallet हिसाब उपलब्ध नहीं है।</td></tr>';
-   $("#txCount").textContent="("+dayTransactions.length+")";
-   $("#transactions").innerHTML=dayTransactions.map(x=>'<tr><td>'+esc(date(x.createdAt))+'</td><td>'+esc(String(x.reason||"—").replace(/^Demo Play\\s*·\\s*/i,""))+'</td><td>'+esc(x.type)+'</td><td>'+(x.type==="CREDIT"?"+":"−")+money(x.amount)+'</td></tr>').join("")||'<tr><td colspan="4">इस तारीख को कोई Wallet Transaction नहीं मिली।</td></tr>';
-   $("#redeemCount").textContent="("+dayRedeems.length+")";
-   $("#redeems").innerHTML=dayRedeems.map(x=>'<tr><td>'+esc(date(x.createdAt))+'</td><td>'+money(x.points)+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.adminNote||"—")+'</td></tr>').join("")||'<tr><td colspan="4">इस तारीख को कोई Redeem Request नहीं है।</td></tr>';
-  }
-  dateInput.addEventListener("change",renderDateView);
-  renderDateView();
-  status.hidden=true;
-  $("#account").hidden=false;
-
+  $("#profile").innerHTML=[["मोबाइल",p.mobile],["Email",p.email||"—"],["स्थिति",p.status],["Wallet Balance",money(p.walletPoints)+" Demo Points"],["Registration",date(p.createdAt)],["Approved",date(p.approvedAt)]].map(x=>'<div class="account-stat"><small>'+esc(x[0])+'</small><b>'+esc(x[1])+'</b></div>').join("");
+  renderDateView(d);$("#account").hidden=false;status.hidden=true;
+  dateInput.addEventListener("change",()=>loadDate(dateInput.value));
  }catch(e){showError(e.message||"खाता लोड नहीं हो पाया।");}
 }
 load();
