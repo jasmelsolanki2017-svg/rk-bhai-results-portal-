@@ -38,19 +38,22 @@
       },
       "demoPlays": {
         ".indexOn": [
-          "playerId"
+          "playerId",
+          "playDate"
         ],
         ".read": "auth != null && auth.token.role == 'demo_player' && query.orderByChild == 'playerId' && query.equalTo == auth.uid && query.limitToLast <= 200"
       },
       "demoTransactions": {
         ".indexOn": [
-          "playerId"
+          "playerId",
+          "createdAt"
         ],
         ".read": "auth != null && auth.token.role == 'demo_player' && query.orderByChild == 'playerId' && query.equalTo == auth.uid && query.limitToLast <= 200"
       },
       "demoRedeemRequests": {
         ".indexOn": [
-          "playerId"
+          "playerId",
+          "createdAt"
         ],
         ".read": "auth != null && auth.token.role == 'demo_player' && query.orderByChild == 'playerId' && query.equalTo == auth.uid && query.limitToLast <= 100"
       },
@@ -79,19 +82,23 @@
       },
       "demoPlays": {
         ".indexOn": [
-          "playerId"
+          "playerId",
+          "playDate",
+          "market"
         ],
         ".read": "auth != null && auth.token.role == 'demo_player' && query.orderByChild == 'playerId' && query.equalTo == auth.uid && query.limitToLast <= 200"
       },
       "demoTransactions": {
         ".indexOn": [
-          "playerId"
+          "playerId",
+          "createdAt"
         ],
         ".read": "auth != null && auth.token.role == 'demo_player' && query.orderByChild == 'playerId' && query.equalTo == auth.uid && query.limitToLast <= 200"
       },
       "demoRedeemRequests": {
         ".indexOn": [
-          "playerId"
+          "playerId",
+          "createdAt"
         ],
         ".read": "auth != null && auth.token.role == 'demo_player' && query.orderByChild == 'playerId' && query.equalTo == auth.uid && query.limitToLast <= 100"
       },
