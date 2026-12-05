@@ -7,6 +7,7 @@
 <main class="account-wrap"><section class="pro-welcome"><div><span class="eyebrow">ADMIN ONLY · READ ONLY</span><h1>👤 Demo User का पूरा खाता</h1><p>यहाँ से User की जानकारी, Plays, Wallet और Redeem Requests देखें।</p></div><a class="pro-back" href="/admin-demo-users.html">← वापस</a></section>
 <div id="status" role="status" aria-live="polite">खाता लोड हो रहा है…</div><div id="account" hidden>
 <section class="account-card"><h2 id="name">Demo User</h2><div class="account-grid" id="profile"></div></section>
+<section class="account-card"><h3>📅 तारीख के अनुसार खाता</h3><label for="accountDate" class="muted">रिकॉर्ड देखने की तारीख चुनें</label><input id="accountDate" type="date" style="display:block;margin-top:8px;padding:10px;border:1px solid #8c7540;border-radius:8px;background:#211a0d;color:#f4e5bd;max-width:100%;"></section>
 <section class="account-card"><h3>🎮 Play History <span id="playCount"></span></h3><div class="account-table-wrap"><table><thead><tr><th>तारीख / समय</th><th>Market</th><th>Number</th><th>Points</th><th>Status</th></tr></thead><tbody id="plays"></tbody></table></div></section>
 <section class="account-card"><h3>📊 Market-wise Wallet हिसाब</h3><p class="muted">हर Market के Debit, Refund और Net खर्च का अलग हिसाब।</p><div class="account-table-wrap"><table><thead><tr><th>Market</th><th>कुल लगाए</th><th>Refund</th><th>Net खर्च</th></tr></thead><tbody id="marketWallet"></tbody></table></div></section><section class="account-card"><h3>💳 Wallet Transactions <span id="txCount"></span></h3><div class="account-table-wrap"><table><thead><tr><th>तारीख / समय</th><th>विवरण</th><th>Type</th><th>Points</th></tr></thead><tbody id="transactions"></tbody></table></div></section>
 <section class="account-card"><h3>🎁 Redeem Requests <span id="redeemCount"></span></h3><div class="account-table-wrap"><table><thead><tr><th>तारीख / समय</th><th>Points</th><th>Status</th><th>Admin Note</th></tr></thead><tbody id="redeems"></tbody></table></div></section>
@@ -36,41 +37,50 @@ async function load(){
   $("#profile").innerHTML=[
    ["मोबाइल",p.mobile],["Email",p.email||"—"],["स्थिति",p.status],["Wallet Balance",money(p.walletPoints)+" Demo Points"],["Registration",date(p.createdAt)],["Approved",date(p.approvedAt)]
   ].map(x=>'<div class="account-stat"><small>'+esc(x[0])+'</small><b>'+esc(x[1])+'</b></div>').join("");
-  const sortedPlays=[...d.plays].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
-  const playGroups=[];
-  sortedPlays.forEach(x=>{
-   const key=[x.market,x.status,x.result||"",x.playType||"NUMBER",new Date(x.createdAt).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"})].join("|");
-   let g=playGroups.find(g=>g.key===key);
-   if(!g){g={key,rows:[]};playGroups.push(g);}
-   g.rows.push(x);
-  });
-  playGroups.sort((a,b)=>new Date(b.rows[0].createdAt)-new Date(a.rows[0].createdAt));
-  $("#playCount").textContent="("+d.plays.length+" Plays · "+playGroups.length+" Groups)";
-  $("#plays").innerHTML=playGroups.map(g=>{
-   const first=g.rows[0],count=g.rows.length,total=g.rows.reduce((sum,x)=>sum+Number(x.points||0),0);
-   const numbers=[...new Set(g.rows.map(x=>String(x.number??"").trim()).filter(Boolean))].sort((a,b)=>Number(a)-Number(b));
-   const byNumber=new Map();g.rows.forEach(x=>{const label=x.playType==="LINE"?"Line "+x.lineDigit:String(x.number);byNumber.set(label,(byNumber.get(label)||0)+Number(x.points||0));});const stakeGroups=new Map();byNumber.forEach((points,label)=>{const k=String(points);if(!stakeGroups.has(k))stakeGroups.set(k,[]);stakeGroups.get(k).push(label);});const numberLabel=[...stakeGroups.entries()].map(([points,labels])=>labels.join(", ")+" — "+money(points)+" Points").join(" · ");
-   const stake=count>1?money(first.points)+" × "+count+" = "+money(total):money(total);
-   return '<tr><td>'+esc(date(first.createdAt))+'</td><td>'+esc(first.market)+'</td><td>'+esc(numberLabel)+'</td><td>'+stake+' Demo Points</td><td>'+esc(first.status)+'</td></tr>';
-  }).join("")||'<tr><td colspan="5">कोई Play नहीं मिली।</td></tr>';
-  const txRows=[...d.transactions].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
-  const marketNames=[...new Set(d.plays.map(x=>String(x.market||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"hi"));
-  const marketTx=new Map(marketNames.map(name=>[name,{market:name,debit:0,refund:0}]));
-  const otherTx={market:"अन्य Wallet",debit:0,refund:0};
-  txRows.forEach(x=>{
-   const reason=String(x.reason||"");
-   const market=marketNames.find(name=>reason.toLowerCase().includes(name.toLowerCase()));
-   const bucket=market?marketTx.get(market):otherTx;
-   if(x.type==="DEBIT")bucket.debit+=Number(x.amount||0);
-   else if(x.type==="CREDIT"&&market&&/refund|not ok/i.test(reason))bucket.refund+=Number(x.amount||0);
-  });
-  const walletSummary=[...marketTx.values()].filter(x=>x.debit||x.refund);
-  $("#marketWallet").innerHTML=walletSummary.map(x=>'<tr><td><b>'+esc(x.market)+'</b></td><td>'+money(x.debit)+'</td><td>+'+money(x.refund)+'</td><td><b>'+money(Math.max(0,x.debit-x.refund))+'</b></td></tr>').join("")+(otherTx.debit||otherTx.refund?'<tr><td>'+esc(otherTx.market)+'</td><td>'+money(otherTx.debit)+'</td><td>+'+money(otherTx.refund)+'</td><td>'+money(Math.max(0,otherTx.debit-otherTx.refund))+'</td></tr>':"")||'<tr><td colspan="4">अभी Market-wise Wallet Transaction उपलब्ध नहीं है।</td></tr>';
-  $("#txCount").textContent="("+txRows.length+")";
-  $("#transactions").innerHTML=txRows.map(x=>'<tr><td>'+esc(date(x.createdAt))+'</td><td>'+esc(String(x.reason||"—").replace(/^Demo Play\\s*·\\s*/i,""))+'</td><td>'+esc(x.type)+'</td><td>'+(x.type==="CREDIT"?"+":"−")+money(x.amount)+'</td></tr>').join("")||'<tr><td colspan="4">कोई Wallet Transaction नहीं मिली।</td></tr>';
-  $("#redeemCount").textContent="("+d.redeemRequests.length+")";
-  $("#redeems").innerHTML=d.redeemRequests.map(x=>'<tr><td>'+esc(date(x.createdAt))+'</td><td>'+money(x.points)+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.adminNote||"—")+'</td></tr>').join("")||'<tr><td colspan="4">कोई Redeem Request नहीं है।</td></tr>';
-  $("#status").hidden=true;$("#account").hidden=false;
+  const dateKey=v=>{if(!v)return "";const d=new Date(v);if(Number.isNaN(d.getTime()))return "";return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);};
+  const todayKey=dateKey(new Date());
+  const dateInput=$("#accountDate");dateInput.value=todayKey;
+  function renderDateView(){
+   const selected=dateInput.value||todayKey;
+   const dayPlays=d.plays.filter(x=>dateKey(x.createdAt)===selected);
+   const dayTransactions=d.transactions.filter(x=>dateKey(x.createdAt)===selected).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+   const dayRedeems=d.redeemRequests.filter(x=>dateKey(x.createdAt)===selected).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+   const sortedPlays=[...dayPlays].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt));
+   const playGroups=[];
+   sortedPlays.forEach(x=>{
+    const key=[x.market,x.status,x.result||"",x.playType||"NUMBER",dateKey(x.createdAt)].join("|");
+    let g=playGroups.find(g=>g.key===key);
+    if(!g){g={key,rows:[]};playGroups.push(g);}
+    g.rows.push(x);
+   });
+   playGroups.sort((a,b)=>new Date(b.rows[0].createdAt)-new Date(a.rows[0].createdAt));
+   $("#playCount").textContent="("+dayPlays.length+" Plays · "+playGroups.length+" Groups)";
+   $("#plays").innerHTML=playGroups.map(g=>{
+    const first=g.rows[0],count=g.rows.length,total=g.rows.reduce((sum,x)=>sum+Number(x.points||0),0);
+    const byNumber=new Map();g.rows.forEach(x=>{const label=x.playType==="LINE"?"Line "+x.lineDigit:String(x.number);byNumber.set(label,(byNumber.get(label)||0)+Number(x.points||0));});const stakeGroups=new Map();byNumber.forEach((points,label)=>{const k=String(points);if(!stakeGroups.has(k))stakeGroups.set(k,[]);stakeGroups.get(k).push(label);});const numberLabel=[...stakeGroups.entries()].map(([points,labels])=>labels.join(", ")+" — "+money(points)+" Points").join(" · ");
+    const stake=count>1?money(first.points)+" × "+count+" = "+money(total):money(total);
+    return '<tr><td>'+esc(date(first.createdAt))+'</td><td>'+esc(first.market)+'</td><td>'+esc(numberLabel)+'</td><td>'+stake+' Demo Points</td><td>'+esc(first.status)+'</td></tr>';
+   }).join("")||'<tr><td colspan="5">इस तारीख को कोई Play नहीं मिली।</td></tr>';
+   const marketNames=[...new Set(dayPlays.map(x=>String(x.market||"").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"hi"));
+   const marketTx=new Map(marketNames.map(name=>[name,{market:name,debit:0,refund:0}]));
+   const otherTx={market:"अन्य Wallet",debit:0,refund:0};
+   dayTransactions.forEach(x=>{
+    const reason=String(x.reason||"");
+    const market=marketNames.find(name=>reason.toLowerCase().includes(name.toLowerCase()));
+    const bucket=market?marketTx.get(market):otherTx;
+    if(x.type==="DEBIT")bucket.debit+=Number(x.amount||0);
+    else if(x.type==="CREDIT"&&market&&/refund|not ok/i.test(reason))bucket.refund+=Number(x.amount||0);
+   });
+   const walletSummary=[...marketTx.values()].filter(x=>x.debit||x.refund);
+   $("#marketWallet").innerHTML=walletSummary.map(x=>'<tr><td><b>'+esc(x.market)+'</b></td><td>'+money(x.debit)+'</td><td>+'+money(x.refund)+'</td><td><b>'+money(Math.max(0,x.debit-x.refund))+'</b></td></tr>').join("")+(otherTx.debit||otherTx.refund?'<tr><td>'+esc(otherTx.market)+'</td><td>'+money(otherTx.debit)+'</td><td>+'+money(otherTx.refund)+'</td><td>'+money(Math.max(0,otherTx.debit-otherTx.refund))+'</td></tr>':"")||'<tr><td colspan="4">इस तारीख का Market-wise Wallet हिसाब उपलब्ध नहीं है।</td></tr>';
+   $("#txCount").textContent="("+dayTransactions.length+")";
+   $("#transactions").innerHTML=dayTransactions.map(x=>'<tr><td>'+esc(date(x.createdAt))+'</td><td>'+esc(String(x.reason||"—").replace(/^Demo Play\\s*·\\s*/i,""))+'</td><td>'+esc(x.type)+'</td><td>'+(x.type==="CREDIT"?"+":"−")+money(x.amount)+'</td></tr>').join("")||'<tr><td colspan="4">इस तारीख को कोई Wallet Transaction नहीं मिली।</td></tr>';
+   $("#redeemCount").textContent="("+dayRedeems.length+")";
+   $("#redeems").innerHTML=dayRedeems.map(x=>'<tr><td>'+esc(date(x.createdAt))+'</td><td>'+money(x.points)+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.adminNote||"—")+'</td></tr>').join("")||'<tr><td colspan="4">इस तारीख को कोई Redeem Request नहीं है।</td></tr>';
+  }
+  dateInput.addEventListener("change",renderDateView);
+  renderDateView();
+
  }catch(e){showError(e.message||"खाता लोड नहीं हो पाया।");}
 }
 load();
