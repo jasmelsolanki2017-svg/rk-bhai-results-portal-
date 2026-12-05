@@ -313,7 +313,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     res.setHeader("Cache-Control","no-store");
     try {
       const playerId=clean(req.params.id),date=clean(req.query.date);
-      if(!/^\\d{4}-(0[1-9]|1[0-2])-([0-2]\\d|3[01])$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
+      if(!/^\d{4}-(0[1-9]|1[0-2])-([0-2]\d|3[01])$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
       const [year,month,day]=date.split("-").map(Number),check=new Date(Date.UTC(year,month-1,day));
       if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return res.status(400).json({error:"सही तारीख चुनें।"});
       const start=new Date(Date.UTC(year,month-1,day)-330*60000).toISOString();
