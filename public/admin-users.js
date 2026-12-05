@@ -156,10 +156,9 @@ $("#assignSelectedCity").addEventListener("click",async()=>{
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();try{const f=new FormData(e.target);await api("/api/admin/login",{method:"POST",body:JSON.stringify({username:f.get("username"),password:f.get("password")})});show(true);clearManagementLoadNotice();try{await refresh();}catch(err){show(true);showManagementLoadNotice(err);}}catch(err){$("#loginMsg").textContent=err.message;}});
 $("#createUserForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/admin/users",{method:"POST",body:JSON.stringify({name:f.get("name"),username:f.get("username"),mobile:f.get("mobile"),email:f.get("email"),expiresInDays:Number(f.get("expiresInDays"))})});e.target.reset();$("#userMsg").textContent="User बन गया। चुनी गई अवधि के बाद account अपने आप बंद हो जाएगा। Login Password: userlogin (पहली Login पर बदलना जरूरी)।";await refresh();}catch(err){$("#userMsg").textContent=err.message;}});
 document.addEventListener("click",async e=>{
- const resetAllDemo=e.target.closest("#resetAllDemoUsers");
  const settleAll=e.target.closest("#settleAllDemoPlays");
  const playOk=e.target.closest("[data-playok]"),playNotOk=e.target.closest("[data-playnotok]"),playNotOkGroup=e.target.closest("[data-playnotok-group]"),demoPoints=e.target.closest("[data-demopoints]"),demoPlayer=e.target.closest("[data-demoplayer]"),demoDelete=e.target.closest("[data-demodelete]"),assignany=e.target.closest("[data-assignanychartcity]"),city=e.target.closest("[data-city]"),editcity=e.target.closest("[data-editcity]"),returncity=e.target.closest("[data-returncity]"),hidecity=e.target.closest("[data-hidecity]"),deletecity=e.target.closest("[data-deletecity]"),toggle=e.target.closest("[data-toggle]"),del=e.target.closest("[data-delete]"),reset=e.target.closest("[data-reset]"),setdays=e.target.closest("[data-setdays]"),setdate=e.target.closest("[data-setdate]");
- if(!resetAllDemo&&!settleAll&&!playOk&&!playNotOk&&!playNotOkGroup&&!demoPoints&&!demoPlayer&&!demoDelete&&!assignany&&!city&&!editcity&&!returncity&&!hidecity&&!deletecity&&!toggle&&!del&&!reset&&!setdays&&!setdate)return;
+ if(!settleAll&&!playOk&&!playNotOk&&!playNotOkGroup&&!demoPoints&&!demoPlayer&&!demoDelete&&!assignany&&!city&&!editcity&&!returncity&&!hidecity&&!deletecity&&!toggle&&!del&&!reset&&!setdays&&!setdate)return;
  try{
   if(settleAll){
    if(!confirm("सभी Demo Users की Pending Plays को उपलब्ध प्रकाशित Results से मिलाकर Wallet हिसाब Settle करना है? जिन Market/तारीख का Result प्रकाशित नहीं है, वे Pending रहेंगी।"))return;
@@ -171,18 +170,6 @@ document.addEventListener("click",async e=>{
     await loadDemoPlays();await refreshDemoManagement();
    }catch(error){if(msg)msg.textContent="Settlement पूरा नहीं हुआ: "+error.message;throw error;}
    finally{settleAll.disabled=false;}
-  }
-  if(resetAllDemo){
-   const phrase=prompt("स्थायी Reset की पुष्टि के लिए बिल्कुल यही लिखें: DELETE ALL DEMO USERS");
-   if(phrase!=="DELETE ALL DEMO USERS")return;
-   if(!confirm("आखिरी पुष्टि: सभी Demo User Accounts और उनसे जुड़े सभी पुराने रिकॉर्ड हमेशा के लिए मिटा दिए जाएँ? Admin, Results और Game Settings सुरक्षित रहेंगे।"))return;
-   resetAllDemo.disabled=true;
-   $("#demoResetMsg").textContent="सभी Demo रिकॉर्ड सुरक्षित Database Transaction में हटाए जा रहे हैं…";
-   const result=await api("/api/admin/demo-players/reset-all",{method:"POST",body:JSON.stringify({confirmation:phrase})});
-   $("#demoResetMsg").textContent="Reset पूरा: "+result.deleted.players+" Accounts, "+result.deleted.plays+" Plays, "+result.deleted.walletTransactions+" Wallet Transactions और "+result.deleted.redeemRequests+" Redeem Requests हटाए गए।";
-   alert($("#demoResetMsg").textContent);
-   await refresh();
-   resetAllDemo.disabled=false;
   }
   if(playOk){if(!confirm("इस Demo Play Group को OK करके User को Accepted दिखाना है? Result Settlement प्रकाशित Result आने पर सामान्य रूप से होगा।"))return;const result=await api("/api/admin/demo-plays/"+encodeURIComponent(playOk.dataset.playok)+"/ok",{method:"POST",body:JSON.stringify({})});alert("Play OK हो गई। "+(result.player?.name||"User")+" को Accepted स्थिति दिखाई देगी।");await loadDemoPlays();}
   if(playNotOk){if(!confirm("इस Play को Not OK करके "+(playNotOk.closest(".admin-row")?.querySelector(".admin-row-info p")?.textContent||"") +" के Points वापस User के Wallet में जोड़ने हैं?"))return;const result=await api("/api/admin/demo-plays/"+encodeURIComponent(playNotOk.dataset.playnotok)+"/not-ok",{method:"POST",body:JSON.stringify({})});alert(result.player.name+" की Play Not OK हुई। "+money(result.refunded)+" Points वापस Wallet में जोड़ दिए गए। नया Balance: "+money(result.player.walletPoints));await loadDemoPlays();}
