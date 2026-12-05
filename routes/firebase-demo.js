@@ -312,17 +312,28 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   adminRouter.get("/demo-players/:id/account",adminOnly,async(req,res)=>{
     res.setHeader("Cache-Control","no-store");
     try {
-      const playerId=clean(req.params.id);
+      const playerId=clean(req.params.id),date=clean(req.query.date);
+      if(!/^\\d{4}-(0[1-9]|1[0-2])-([0-2]\\d|3[01])$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
+      const [year,month,day]=date.split("-").map(Number),check=new Date(Date.UTC(year,month-1,day));
+      if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return res.status(400).json({error:"सही तारीख चुनें।"});
+      const start=new Date(Date.UTC(year,month-1,day)-330*60000).toISOString();
+      const end=new Date(Date.UTC(year,month-1,day+1)-330*60000-1).toISOString();
       const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Firebase से खाता डेटा आने में समय लग रहा है। कृपया दोबारा खोलें।")),20000));
       const load=async()=>{
         const p=await read(usersRef().child(playerId));
         if(!p)return {missing:true};
         const [plays,transactions,redeemRequests]=await Promise.all([
-          read(playsRef().orderByChild("playerId").equalTo(playerId)),
-          read(txRef().orderByChild("playerId").equalTo(playerId)),
-          read(redeemRef().orderByChild("playerId").equalTo(playerId))
+          read(playsRef().orderByChild("playDate").equalTo(date)),
+          read(txRef().orderByChild("createdAt").startAt(start).endAt(end)),
+          read(redeemRef().orderByChild("createdAt").startAt(start).endAt(end))
         ]);
-        return {player:safe({...p,passwordHash:undefined},playerId),plays:list(plays),transactions:list(transactions),redeemRequests:list(redeemRequests)};
+        return {
+          player:safe({...p,passwordHash:undefined},playerId),
+          date,
+          plays:list(plays).filter(x=>x.playerId===playerId),
+          transactions:list(transactions).filter(x=>x.playerId===playerId),
+          redeemRequests:list(redeemRequests).filter(x=>x.playerId===playerId)
+        };
       };
       const data=await Promise.race([load(),timeout]);
       if(data.missing)return res.status(404).json({error:"Demo User नहीं मिला।"});
