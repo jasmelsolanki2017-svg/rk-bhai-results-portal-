@@ -1,4 +1,10 @@
 const $=s=>document.querySelector(s);
+function setDefaultDemoPlayDate(){
+ const input=$("#demoPlayDateFilter");if(!input||input.value)return;
+ const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+ const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ input.value=p.year+"-"+p.month+"-"+p.day;
+}
 async function api(url,opts={}){const r=await fetch(url,{credentials:"same-origin",...opts,headers:{...(opts.body?{"Content-Type":"application/json"}:{}),...(opts.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok){const error=new Error(d.error||"Request failed");error.status=r.status;throw error;}return d;}
 function esc(v){return String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 function show(on){$("#loginBox").hidden=on;$("#managePanel").hidden=!on;}
@@ -192,4 +198,4 @@ document.addEventListener("click",async e=>{
 });
 function clearManagementLoadNotice(){const notice=$("#managementLoadNotice");if(notice)notice.remove();}
 function showManagementLoadNotice(error){let notice=$("#managementLoadNotice");if(!notice){notice=document.createElement("div");notice.id="managementLoadNotice";notice.className="admin-box";notice.style.marginBottom="14px";const panel=$("#managePanel");panel.insertBefore(notice,panel.firstChild);}const message=error?.message|| (error?.status===503?"Server/Database अभी अस्थायी रूप से उपलब्ध नहीं है। आपका Login सुरक्षित है—थोड़ी देर बाद Retry करें.":(error?.status>=500?"Server में अस्थायी समस्या है। आपका Login सुरक्षित है—Retry करें.":"नेटवर्क कनेक्शन में समस्या है। आपका Login सुरक्षित है—Retry करें."));notice.innerHTML="<strong>⚠️ User Management लोड नहीं हुआ</strong><p>"+esc(message)+"</p><button type=\"button\" id=\"retryManagementLoad\">🔄 Retry करें</button>";$("#retryManagementLoad").onclick=async()=>{notice.querySelector("button").disabled=true;try{await refresh();clearManagementLoadNotice();}catch(err){showManagementLoadNotice(err);}};}
-(async()=>{const isDemoPage=location.pathname.startsWith("/admin-demo-")||location.hash==="#demo-users";const isDemoPlaysPage=location.pathname==="/admin-demo-plays.html";showUserTab(isDemoPage?"demo":"portal");applyDemoPage();try{await api("/api/admin/session");show(true);try{await refresh();clearManagementLoadNotice();}catch(err){show(true);showManagementLoadNotice(err);}if(isDemoPlaysPage)await loadDemoPlays();}catch(err){if(err.status===401){show(false);$("#loginMsg").textContent=err.message||"Login required";}else{show(true);showManagementLoadNotice(err);}}})();
+(async()=>{const isDemoPage=location.pathname.startsWith("/admin-demo-")||location.hash==="#demo-users";const isDemoPlaysPage=location.pathname==="/admin-demo-plays.html";setDefaultDemoPlayDate();showUserTab(isDemoPage?"demo":"portal");applyDemoPage();try{await api("/api/admin/session");show(true);try{await refresh();clearManagementLoadNotice();}catch(err){show(true);showManagementLoadNotice(err);}if(isDemoPlaysPage)await loadDemoPlays();}catch(err){if(err.status===401){show(false);$("#loginMsg").textContent=err.message||"Login required";}else{show(true);showManagementLoadNotice(err);}}})();
