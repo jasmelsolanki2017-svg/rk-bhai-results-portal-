@@ -80,6 +80,8 @@ async function load(){
   }
   dateInput.addEventListener("change",renderDateView);
   renderDateView();
+  status.hidden=true;
+  $("#account").hidden=false;
 
  }catch(e){showError(e.message||"खाता लोड नहीं हो पाया।");}
 }
