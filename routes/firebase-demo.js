@@ -534,10 +534,14 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const city=await City.findOne({userId:req.portalUserId,cityName:/^Chandigarh City$/i,status:"approved"}).select("_id").lean();
     if(!city)return res.status(403).json({error:"यह पेज केवल Chandigarh City के assigned Super User के लिए है।"});
     const date=clean(req.query.date)||indiaDate();if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
-    const all=list(await playsRef().orderByChild("playDate").equalTo(date));const plays=all.filter(x=>x.market.toLowerCase()==="chandigarh city");
-    const grouped=new Map();for(const play of plays){const k=play.playerId;if(!grouped.has(k))grouped.set(k,{playerId:k,totalPoints:0,plays:0,pendingPoints:0,returnedPoints:0,actualNet:0});const g=grouped.get(k);const items=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];for(const x of items){const stake=Number(x.points??play.points??0),reward=x.status==="WIN"?stake*(x.playType==="LINE"?9.7:97):0;g.totalPoints+=stake;g.plays++;if(x.status==="PENDING")g.pendingPoints+=stake;if(x.status==="WIN"){g.returnedPoints+=reward;g.actualNet+=reward-stake;}else if(x.status==="NO MATCH")g.actualNet-=stake;}}
-    const allUsers=await read(usersRef());const users=[...grouped.values()].map(x=>({...x,name:allUsers?.[x.playerId]?.name||"Demo User"})).sort((a,b)=>b.totalPoints-a.totalPoints);
-    res.json({ok:true,market:"Chandigarh City",date,users,totals:{users:users.length,points:users.reduce((s,x)=>s+x.totalPoints,0),plays:users.reduce((s,x)=>s+x.plays,0)}});
+    const allUsers=await read(usersRef())||{};
+    // Start with every registered Demo Player so users with no play on this date
+    // remain visible with zero totals in the Super User report.
+    const grouped=new Map(Object.entries(allUsers).map(([playerId,p])=>[playerId,{playerId,name:p?.name||"Demo User",totalPoints:0,plays:0,pendingPoints:0,returnedPoints:0,actualNet:0}]));
+    const all=list(await playsRef().orderByChild("playDate").equalTo(date));const plays=all.filter(x=>clean(x.market).toLowerCase()==="chandigarh city");
+    for(const play of plays){const k=String(play.playerId||"");if(!grouped.has(k))grouped.set(k,{playerId:k,name:"Deleted User",totalPoints:0,plays:0,pendingPoints:0,returnedPoints:0,actualNet:0});const g=grouped.get(k);const items=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];for(const x of items){if(!["PENDING","WIN","NO MATCH"].includes(x.status))continue;const stake=Number(x.points??play.points??0),reward=x.status==="WIN"?stake*(x.playType==="LINE"?9.7:97):0;g.totalPoints+=stake;g.plays++;if(x.status==="PENDING")g.pendingPoints+=stake;if(x.status==="WIN"){g.returnedPoints+=reward;g.actualNet+=reward-stake;}else if(x.status==="NO MATCH")g.actualNet-=stake;}}
+    const users=[...grouped.values()].sort((a,b)=>b.totalPoints-a.totalPoints||String(a.name).localeCompare(String(b.name),"en"));
+    res.setHeader("Cache-Control","no-store").json({ok:true,market:"Chandigarh City",date,users,totals:{users:users.length,points:users.reduce((s,x)=>s+x.totalPoints,0),plays:users.reduce((s,x)=>s+x.plays,0)}});
   });
   userRouter.get("/chandigarh-demo-users/:id",userOnly,async(req,res)=>{
     const city=await City.findOne({userId:req.portalUserId,cityName:/^Chandigarh City$/i,status:"approved"}).select("_id").lean();
