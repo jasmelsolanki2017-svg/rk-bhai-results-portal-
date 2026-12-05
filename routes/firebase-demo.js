@@ -27,9 +27,14 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   const mobileKey = mobile => mobile;
   const read = async ref => (await ref.once("value")).val();
   const list = value => Object.entries(value || {}).map(([key, value]) => safe(value, key));
+  const dateIndexFields = (playerId, date) => {
+    const day = clean(date).slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(day) ? { playerDateKey: playerId + "|" + day, playerMonthKey: playerId + "|" + day.slice(0, 7) } : {};
+  };
+  const timestampIndexFields = (playerId, timestamp) => dateIndexFields(playerId, indiaDateFor(timestamp));
   const writeTx = async (playerId, type, amount, reason) => {
-    const key = txRef().push().key;
-    await txRef().child(key).set({ playerId, type, amount, reason, createdAt: now() });
+    const key = txRef().push().key, createdAt = now();
+    await txRef().child(key).set({ playerId, type, amount, reason, createdAt, ...timestampIndexFields(playerId, createdAt) });
     return key;
   };
   // Prime RTDB's local cache before transactions so an initial null callback
@@ -154,7 +159,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     if (!p || points > Number(p.walletPoints || 0)) return res.status(400).json({ error: "आपके पास इतने उपलब्ध Demo Points नहीं हैं।" });
     const all = await read(redeemRef().orderByChild("playerId").equalTo(req.demoPlayer.id));
     if (list(all).some(x => ["PENDING","PROCESSING"].includes(x.status))) return res.status(409).json({ error: "आपकी एक Redeem Request पहले से Pending है। उसके निर्णय के बाद नई Request भेजें।" });
-    const key = redeemRef().push().key, request = { playerId: req.demoPlayer.id, points, status: "PENDING", adminNote: "", createdAt: now(), reviewedAt: null };
+    const key = redeemRef().push().key, createdAt = now(), request = { playerId: req.demoPlayer.id, points, status: "PENDING", adminNote: "", createdAt, ...timestampIndexFields(req.demoPlayer.id, createdAt), reviewedAt: null };
     await redeemRef().child(key).set(request);
     res.status(201).json({ ok: true, request: safe(request, key), message: "Redeem Request Admin को भेज दी गई है।" });
   });
@@ -201,11 +206,11 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     }
     const key=playsRef().push().key,stamp=now();
     const labels=selections.map(x=>x.playType==="LINE"?"Line "+x.lineDigit:x.number);
-    const group={playerId:req.demoPlayer.id,market,playType:"GROUP",number:selections[0].number,lineDigit:null,selections,selectionCount:selections.length,points:total,totalPoints:total,status:"PENDING",playDate:date,result:"",createdAt:stamp,resolvedAt:null};
+    const group={playerId:req.demoPlayer.id,market,playType:"GROUP",number:selections[0].number,lineDigit:null,selections,selectionCount:selections.length,points:total,totalPoints:total,status:"PENDING",playDate:date,...dateIndexFields(req.demoPlayer.id,date),result:"",createdAt:stamp,resolvedAt:null};
     try{
       await db().update({
         ["demoPlays/"+key]:group,
-        ["demoTransactions/"+txRef().push().key]:{playerId:req.demoPlayer.id,type:"DEBIT",amount:total,reason:"Demo Play · "+market+" · "+labels.join(", ")+" · Group",createdAt:stamp}
+        ["demoTransactions/"+txRef().push().key]:{playerId:req.demoPlayer.id,type:"DEBIT",amount:total,reason:"Demo Play · "+market+" · "+labels.join(", ")+" · Group",createdAt:stamp,...timestampIndexFields(req.demoPlayer.id,stamp)}
       });
     }catch(e){await pRef.transaction(p=>p?{...p,walletPoints:Number(p.walletPoints||0)+total}:p);throw e;}
     res.status(201).json({ok:true,walletPoints:Number(debit.snapshot.val().walletPoints),count:selections.length,totalPoints:total,groupId:key});
@@ -243,7 +248,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       });
       if(!refund.committed)throw new Error("Demo wallet auto-refund transaction failed");
       if(!walletBefore.refundedPlayIds?.[key]&&refund.snapshot.val()?.refundedPlayIds?.[key]){
-        await txRef().child("refund_"+key).set({playerId:p.playerId,type:"CREDIT",amount,reason:"Auto NOT OK refund · Admin approval pending · "+p.market,createdAt:stamp});
+        await txRef().child("refund_"+key).set({playerId:p.playerId,type:"CREDIT",amount,reason:"Auto NOT OK refund · Admin approval pending · "+p.market,createdAt:stamp,...timestampIndexFields(p.playerId,stamp)});
       }
       const rejectedSelections=(Array.isArray(p.selections)?p.selections:[]).map(x=>({...x,status:"NOT OK",result:String(result.resultText||"")}));
       await playRef.transaction(current=>current&&current.status==="PENDING"?{...current,selections:rejectedSelections,status:"NOT OK",adminReviewStatus:"NOT OK",adminReviewReason:"AUTO_REJECTED_NO_ADMIN_OK",result:String(result.resultText||""),refundedPoints:amount,resolvedAt:stamp}:current);
@@ -265,7 +270,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
         return {...account,walletPoints:Number(account.walletPoints||0)+reward,settledPlayIds:{...settled,[key]:true}};
       });
       if(!wallet.committed)throw new Error("Demo wallet settlement transaction failed");
-      await txRef().child("settlement_"+key).set({playerId:p.playerId,type:"CREDIT",amount:reward,reason:"Winning reward · "+p.market+" · "+evaluated.filter(x=>x.status==="WIN").map(x=>x.playType==="LINE"?"Line "+x.lineDigit:x.number).join(", "),createdAt:stamp});
+      await txRef().child("settlement_"+key).set({playerId:p.playerId,type:"CREDIT",amount:reward,reason:"Winning reward · "+p.market+" · "+evaluated.filter(x=>x.status==="WIN").map(x=>x.playType==="LINE"?"Line "+x.lineDigit:x.number).join(", "),createdAt:stamp,...timestampIndexFields(p.playerId,stamp)});
     }
     await playRef.transaction(current=>current&&current.status==="PENDING"?{...current,selections:evaluated.map(({reward,...x})=>x),status,result:String(result.resultText||""),rewardPoints:reward,resolvedAt:stamp}:current);
   }
@@ -309,6 +314,30 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     await db().update(deletes);
     res.json({ok:true,deleted:{players:Object.keys(u||{}).length,plays:Object.keys(p||{}).length,walletTransactions:Object.keys(t||{}).length,redeemRequests:Object.keys(r||{}).length},message:"All Demo User records deleted. Demo game settings preserved."});
   });
+  // Backfill composite player/date indexes lazily for one player. This is a one-time
+  // per-player read of their own records; subsequent daily/monthly views are indexed.
+  async function ensurePlayerDateIndexes(playerId) {
+    const [plays, transactions, redeems] = await Promise.all([
+      read(playsRef().orderByChild("playerId").equalTo(playerId)),
+      read(txRef().orderByChild("playerId").equalTo(playerId)),
+      read(redeemRef().orderByChild("playerId").equalTo(playerId))
+    ]);
+    const updates = {};
+    const addIndexes = (collection, rows, getDate) => {
+      for (const [key, row] of Object.entries(rows || {})) {
+        const date = getDate(row);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ""))) continue;
+        const fields = dateIndexFields(playerId, date);
+        if (row.playerDateKey !== fields.playerDateKey) updates[collection + "/" + key + "/playerDateKey"] = fields.playerDateKey;
+        if (row.playerMonthKey !== fields.playerMonthKey) updates[collection + "/" + key + "/playerMonthKey"] = fields.playerMonthKey;
+      }
+    };
+    addIndexes("demoPlays", plays, row => row.playDate || indiaDateFor(row.createdAt));
+    addIndexes("demoTransactions", transactions, row => indiaDateFor(row.createdAt));
+    addIndexes("demoRedeemRequests", redeems, row => indiaDateFor(row.createdAt));
+    if (Object.keys(updates).length) await db().update(updates);
+  }
+
   adminRouter.get("/demo-players/:id/account",adminOnly,async(req,res)=>{
     res.setHeader("Cache-Control","no-store");
     try {
@@ -316,23 +345,23 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       if(!/^\d{4}-(0[1-9]|1[0-2])-([0-2]\d|3[01])$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
       const [year,month,day]=date.split("-").map(Number),check=new Date(Date.UTC(year,month-1,day));
       if(check.getUTCFullYear()!==year||check.getUTCMonth()!==month-1||check.getUTCDate()!==day)return res.status(400).json({error:"सही तारीख चुनें।"});
-      const start=new Date(Date.UTC(year,month-1,day)-330*60000).toISOString();
-      const end=new Date(Date.UTC(year,month-1,day+1)-330*60000-1).toISOString();
       const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error("Firebase से खाता डेटा आने में समय लग रहा है। कृपया दोबारा खोलें।")),20000));
       const load=async()=>{
         const p=await read(usersRef().child(playerId));
         if(!p)return {missing:true};
+        await ensurePlayerDateIndexes(playerId);
+        const dateKey=playerId+"|"+date;
         const [plays,transactions,redeemRequests]=await Promise.all([
-          read(playsRef().orderByChild("playDate").equalTo(date)),
-          read(txRef().orderByChild("createdAt").startAt(start).endAt(end)),
-          read(redeemRef().orderByChild("createdAt").startAt(start).endAt(end))
+          read(playsRef().orderByChild("playerDateKey").equalTo(dateKey)),
+          read(txRef().orderByChild("playerDateKey").equalTo(dateKey)),
+          read(redeemRef().orderByChild("playerDateKey").equalTo(dateKey))
         ]);
         return {
           player:safe({...p,passwordHash:undefined},playerId),
           date,
-          plays:list(plays).filter(x=>x.playerId===playerId),
-          transactions:list(transactions).filter(x=>x.playerId===playerId),
-          redeemRequests:list(redeemRequests).filter(x=>x.playerId===playerId)
+          plays:list(plays),
+          transactions:list(transactions),
+          redeemRequests:list(redeemRequests)
         };
       };
       const data=await Promise.race([load(),timeout]);
@@ -345,9 +374,14 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   });
   adminRouter.get("/demo-players/:id/ledger",adminOnly,async(req,res)=>{
     const month=clean(req.query.month);if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return res.status(400).json({error:"सही महीना चुनें।"});
-    const p=await read(usersRef().child(req.params.id));if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
-    const [plays,tx]=await Promise.all([read(playsRef().orderByChild("playerId").equalTo(req.params.id)),read(txRef().orderByChild("playerId").equalTo(req.params.id))]);
-    const rows=list(plays).filter(x=>String(x.playDate||"").startsWith(month)).sort((a,b)=>a.playDate.localeCompare(b.playDate)||a.market.localeCompare(b.market));
+    const playerId=clean(req.params.id),p=await read(usersRef().child(playerId));if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
+    await ensurePlayerDateIndexes(playerId);
+    const monthKey=playerId+"|"+month;
+    const [plays,tx]=await Promise.all([
+      read(playsRef().orderByChild("playerMonthKey").equalTo(monthKey)),
+      read(txRef().orderByChild("playerMonthKey").equalTo(monthKey))
+    ]);
+    const rows=list(plays).sort((a,b)=>a.playDate.localeCompare(b.playDate)||a.market.localeCompare(b.market));
     const markets=new Map(),totals={plays:0,staked:0,returned:0,wins:0,losses:0,pending:0,net:0};
     for(const x of rows){
       const selections=Array.isArray(x.selections)&&x.selections.length?x.selections:[{number:x.number,playType:x.playType,lineDigit:x.lineDigit,points:x.points,status:x.status}],stake=selections.reduce((n,v)=>n+Number(v.points||0),0),returned=selections.reduce((n,v)=>n+(v.status==="WIN"?Number(v.points||0)*(v.playType==="LINE"?9.7:97):v.status==="NOT OK"?Number(v.points||0):0),0),wins=selections.filter(v=>v.status==="WIN").length,losses=selections.filter(v=>v.status==="NO MATCH").length,pending=selections.filter(v=>v.status==="PENDING").length;
@@ -356,7 +390,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       const detail={selections,points:stake,status:x.status,result:x.result,createdAt:x.createdAt};group.days.get(x.playDate).details.push(detail);
       for(const row of [group.days.get(x.playDate),group.totals,totals]){row.plays+=selections.length;row.staked+=stake;row.returned+=returned;row.wins+=wins;row.losses+=losses;row.pending+=pending;row.net=row.returned-row.staked;}
     }
-    const txRows=list(tx).filter(x=>String(x.createdAt||"").startsWith(month)).map(x=>({date:indiaDateFor(x.createdAt),type:x.type,amount:x.amount,reason:String(x.reason||"").replace(/^Demo Play\s*·\s*/i,"")}));
+    const txRows=list(tx).map(x=>({date:indiaDateFor(x.createdAt),type:x.type,amount:x.amount,reason:String(x.reason||"").replace(/^Demo Play\s*·\s*/i,"")}));
     res.json({ok:true,player:{name:p.name,mobile:p.mobile},month,totals,markets:[...markets.values()].map(x=>({...x,days:[...x.days.values()]})),walletTransactions:txRows});
   });
   adminRouter.patch("/demo-players/:id",adminOnly,async(req,res)=>{
@@ -442,7 +476,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     });
     if(!credit.committed)return res.status(404).json({error:"Demo User Wallet update नहीं हो पाया।"});
     const didRefund=!alreadyRefunded&&!!credit.snapshot.val()?.refundedPlayIds?.[req.params.id];
-    if(didRefund)await txRef().child("refund_"+req.params.id).set({playerId:play.playerId,type:"CREDIT",amount,reason:"Not OK refund · "+play.market,createdAt:now()});
+    if(didRefund){const createdAt=now();await txRef().child("refund_"+req.params.id).set({playerId:play.playerId,type:"CREDIT",amount,reason:"Not OK refund · "+play.market,createdAt,...timestampIndexFields(play.playerId,createdAt)});}
     await ref.transaction(current=>current&&current.status==="PENDING"?{...current,status:"NOT OK",adminReviewStatus:"NOT OK",adminReviewedAt:now(),selections:Array.isArray(current.selections)?current.selections.map(x=>({...x,status:"NOT OK"})):current.selections,resolvedAt:now()}:current);
     const account=credit.snapshot.val();res.json({ok:true,refunded:didRefund?amount:0,player:{name:account?.name||"Demo User",walletPoints:Number(account?.walletPoints||0)}});
   });
