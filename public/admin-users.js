@@ -28,10 +28,11 @@ $("#loadDemoLedger").addEventListener("click",loadDemoLedger);
 
 $("#loadDemoPlays").addEventListener("click",loadDemoPlays);
 async function loadDemoPlays(){
- const msg=$("#demoPlaysMsg"),out=$("#demoPlaysList"),status=$("#demoPlayStatusFilter")?.value||"PENDING",userId=$("#demoPlayUserFilter")?.value||"";
+ const msg=$("#demoPlaysMsg"),out=$("#demoPlaysList"),status=$("#demoPlayStatusFilter")?.value||"PENDING",userId=$("#demoPlayUserFilter")?.value||"",date=$("#demoPlayDateFilter")?.value||"";
+ if(!date){msg.textContent="पहले तारीख चुनें।";return;}
  msg.textContent="Plays लोड हो रही हैं…";out.innerHTML="";
  try{
-  const d=await api("/api/admin/demo-plays?status="+encodeURIComponent(status));
+  const d=await api("/api/admin/demo-plays?status="+encodeURIComponent(status)+"&date="+encodeURIComponent(date));
   const allPlays=d.plays||[],plays=userId?allPlays.filter(p=>String(p.playerId?._id||"")===String(userId)):allPlays;
   const userLabel=userId?($("#demoPlayUserFilter")?.selectedOptions[0]?.textContent||"चुना हुआ User"):"सभी Demo Users";
   msg.textContent=userLabel+" · कुल "+plays.length+" Groups";
@@ -42,11 +43,12 @@ async function loadDemoPlays(){
    const details=[...stakeGroups.entries()].map(([points,labels])=>labels.join(", ")+" — "+money(points)+" Points").join(" · ");
    return {time:new Date(p.createdAt).getTime(),html:'<article class="admin-row"><div class="admin-row-info"><b>'+esc(p.playerId?.name||"Deleted User")+' · '+esc(p.playerId?.mobile||"")+'</b><p>'+esc(p.market)+' · '+esc(p.playDate)+' · '+esc(details)+' · कुल '+money(total)+' Points · <strong>'+esc(p.status)+'</strong> · Admin: <strong>'+(p.adminReviewStatus==="OK"?"OK · Accepted":p.adminReviewStatus==="NOT OK"?"NOT OK · Rejected":"Pending")+'</strong> · '+items.length+' नंबर/लाइन · एक Group</p></div><div class="actions">'+(p.status==="PENDING"&&p.adminReviewStatus!=="OK"?'<button type="button" data-playok="'+esc(p._id)+'">OK · स्वीकार करें</button>':'')+(p.status==="PENDING"?'<button type="button" class="danger" data-playnotok="'+esc(p._id)+'">Not OK · पूरे Group के Points वापस करें</button>':'')+'</div></article>'};
   }).sort((a,b)=>b.time-a.time);
-  msg.textContent=userLabel+" · "+plays.length+" हाल के Groups";
+  msg.textContent=date+" · "+userLabel+" · "+plays.length+" Groups";
   out.innerHTML=cards.length?cards.map(x=>x.html).join(""):'<p class="muted">कोई Play नहीं मिली।</p>';
  }catch(e){msg.textContent=e.message;}
 }
 
+function currentIndiaDate(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
 function currentIndiaMonth(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit"}).format(new Date());}
 function money(v){return Number(v||0).toLocaleString("en-IN",{maximumFractionDigits:1});}
 async function loadDemoLedger(){
@@ -80,6 +82,8 @@ async function refreshDemoManagement(){
  }
  const ledgerMonth=$("#demoLedgerMonth");
  if(ledgerMonth&&!ledgerMonth.value)ledgerMonth.value=currentIndiaMonth();
+ const playDate=$("#demoPlayDateFilter");
+ if(playDate&&!playDate.value)playDate.value=currentIndiaDate();
 }
 async function refresh(){
  const demoContext=location.pathname.startsWith("/admin-demo-")||location.hash==="#demo-users";
