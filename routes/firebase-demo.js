@@ -377,7 +377,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   adminRouter.get("/demo-players/:id/ledger",adminOnly,async(req,res)=>{
     const month=clean(req.query.month);if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return res.status(400).json({error:"सही महीना चुनें।"});
     const playerId=clean(req.params.id),p=await read(usersRef().child(playerId));if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
-    await ensurePlayerDateIndexes(playerId);
+    await ensurePlayerDateIndexes(playerId, p);
     const monthKey=playerId+"|"+month;
     const [plays,tx]=await Promise.all([
       read(playsRef().orderByChild("playerMonthKey").equalTo(monthKey)),
