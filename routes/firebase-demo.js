@@ -316,7 +316,8 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   });
   // Backfill composite player/date indexes lazily for one player. This is a one-time
   // per-player read of their own records; subsequent daily/monthly views are indexed.
-  async function ensurePlayerDateIndexes(playerId) {
+  async function ensurePlayerDateIndexes(playerId, player) {
+    if (player?.dateIndexesReady === true) return;
     const [plays, transactions, redeems] = await Promise.all([
       read(playsRef().orderByChild("playerId").equalTo(playerId)),
       read(txRef().orderByChild("playerId").equalTo(playerId)),
@@ -336,6 +337,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     addIndexes("demoTransactions", transactions, row => indiaDateFor(row.createdAt));
     addIndexes("demoRedeemRequests", redeems, row => indiaDateFor(row.createdAt));
     if (Object.keys(updates).length) await db().update(updates);
+    await usersRef().child(playerId).child("dateIndexesReady").set(true);
   }
 
   adminRouter.get("/demo-players/:id/account",adminOnly,async(req,res)=>{
@@ -349,7 +351,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       const load=async()=>{
         const p=await read(usersRef().child(playerId));
         if(!p)return {missing:true};
-        await ensurePlayerDateIndexes(playerId);
+        await ensurePlayerDateIndexes(playerId, p);
         const dateKey=playerId+"|"+date;
         const [plays,transactions,redeemRequests]=await Promise.all([
           read(playsRef().orderByChild("playerDateKey").equalTo(dateKey)),
