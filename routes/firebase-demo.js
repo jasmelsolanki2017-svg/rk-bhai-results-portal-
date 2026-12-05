@@ -413,7 +413,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   });
   adminRouter.get("/demo-plays",adminOnly,async(req,res)=>{
     const status=clean(req.query.status)||"PENDING",date=clean(req.query.date);
-    if(date&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
+    if(date&&!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
     const source=date?await playsRef().orderByChild("playDate").equalTo(date).once("value"):await playsRef().once("value");
     const rows=list(source.val());
     const plays=rows.filter(x=>!status||status==="ALL"||x.status===status).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,500);
