@@ -39,21 +39,27 @@
       "demoPlays": {
         ".indexOn": [
           "playerId",
-          "playDate"
+          "playDate",
+          "playerDateKey",
+          "playerMonthKey"
         ],
         ".read": "auth != null && auth.token.role == 'demo_player' && query.orderByChild == 'playerId' && query.equalTo == auth.uid && query.limitToLast <= 200"
       },
       "demoTransactions": {
         ".indexOn": [
           "playerId",
-          "createdAt"
+          "createdAt",
+          "playerDateKey",
+          "playerMonthKey"
         ],
         ".read": "auth != null && auth.token.role == 'demo_player' && query.orderByChild == 'playerId' && query.equalTo == auth.uid && query.limitToLast <= 200"
       },
       "demoRedeemRequests": {
         ".indexOn": [
           "playerId",
-          "createdAt"
+          "createdAt",
+          "playerDateKey",
+          "playerMonthKey"
         ],
         ".read": "auth != null && auth.token.role == 'demo_player' && query.orderByChild == 'playerId' && query.equalTo == auth.uid && query.limitToLast <= 100"
       },
@@ -84,21 +90,27 @@
         ".indexOn": [
           "playerId",
           "playDate",
-          "market"
+          "market",
+          "playerDateKey",
+          "playerMonthKey"
         ],
         ".read": "auth != null && auth.token.role == 'demo_player' && query.orderByChild == 'playerId' && query.equalTo == auth.uid && query.limitToLast <= 200"
       },
       "demoTransactions": {
         ".indexOn": [
           "playerId",
-          "createdAt"
+          "createdAt",
+          "playerDateKey",
+          "playerMonthKey"
         ],
         ".read": "auth != null && auth.token.role == 'demo_player' && query.orderByChild == 'playerId' && query.equalTo == auth.uid && query.limitToLast <= 200"
       },
       "demoRedeemRequests": {
         ".indexOn": [
           "playerId",
-          "createdAt"
+          "createdAt",
+          "playerDateKey",
+          "playerMonthKey"
         ],
         ".read": "auth != null && auth.token.role == 'demo_player' && query.orderByChild == 'playerId' && query.equalTo == auth.uid && query.limitToLast <= 100"
       },
