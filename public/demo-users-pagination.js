@@ -54,15 +54,9 @@
     page = Math.min(page, pages);
     const visible = new Set(filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE));
     cards.forEach(card => { card.hidden = !visible.has(card); });
-    const empty = list.querySelector(":scope > .demo-users-empty");
-    if (empty) empty.remove();
-    if (!filtered.length) {
-      const message = document.createElement("p");
-      message.className = "muted demo-users-empty";
-      message.textContent = cards.length ? "इस Search / Filter में कोई User नहीं मिला।" : "अभी कोई Demo registration नहीं है।";
-      list.appendChild(message);
-    }
-    pageInfo.textContent = filtered.length + " Users · Page " + page + " / " + pages;
+    pageInfo.textContent = filtered.length
+      ? filtered.length + " Users · Page " + page + " / " + pages
+      : (cards.length ? "इस Search / Filter में कोई User नहीं मिला।" : "अभी कोई Demo registration नहीं है।");
     prevButton.disabled = page <= 1;
     nextButton.disabled = page >= pages;
     document.getElementById("demoUsersPager").hidden = filtered.length <= PAGE_SIZE;
