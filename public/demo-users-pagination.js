@@ -7,7 +7,7 @@
   let list, searchInput, statusSelect, pageInfo, prevButton, nextButton;
   const style = document.createElement("style");
   style.textContent = `
-    #demoUsersPagerControls{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.55fr);gap:8px;margin:12px 0}
+    #demoPlayerRequests > .admin-row[hidden]{display:none!important}\n    #demoUsersPagerControls{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.55fr);gap:8px;margin:12px 0}
     #demoUsersPagerControls input,#demoUsersPagerControls select{width:100%;min-width:0;padding:10px;border:1px solid #75613e;border-radius:9px;background:#17130d;color:#f4e5bd}
     #demoUsersPager{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 4px;padding:8px 0}
     #demoUsersPager button{padding:8px 12px;border:1px solid #8c7540;border-radius:8px;background:#211a0d;color:#f4d58b}
