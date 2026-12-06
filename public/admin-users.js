@@ -32,6 +32,9 @@ function showUserTab(tab){
 }
 $("#loadDemoLedger").addEventListener("click",loadDemoLedger);
 
+
+/* Admin group play: exact winning numbers are green with a red ring */
+.demo-result-hit{display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:23px;padding:0 3px;margin:0 1px;border:2px solid #ef4444;border-radius:50%;color:#35df83!important;font-weight:900;text-decoration:none;line-height:1;background:#10251a;box-sizing:border-box;vertical-align:middle}
 $("#loadDemoPlays").addEventListener("click",loadDemoPlays);
 async function loadDemoPlays(){
  const msg=$("#demoPlaysMsg"),out=$("#demoPlaysList"),status=$("#demoPlayStatusFilter")?.value||"PENDING",userId=$("#demoPlayUserFilter")?.value||"",date=$("#demoPlayDateFilter")?.value||"";
@@ -44,10 +47,10 @@ async function loadDemoPlays(){
   msg.textContent=date+" · "+userLabel+" · कुल "+plays.length+" Groups";
   const cards=plays.map(p=>{
    const items=Array.isArray(p.selections)&&p.selections.length?p.selections:[p],total=items.reduce((sum,x)=>sum+Number(x.points||0),0);
-   const stakeByNumber=new Map();items.forEach(x=>{const label=x.playType==="LINE"?"Line "+x.lineDigit:String(x.number||"").padStart(2,"0");stakeByNumber.set(label,(stakeByNumber.get(label)||0)+Number(x.points||0));});
-   const stakeGroups=new Map();stakeByNumber.forEach((points,label)=>{const k=String(points);if(!stakeGroups.has(k))stakeGroups.set(k,[]);stakeGroups.get(k).push(label);});
+   const resultPairs=new Set((String(p.result||"").match(/\d{2}/g)||[]));
+   const stakeGroups=new Map();items.forEach(x=>{const isLine=x.playType==="LINE",value=isLine?"Line "+x.lineDigit:String(x.number||"").padStart(2,"0"),points=Number(x.points||0),key=String(points);if(!stakeGroups.has(key))stakeGroups.set(key,[]);const hit=!isLine&&resultPairs.has(value);stakeGroups.get(key).push(hit?'<span class="demo-result-hit" title="Published Result में आया नंबर">'+esc(value)+'</span>':esc(value));});
    const details=[...stakeGroups.entries()].map(([points,labels])=>labels.join(", ")+" — "+money(points)+" Points").join(" · ");
-   return {time:new Date(p.createdAt).getTime(),html:'<article class="admin-row"><div class="admin-row-info"><b>'+esc(p.playerId?.name||"Deleted User")+' · '+esc(p.playerId?.mobile||"")+'</b><p>'+esc(p.market)+' · '+esc(p.playDate)+' · '+esc(details)+' · कुल '+money(total)+' Points · <strong>'+esc(p.status)+'</strong> · Admin: <strong>'+(p.adminReviewStatus==="OK"?"OK · Accepted":p.adminReviewStatus==="NOT OK"?"NOT OK · Rejected":"Pending")+'</strong> · '+items.length+' नंबर/लाइन · एक Group</p></div><div class="actions">'+(p.status==="PENDING"&&p.adminReviewStatus!=="OK"?'<button type="button" data-playok="'+esc(p._id)+'">OK · स्वीकार करें</button>':'')+(p.status==="PENDING"?'<button type="button" class="danger" data-playnotok="'+esc(p._id)+'">Not OK · पूरे Group के Points वापस करें</button>':'')+'</div></article>'};
+   return {time:new Date(p.createdAt).getTime(),html:'<article class="admin-row"><div class="admin-row-info"><b>'+esc(p.playerId?.name||"Deleted User")+' · '+esc(p.playerId?.mobile||"")+'</b><p>'+esc(p.market)+' · '+esc(p.playDate)+' · '+details+' · '+(p.result?'Result: <strong>'+esc(p.result)+'</strong> · ':'')+'कुल '+money(total)+' Points · <strong>'+esc(p.status)+'</strong> · Admin: <strong>'+(p.adminReviewStatus==="OK"?"OK · Accepted":p.adminReviewStatus==="NOT OK"?"NOT OK · Rejected":"Pending")+'</strong> · '+items.length+' नंबर/लाइन · एक Group</p></div><div class="actions">'+(p.status==="PENDING"&&p.adminReviewStatus!=="OK"?'<button type="button" data-playok="'+esc(p._id)+'">OK · स्वीकार करें</button>':'')+(p.status==="PENDING"?'<button type="button" class="danger" data-playnotok="'+esc(p._id)+'">Not OK · पूरे Group के Points वापस करें</button>':'')+'</div></article>'};
   }).sort((a,b)=>b.time-a.time);
   msg.textContent=date+" · "+userLabel+" · "+plays.length+" Groups";
   out.innerHTML=cards.length?cards.map(x=>x.html).join(""):'<p class="muted">कोई Play नहीं मिली।</p>';
