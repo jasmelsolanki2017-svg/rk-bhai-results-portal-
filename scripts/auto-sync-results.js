@@ -14,7 +14,7 @@ const SOURCE_URLS = [
   "https://satta-superfast.com/",
   "https://sattaking.live/",
   // Verified direct monthly chart pages / result pages
-  "https://satta.live/record_chart/disawar_record_chart.php",
+  "https://satta.live/record_chart/gali_record_chart.php",
   "https://www.realsattaking.com/",
   "https://www.faridabadlucky.com/chart/new-disawar/" + new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit" }).format(new Date()),
   "https://www.delhilucky.com/chart/new-disawar/" + new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit" }).format(new Date()) + "?lang=hi",
