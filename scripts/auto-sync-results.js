@@ -488,7 +488,7 @@ function parseMarketValues(html, marketNames, targetDay = null) {
     "DESAWAR": ["DSWR", "DISAWER", "DESAWAR", "DESAWER"],
     "DESAWER": ["DSWR", "DISAWER", "DESAWAR", "DESAWER"],
     "FARIDABAD": ["FRBD"],
-    "GHAZIABAD": ["GABD"],
+    "GHAZIABAD": ["GABD", "GZBD"],
     "GALI": ["GALI"],
     "DELHI BAZAR": ["DLBZ", "DELHI BAZAAR"],
     "SHREE GANESH": ["SRGN", "SHRI GANESH"],
