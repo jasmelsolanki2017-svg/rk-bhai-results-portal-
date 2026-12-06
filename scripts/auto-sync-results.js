@@ -945,7 +945,10 @@ async function fetchSourceHtml(passLabel) {
   const homepageHasActiveMarket = homepageObservations.some(source =>
     source && source.marketResults && source.marketResults[getActiveAiMarket()]
   );
-  const oneXChartUrls = activeChartSlug && !homepageHasActiveMarket
+  const activeMarketAlreadyHasSavedAi = Boolean(
+    getActiveAiMarket() && savedAiMarketResults[getAiMarketDateKey(getActiveAiMarket())]
+  );
+  const oneXChartUrls = activeChartSlug && !homepageHasActiveMarket && !activeMarketAlreadyHasSavedAi
     ? otherUrls.filter(url => {
         const parsed = new URL(url);
         const path = parsed.pathname.endsWith("/") ? parsed.pathname.slice(0, -1) : parsed.pathname;
