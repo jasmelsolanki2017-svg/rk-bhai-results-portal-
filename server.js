@@ -730,17 +730,7 @@ app.get("/api/admin/demo-players", adminOnly, async (req, res) => {
     const filter = {};
     if (status !== "all") filter.status = status;
     if (search) {
-      const safe = search.replace(/[.*+?^${}()|[\]\\]/g, "\\app.get("/api/admin/demo-players", adminOnly, async (req, res) => {
-  try {
-    if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: "Database अभी कनेक्ट नहीं है। कुछ देर बाद Retry करें।" });
-    const rows = await DemoPlayer.find().select("name mobile email status walletPoints createdAt approvedAt").sort({ createdAt: -1 }).lean().maxTimeMS(12000);
-    console.info("Admin demo players list loaded:", rows.length);
-    res.setHeader("Cache-Control", "no-store").json(rows);
-  } catch (error) {
-    console.error("Admin demo players list error:", error?.message || error);
-    res.status(503).json({ error: "Demo Users की सूची Database से नहीं आ सकी। Retry करें।" });
-  }
-});");
+      const safe = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       const regex = new RegExp(safe, "i");
       filter.$or = [{ name: regex }, { mobile: regex }, { email: regex }];
     }
