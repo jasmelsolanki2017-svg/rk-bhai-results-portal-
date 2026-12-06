@@ -734,13 +734,10 @@ app.get("/api/admin/demo-players", adminOnly, async (req, res) => {
       const regex = new RegExp(safe, "i");
       filter.$or = [{ name: regex }, { mobile: regex }, { email: regex }];
     }
-    const [total, rows] = await Promise.all([
-      DemoPlayer.countDocuments(filter).maxTimeMS(12000),
-      DemoPlayer.find(filter).select("name mobile email status walletPoints createdAt approvedAt").sort({ createdAt: -1, _id: -1 }).skip((requestedPage - 1) * pageSize).limit(pageSize).lean().maxTimeMS(12000)
-    ]);
+    const total = await DemoPlayer.countDocuments(filter).maxTimeMS(12000);
     const pages = Math.max(1, Math.ceil(total / pageSize));
     const page = Math.min(requestedPage, pages);
-    const items = page === requestedPage ? rows : await DemoPlayer.find(filter).select("name mobile email status walletPoints createdAt approvedAt").sort({ createdAt: -1, _id: -1 }).skip((page - 1) * pageSize).limit(pageSize).lean().maxTimeMS(12000);
+    const items = await DemoPlayer.find(filter).select("name mobile email status walletPoints createdAt approvedAt").sort({ createdAt: -1, _id: -1 }).skip((page - 1) * pageSize).limit(pageSize).lean().maxTimeMS(12000);
     res.setHeader("Cache-Control", "no-store").json({ items, total, page, pageSize, pages });
   } catch (error) {
     console.error("Admin demo players paginated list error:", error?.message || error);
