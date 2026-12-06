@@ -846,6 +846,7 @@ async function fetchSourceHtml(passLabel) {
       const activeAiMarket = getActiveAiMarket();
       const aiMarkets = RUN_MARKETS.filter(market =>
         market.title === activeAiMarket && market.title !== "Chandigarh City" &&
+        !marketResults[market.title] &&
         !aiExcludedMarkets.has(market.title) && !savedAiMarketResults[getAiMarketDateKey(market.title)]
       );
       const aiSourceUrl = new URL(sourceUrl);
