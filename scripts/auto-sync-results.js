@@ -934,11 +934,25 @@ async function fetchSourceHtml(passLabel) {
     return AI_ALLOWED_HOSTS.has(parsed.hostname.toLowerCase()) &&
       (parsed.pathname === "/" || parsed.pathname === "");
   });
-  const oneXChartUrls = otherUrls.filter(url => {
-    const parsed = new URL(url);
-    return AI_ALLOWED_HOSTS.has(parsed.hostname.toLowerCase()) &&
-      parsed.pathname.startsWith("/record-chart/");
-  });
+  const activeChartSlugByMarket = {
+    "Disawar": "disawar",
+    "Shree Ganesh": "shri-ganesh",
+    "Faridabad": "faridabad",
+    "Ghaziabad": "ghaziabad",
+    "Gali": "gali"
+  };
+  const activeChartSlug = activeChartSlugByMarket[getActiveAiMarket()];
+  const homepageHasActiveMarket = homepageObservations.some(source =>
+    source && source.marketResults && source.marketResults[getActiveAiMarket()]
+  );
+  const oneXChartUrls = activeChartSlug && !homepageHasActiveMarket
+    ? otherUrls.filter(url => {
+        const parsed = new URL(url);
+        const path = parsed.pathname.endsWith("/") ? parsed.pathname.slice(0, -1) : parsed.pathname;
+        return AI_ALLOWED_HOSTS.has(parsed.hostname.toLowerCase()) &&
+          path === "/record-chart/" + activeChartSlug;
+      })
+    : [];
   const remainingOtherUrls = otherUrls.filter(url =>
     !oneXHomepageUrls.includes(url) && !oneXChartUrls.includes(url)
   );
@@ -1281,7 +1295,7 @@ async function runOnce() {
   cycleResolvedMarkets = new Set();
   cycleHadFirstConsensus = false;
   await loadSavedAiMarketResults();
-  await publishSyncStatus("running", "सामान्य Parser सभी स्रोत जाँच रहा है। DeepSeek केवल चालू रिजल्ट-समय वाले एक मार्केट को हर 5 मिनट में जाँचेगा; verified AI रिजल्ट सेव होने पर उस मार्केट की AI जाँच अगले रिजल्ट-दिन तक बंद रहेगी। Chandigarh City शामिल नहीं है।");
+  // Publish one final status per cycle; avoid a second GitHub commit for a transient running state.
   try {
     await main();
     await publishSyncStatus("success", "इस चक्र की सामान्य Automatic Result Sync जाँच पूरी हुई। तीन स्वतंत्र वेबसाइटों पर समान Parser रिजल्ट मिलने पर तुरंत publish किया गया; लगातार समान नंबर पर अतिरिक्त recheck लागू है।");
