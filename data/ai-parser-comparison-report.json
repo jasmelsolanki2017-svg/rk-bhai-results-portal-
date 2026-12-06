@@ -1,16 +1,16 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-12-06T16:47:33.887Z",
-  "syncCheckedAt": "2026-12-06T16:46:54.923Z",
+  "generatedAt": "2026-12-06T16:48:28.694Z",
+  "syncCheckedAt": "2026-12-06T16:47:58.764Z",
   "syncStatus": "failed",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
     "marketsCompared": 6,
-    "matches": 1,
+    "matches": 0,
     "conflicts": 0,
     "aiOnly": 0,
-    "parserOnly": 5,
+    "parserOnly": 6,
     "noData": 0
   },
   "markets": [
@@ -164,13 +164,14 @@
     },
     {
       "market": "Ghaziabad",
-      "verdict": "MATCH",
+      "verdict": "PARSER_ONLY",
       "parserValues": [
         "22"
       ],
       "parserDomains": [
         "sattafree.com",
-        "galidisawer.com"
+        "galidisawer.com",
+        "satta-king-gali.com"
       ],
       "parserObservations": [
         {
@@ -186,29 +187,17 @@
           "url": "https://galidisawer.com/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
-        }
-      ],
-      "aiValues": [
-        "22"
-      ],
-      "aiObservations": [
-        {
-          "value": "22",
-          "host": "kingsofsatta.com",
-          "url": "https://kingsofsatta.com/",
-          "provider": "coarena",
-          "model": "deepseek-v4-1-flash-1017",
-          "pass": "first_check"
         },
         {
           "value": "22",
-          "host": "kingsofsatta.com",
-          "url": "https://kingsofsatta.com/",
-          "parser": "deepseek_exact_source_evidence",
-          "pass": "first_check",
-          "provider": "AI"
+          "host": "satta-king-gali.com",
+          "url": "https://satta-king-gali.com/",
+          "parser": "same_row_explicit_today_yesterday_table",
+          "pass": "first_check"
         }
-      ]
+      ],
+      "aiValues": [],
+      "aiObservations": []
     },
     {
       "market": "Shree Ganesh",
