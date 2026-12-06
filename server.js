@@ -721,12 +721,50 @@ app.patch("/api/admin/demo-redeem-requests/:id",adminOnly,async(req,res)=>{
 app.get("/api/admin/demo-players", adminOnly, async (req, res) => {
   try {
     if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: "Database अभी कनेक्ट नहीं है। कुछ देर बाद Retry करें।" });
+    const allowedStatuses = ["pending", "approved", "rejected", "disabled"];
+    const status = String(req.query.status || "ALL").toLowerCase();
+    if (status !== "all" && !allowedStatuses.includes(status)) return res.status(400).json({ error: "Status filter सही नहीं है।" });
+    const pageSize = 5;
+    const requestedPage = Math.max(1, Math.min(1000000, Number.parseInt(req.query.page, 10) || 1));
+    const search = String(req.query.search || "").trim().slice(0, 80);
+    const filter = {};
+    if (status !== "all") filter.status = status;
+    if (search) {
+      const safe = search.replace(/[.*+?^${}()|[\]\\]/g, "\\app.get("/api/admin/demo-players", adminOnly, async (req, res) => {
+  try {
+    if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: "Database अभी कनेक्ट नहीं है। कुछ देर बाद Retry करें।" });
     const rows = await DemoPlayer.find().select("name mobile email status walletPoints createdAt approvedAt").sort({ createdAt: -1 }).lean().maxTimeMS(12000);
     console.info("Admin demo players list loaded:", rows.length);
     res.setHeader("Cache-Control", "no-store").json(rows);
   } catch (error) {
     console.error("Admin demo players list error:", error?.message || error);
     res.status(503).json({ error: "Demo Users की सूची Database से नहीं आ सकी। Retry करें।" });
+  }
+});");
+      const regex = new RegExp(safe, "i");
+      filter.$or = [{ name: regex }, { mobile: regex }, { email: regex }];
+    }
+    const [total, rows] = await Promise.all([
+      DemoPlayer.countDocuments(filter).maxTimeMS(12000),
+      DemoPlayer.find(filter).select("name mobile email status walletPoints createdAt approvedAt").sort({ createdAt: -1, _id: -1 }).skip((requestedPage - 1) * pageSize).limit(pageSize).lean().maxTimeMS(12000)
+    ]);
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    const page = Math.min(requestedPage, pages);
+    const items = page === requestedPage ? rows : await DemoPlayer.find(filter).select("name mobile email status walletPoints createdAt approvedAt").sort({ createdAt: -1, _id: -1 }).skip((page - 1) * pageSize).limit(pageSize).lean().maxTimeMS(12000);
+    res.setHeader("Cache-Control", "no-store").json({ items, total, page, pageSize, pages });
+  } catch (error) {
+    console.error("Admin demo players paginated list error:", error?.message || error);
+    res.status(503).json({ error: "Demo Users की सूची Database से नहीं आ सकी। Retry करें।" });
+  }
+});
+
+app.get("/api/admin/demo-players/options", adminOnly, async (req, res) => {
+  try {
+    const rows = await DemoPlayer.find().select("name mobile").sort({ name: 1, _id: 1 }).lean().maxTimeMS(12000);
+    res.setHeader("Cache-Control", "no-store").json(rows.map(p => ({ _id: String(p._id), name: p.name, mobile: p.mobile })));
+  } catch (error) {
+    console.error("Admin demo player options error:", error?.message || error);
+    res.status(503).json({ error: "Demo User विकल्प लोड नहीं हो सके।" });
   }
 });
 
