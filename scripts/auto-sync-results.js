@@ -1106,6 +1106,19 @@ async function main() {
     await updatePublicSnapshot();
   }
 
+  // The 24 previously read from the separate "New Gali NEXT" column is not
+  // a declared Gali result. Withdraw only that automatic row; manual rows stay.
+  const galiStart = new Date(Date.UTC(galiResultDay.year, galiResultDay.month - 1, galiResultDay.day));
+  const galiEnd = new Date(Date.UTC(galiResultDay.year, galiResultDay.month - 1, galiResultDay.day + 1));
+  const galiRollback = await Result.updateMany({
+    title: "Gali", resultText: "24", resultSource: "automatic",
+    resultDate: { $gte: galiStart, $lt: galiEnd }
+  }, { $set: { published: false, deleted: true } });
+  if (galiRollback.modifiedCount) {
+    console.log("Withdrew false automatic Gali 24 from New Gali NEXT column; waiting for declared Gali result.");
+    await updatePublicSnapshot();
+  }
+
   const repeatCandidates = [];
   for (const market of RUN_MARKETS) {
     const candidate = verified[market.title];
