@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-12-06T22:52:56.945Z",
-  "syncCheckedAt": "2026-12-06T22:52:20.596Z",
+  "generatedAt": "2026-12-06T22:54:10.682Z",
+  "syncCheckedAt": "2026-12-06T22:53:33.688Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -50,9 +50,9 @@
         "www.realsattaking.com",
         "www.faridabadlucky.com",
         "satta-fast.com",
+        "www.delhilucky.com",
         "satta-superfast.com",
-        "satta.live",
-        "www.delhilucky.com"
+        "satta.live"
       ],
       "parserObservations": [
         {
@@ -92,13 +92,6 @@
         },
         {
           "value": "68",
-          "host": "1xsatta.today",
-          "url": "https://1xsatta.today/record-chart/gali/",
-          "parser": "dedicated_yearly_month_grid",
-          "pass": "first_check"
-        },
-        {
-          "value": "68",
           "host": "www.realsattaking.com",
           "url": "https://www.realsattaking.com/",
           "parser": "exact_date_monthly_chart",
@@ -120,6 +113,13 @@
         },
         {
           "value": "68",
+          "host": "www.delhilucky.com",
+          "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "68",
           "host": "satta-superfast.com",
           "url": "https://satta-superfast.com/",
           "parser": "satta_superfast_exact_market_today_yesterday_table",
@@ -134,9 +134,9 @@
         },
         {
           "value": "68",
-          "host": "www.delhilucky.com",
-          "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
-          "parser": "exact_date_monthly_chart",
+          "host": "1xsatta.today",
+          "url": "https://1xsatta.today/record-chart/gali/",
+          "parser": "dedicated_yearly_month_grid",
           "pass": "first_check"
         }
       ],
