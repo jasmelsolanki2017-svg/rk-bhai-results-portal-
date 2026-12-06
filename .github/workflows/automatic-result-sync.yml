@@ -67,29 +67,44 @@ jobs:
           TELEGRAM_WORKER_URL: ${{ secrets.TELEGRAM_WORKER_URL }}
           TELEGRAM_WEBHOOK_SECRET: ${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
         run: node scripts/auto-sync-results.js
+
+      # Use a separate detached worktree for the backup branch. Never switch
+      # the active main checkout: the sync script may have updated monthly JSON.
       - name: Mirror monthly JSON snapshots to backup branch
         if: always()
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -e
-          git fetch origin public-data:refs/remotes/origin/public-data
-          git fetch origin backup/monthly-json-2026-12-02:refs/remotes/origin/backup/monthly-json-2026-12-02
-          git checkout -B backup/monthly-json-2026-12-02 origin/backup/monthly-json-2026-12-02
-          git checkout origin/public-data -- data/monthly
-          if git diff --quiet -- data/monthly; then
+          set -euo pipefail
+          BACKUP_BRANCH="backup/monthly-json-2026-12-02"
+          git fetch origin public-data
+          git fetch origin "$BACKUP_BRANCH"
+          BACKUP_DIR="$(mktemp -d)"
+          cleanup() {
+            git worktree remove "$BACKUP_DIR" --force 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          git worktree add --detach "$BACKUP_DIR" "origin/$BACKUP_BRANCH"
+          git -C "$BACKUP_DIR" restore --source=origin/public-data --staged --worktree -- data/monthly
+          git -C "$BACKUP_DIR" add -A data/monthly
+
+          if git -C "$BACKUP_DIR" diff --cached --quiet -- data/monthly; then
             echo "Monthly backup already up to date; no commit needed."
           else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data/monthly
-            git commit -m "Refresh monthly JSON backup"
-            git push origin backup/monthly-json-2026-12-02
+            git -C "$BACKUP_DIR" config user.name "github-actions[bot]"
+            git -C "$BACKUP_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git -C "$BACKUP_DIR" commit -m "Refresh monthly JSON backup"
+            git -C "$BACKUP_DIR" push origin "HEAD:refs/heads/$BACKUP_BRANCH"
           fi
-          git checkout -
+
       - name: Publish separate AI and Parser comparison report
         if: always()
+        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-        run: node scripts/build-ai-parser-report.js
+        run: |
+          test -f scripts/build-ai-parser-report.js
+          node scripts/build-ai-parser-report.js
