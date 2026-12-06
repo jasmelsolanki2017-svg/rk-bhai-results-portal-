@@ -548,7 +548,7 @@ function parseMarketValues(html, marketNames, targetDay = null) {
     const dateCol = headerCells.findIndex(cell => /^(DATE|DAY|TAREEKH|तारीख)$/.test(cell));
     if (dateCol < 0) continue;
     const marketCol = headerCells.findIndex((cell, index) => index !== dateCol &&
-      aliases.some(alias => cell === alias || cell.includes(alias)));
+      (aliasSet.includes(cell) || codes.includes(cell)));
     if (marketCol < 0) continue;
     for (let r = h + 1; r < Math.min(lines.length, h + 40); r++) {
       const rowCells = lines[r].split("|").map(normalize).filter(Boolean);
@@ -650,6 +650,9 @@ async function parseUnresolvedMarketsWithDeepSeek(html, sourceUrl, markets, targ
       if(quote.length<8||!sourceCompact.includes(quote))continue;
       const aliases=(market.source||[]).map(aiCompact).filter(a=>a.length>=3);
       if(!aliases.some(a=>quote.includes(a))||!quote.includes(value))continue;
+      // "NEW GALI NEXT" is a separate forecast column, never the Gali result.
+      const evidenceText=String(evidence||"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
+      if(market.title==="Gali" && /\bNEW\s+GALI\s+NEXT\b/.test(evidenceText))continue;
       const d=targetDays[market.title], months=["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
       const day=String(d.day), month=months[d.month-1], short=month.slice(0,3);
       const dd=String(d.day).padStart(2,"0"), mm=String(d.month).padStart(2,"0"), yyyy=String(d.year);
@@ -1073,9 +1076,12 @@ async function main() {
   const [clockHour, clockMinute] = indiaClock.split(":").map(Number);
   const nowMinutes = clockHour * 60 + clockMinute;
   const notYetReleased = RUN_MARKETS.filter(market => {
-    // Gali's result window crosses midnight and its result date is attributed
-    // to the previous day after 00:00; do not block it during the daytime.
-    if (market.title === "Gali") return false;
+    // Gali may be published only during its declared 23:30–00:30 window.
+    // Outside this cross-midnight window, ignore any chart/forecast number.
+    if (market.title === "Gali") {
+      const galiWindowOpen = nowMinutes >= (23 * 60 + 30) || nowMinutes <= 30;
+      return !galiWindowOpen;
+    }
     const scheduled = MARKET_SCHEDULES[market.title];
     if (!scheduled || !scheduled.start) return false;
     const [scheduledHour, scheduledMinute] = scheduled.start.split(":").map(Number);
