@@ -13,6 +13,7 @@ const SOURCE_URLS = [
   "https://satta-king-fast.com/",
   "https://satta-superfast.com/",
   "https://sattaking.live/",
+  "https://sattaking.live/game/gali/" + new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit" }).format(new Date()).replace("-", "-") + "/",
   // Verified direct monthly chart pages / result pages
   "https://satta.live/record_chart/gali_record_chart.php",
   "https://www.realsattaking.com/",
@@ -250,6 +251,12 @@ function parseSourceDate(html) {
     });
     if (year === today.year && month === today.month && hasExactTodayRow) return today;
   }
+  // sattaking.live's dedicated monthly Gali archive has a calendar/list
+  // layout rather than a DATE/DAY table. Its month/year title plus exact dated
+  // result rows are validated by parseSattakingLiveGaliChart below.
+  if (/Gali SATTA KING result chart/i.test(plain) &&
+      /Date\\s+Day\\s+Result\\s+Published at/i.test(plain) &&
+      new RegExp(monthNames[today.month - 1] + "\\\\s+" + today.year, "i").test(plain)) return today;
   throw new Error("Source date not recognized: no current dated heading or current-month chart row.");
 }
 function parseSattaSuperfastTodayTable(html, market, targetDay, trace = null) {
@@ -417,6 +424,39 @@ function parseYearlyMonthGrid(html, market, targetDay) {
     if (col < 0) continue;
     const row = rows.slice(hi+1).find(r => r[0] && Number(r[0].replace(/\D/g,"")) === targetDay.day);
     if (row && /^\d{2}$/.test(row[col] || "")) return row[col];
+  }
+  return null;
+}
+
+function parseSattakingLiveGaliChart(html, targetDay) {
+  // Dedicated sattaking.live Gali archive: Date | Day | Result | Published at.
+  // Match the full calendar date in the same row; never read a neighboring day.
+  const norm = value => decodeHtml(String(value || "")).replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ").replace(/\\s+/g, " ").trim();
+  const monthNames = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+  const wantedMonth = monthNames[targetDay.month - 1];
+  const tables = [...String(html || "").matchAll(/<table\\b[^>]*>([\\s\\S]*?)<\\/table>/gi)];
+  for (const table of tables) {
+    const rows = [...table[1].matchAll(/<tr\\b[^>]*>([\\s\\S]*?)<\\/tr>/gi)].map(row =>
+      [...row[1].matchAll(/<t[dh]\\b[^>]*>([\\s\\S]*?)<\\/t[dh]>/gi)].map(cell => norm(cell[1])));
+    const headerIndex = rows.findIndex(row =>
+      /^DATE$/i.test(row[0] || "") && /^DAY$/i.test(row[1] || "") &&
+      /^RESULT$/i.test(row[2] || ""));
+    if (headerIndex < 0) continue;
+    const matches = [];
+    for (const row of rows.slice(headerIndex + 1)) {
+      if (row.length < 3) continue;
+      const date = row[0].match(/^(\\d{1,2})\\s+([A-Za-z]{3,})\\s+(\\d{4})$/);
+      if (!date) continue;
+      const day = Number(date[1]);
+      const month = monthNames.findIndex(m => date[2].toLowerCase().startsWith(m)) + 1;
+      const year = Number(date[3]);
+      if (year !== targetDay.year || month !== targetDay.month || day !== targetDay.day) continue;
+      if (/^\\d{2}$/.test(row[2])) matches.push(row[2]);
+    }
+    const unique = [...new Set(matches)];
+    if (unique.length === 1) return unique[0];
+    if (unique.length > 1) return null;
   }
   return null;
 }
@@ -810,6 +850,21 @@ async function fetchSourceHtml(passLabel) {
         const is1xSatta = sourceUrl.includes("1xsatta.today/");
         const isSattaSuperfast = sourceHost === "satta-superfast.com";
         const isSattaFast = sourceHost === "satta-fast.com" || sourceHost === "www.satta-fast.com";
+        if (sourceHost === "sattaking.live" && market.title === "Gali") {
+          const value = parseSattakingLiveGaliChart(html, targetDay);
+          sourceDiagnostics.push({
+            pass: passLabel, url: sourceUrl, result: "sattaking_live_gali_chart_trace",
+            market: market.title,
+            targetDate: String(targetDay.year) + "-" + String(targetDay.month).padStart(2, "0") + "-" + String(targetDay.day).padStart(2, "0"),
+            parsedValue: value
+          });
+          if (value) {
+            marketResults[market.title] = value;
+            marketParsers[market.title] = "sattaking_live_exact_dated_gali_archive";
+          }
+          continue;
+        }
+
         if (isSattaSuperfast) {
           aiExcludedMarkets.add(market.title);
           const parserTrace = [];
