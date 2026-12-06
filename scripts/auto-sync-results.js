@@ -950,13 +950,21 @@ async function fetchSourceHtml(passLabel) {
       const aiSourceHost = aiSourceUrl.hostname.toLowerCase();
       const isSattaKingFast = aiSourceHost === "satta-king-fast.com" ||
         aiSourceHost === "www.satta-king-fast.com";
+      const isLegacyAiHost = [
+        "kingsofsatta.com", "www.kingsofsatta.com",
+        "1xsatta.today", "www.1xsatta.today"
+      ].includes(aiSourceHost);
+      // Gali AI is routed exclusively to Satta-King-Fast. Other markets
+      // continue using the existing Kingsofsatta / 1XSatta AI sources.
+      const aiHostAllowed = activeAiMarket === "Gali"
+        ? isSattaKingFast
+        : isLegacyAiHost;
       const aiMarkets = RUN_MARKETS.filter(market =>
         market.title === activeAiMarket && market.title !== "Chandigarh City" &&
-        (!isSattaKingFast || market.title === "Gali") &&
+        aiHostAllowed &&
         !marketResults[market.title] &&
         !aiExcludedMarkets.has(market.title) && !savedAiMarketResults[getAiMarketDateKey(market.title)]
       );
-      const aiHostAllowed = AI_ALLOWED_HOSTS.has(aiSourceUrl.hostname.toLowerCase());
       const aiIsHomepage = aiSourceUrl.pathname === "/" || aiSourceUrl.pathname === "";
       const aiChartSlugByMarket = {
         "Disawar": "disawar",
