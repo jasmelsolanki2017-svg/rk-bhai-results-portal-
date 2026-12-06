@@ -53,7 +53,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       if (payload.role !== "demo_player" || !payload.sub) return res.status(403).json({ error: "Demo access denied." });
       const player = await read(usersRef().child(payload.sub));
       if (!player || player.status !== "approved") return res.status(403).json({ error: "आपका Demo account approved नहीं है या बंद कर दिया गया है।" });
-      req.demoPlayer = { id: payload.sub, name: player.name, mobile: player.mobile, numberRate: Number.isFinite(Number(player.numberRate)) && Number(player.numberRate) > 0 ? Number(player.numberRate) : 97, lineRate: Number.isFinite(Number(player.lineRate)) && Number(player.lineRate) > 0 ? Number(player.lineRate) : 9.7 };
+      req.demoPlayer = { id: payload.sub, name: player.name, mobile: player.mobile, walletPoints: Number(player.walletPoints || 0), numberRate: Number.isFinite(Number(player.numberRate)) && Number(player.numberRate) > 0 ? Number(player.numberRate) : 97, lineRate: Number.isFinite(Number(player.lineRate)) && Number(player.lineRate) > 0 ? Number(player.lineRate) : 9.7 };
       next();
     } catch (e) {
       if (e.status) return res.status(e.status).json({ error: e.message });
@@ -136,8 +136,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     res.json({ enabled: s.enabled !== false, minPoints: Number(s.minPoints || 1), maxPoints: Number(s.maxPoints || 1000000) });
   });
   router.get("/me", player, noCache, async (req, res) => {
-    const p = await read(usersRef().child(req.demoPlayer.id));
-    res.json({ ok: true, player: { ...req.demoPlayer, walletPoints: Number(p?.walletPoints || 0), numberRate: Number(p?.numberRate ?? 97), lineRate: Number(p?.lineRate ?? 9.7) } });
+    res.json({ ok: true, player: req.demoPlayer });
   });
   router.get("/plays", player, noCache, async (req, res) => {
     const [p, all] = await Promise.all([read(usersRef().child(req.demoPlayer.id)), read(playsRef().orderByChild("playerId").equalTo(req.demoPlayer.id))]);
@@ -579,7 +578,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const all=list(await playsRef().orderByChild("playerId").equalTo(req.params.id));
     const plays=all.filter(x=>x.market.toLowerCase()==="chandigarh city"&&x.playDate===date);
     let total=0,pending=0,returned=0,net=0;const groups=new Map();
-    const detail=plays.flatMap(play=>{const items=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];return items.map(x=>{const line=x.playType==="LINE",n=line?String(x.lineDigit):String(x.number),label=line?"Line "+n:"Number "+n,stake=Number(x.points??play.points??0),reward=x.status==="WIN"?stake*Number(line?(x.lineRate??play.lineRate??9.7):(x.numberRate??play.numberRate??97)):0;total+=stake;if(x.status==="PENDING")pending+=stake;returned+=reward;if(x.status==="WIN")net+=reward-stake;else if(x.status==="NO MATCH")net-=stake;const key=(line?"L":"N")+n;if(!groups.has(key))groups.set(key,{label,number:n,playType:line?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,plays:0});const g=groups.get(key);g.totalPoints+=stake;g.plays++;if(x.status==="PENDING")g.pendingPoints+=stake;return {...play,...x,_id:play._id,label,reward,net:x.status==="PENDING"?null:reward-stake};});});
+    const detail=plays.flatMap(play=>{const items=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];return items.map(x=>{const line=x.playType==="LINE",n=line?String(x.lineDigit):String(x.number),label=line?"Line "+n:"Number "+n,stake=Number(x.points??play.points??0),reward=x.status==="WIN"?stake*Number(line?(x.lineRate??play.lineRate??9.7):(x.numberRate??play.numberRate??97)):0;total+=stake;if(x.status==="PENDING")pending+=stake;returned+=reward;if(x.status==="WIN")net+=reward-stake;else if(x.status==="NO MATCH")net-=stake;const key=(line?"L":"N")+n;if(!groups.has(key))groups.set(key,{label,number:n,playType:line?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,returnPoints:0,plays:0});const g=groups.get(key);g.totalPoints+=stake;g.plays++;g.returnPoints+=stake*Number(line?(x.lineRate??play.lineRate??9.7):(x.numberRate??play.numberRate??97));if(x.status==="PENDING")g.pendingPoints+=stake;return {...play,...x,_id:play._id,label,reward,net:x.status==="PENDING"?null:reward-stake};});});
     res.json({ok:true,market:"Chandigarh City",date,player:{id:req.params.id,name:p.name},plays:detail,numbers:[...groups.values()],totals:{plays:plays.length,points:total,pendingPoints:pending,returnedPoints:returned,actualNet:net,settledPoints:plays.filter(x=>x.status!=="PENDING").reduce((s,x)=>s+Number(x.points||0),0)}});
   });
   async function settlePendingResults() {
