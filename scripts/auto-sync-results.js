@@ -256,7 +256,7 @@ function parseSourceDate(html) {
   // result rows are validated by parseSattakingLiveGaliChart below.
   if (/Gali SATTA KING result chart/i.test(plain) &&
       /Date\s+Day\s+Result\s+Published at/i.test(plain) &&
-      new RegExp(monthNames[today.month - 1] + "\s+" + today.year, "i").test(plain)) return today;
+      new RegExp(monthNames[today.month - 1] + "\\s+" + today.year, "i").test(plain)) return today;
   throw new Error("Source date not recognized: no current dated heading or current-month chart row.");
 }
 function parseSattaSuperfastTodayTable(html, market, targetDay, trace = null) {
