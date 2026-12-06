@@ -75,7 +75,7 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 function render(){
  $("demoBalance").textContent=Number(state.balance||0).toLocaleString("en-IN");
  $("demoPlayCount").textContent=state.plays.length+" Plays";
- $("demoHistory").innerHTML=state.plays.length?state.plays.map(p=>'<article class="demo-row"><div><strong>'+esc(p.market)+' · '+esc(p.number)+'</strong><small>'+new Date(p.createdAt).toLocaleString("en-IN")+' · '+p.points+' Demo Points</small></div><span class="demo-status '+(p.status==="WIN"?"win":p.status==="NO MATCH"?"loss":"")+'">'+(p.status==="WIN"?"जीत":p.status==="NO MATCH"?"मैच नहीं":"Pending")+(p.status==="WIN"?' · +'+(p.points*97):"")+'</span></article>').join(""):'<p class="demo-empty">अभी कोई Demo Play नहीं है।</p>';
+ $("demoHistory").innerHTML=state.plays.length?state.plays.map(p=>'<article class="demo-row"><div><strong>'+esc(p.market)+' · '+esc(p.number)+'</strong><small>'+new Date(p.createdAt).toLocaleString("en-IN")+' · '+p.points+' Demo Points'+(p.result?' · Result: '+esc(p.result):"") +'</small></div><span class="demo-status '+(p.status==="WIN"?"win":p.status==="NO MATCH"?"loss":"")+'">'+(p.status==="WIN"?"जीत":p.status==="NO MATCH"?"मैच नहीं":"Pending")+(p.status==="WIN"?' · +'+(p.points*97):"")+'</span></article>').join(""):'<p class="demo-empty">अभी कोई Demo Play नहीं है।</p>';
 }
 async function loadMarkets(){
  try{const rows=await request("/api/public/cities");const select=$("demoMarket");select.innerHTML='<option value="">मार्केट चुनें</option>'+rows.map(x=>'<option value="'+esc(x.cityName)+'">'+esc(x.cityName)+'</option>').join("");}
