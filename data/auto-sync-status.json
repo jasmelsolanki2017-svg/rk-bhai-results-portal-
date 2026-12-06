@@ -119,14 +119,14 @@
     },
     {
       "pass": "first_check",
-      "url": "https://www.faridabadlucky.com/chart/new-disawar/2026-12",
+      "url": "https://sattaking.live/",
       "status": 200,
       "result": "dated_values_found",
       "marketsFound": [
         "Gali"
       ],
       "marketValues": {
-        "Gali": "23"
+        "Gali": "24"
       },
       "marketParsers": {
         "Gali": "exact_date_monthly_chart"
@@ -147,14 +147,14 @@
     },
     {
       "pass": "first_check",
-      "url": "https://sattaking.live/",
+      "url": "https://www.faridabadlucky.com/chart/new-disawar/2026-12",
       "status": 200,
       "result": "dated_values_found",
       "marketsFound": [
         "Gali"
       ],
       "marketValues": {
-        "Gali": "24"
+        "Gali": "23"
       },
       "marketParsers": {
         "Gali": "exact_date_monthly_chart"
@@ -172,23 +172,6 @@
       "marketParsers": {},
       "ambiguousValues": [],
       "parser": "no_exact_date_market_cell_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Gali"
-      ],
-      "marketValues": {
-        "Gali": "23"
-      },
-      "marketParsers": {
-        "Gali": "exact_date_monthly_chart"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
@@ -352,7 +335,24 @@
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/ghaziabad/",
+      "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Gali"
+      ],
+      "marketValues": {
+        "Gali": "23"
+      },
+      "marketParsers": {
+        "Gali": "exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/faridabad/",
       "status": 200,
       "result": "no_values",
       "marketsFound": [],
@@ -363,7 +363,7 @@
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/faridabad/",
+      "url": "https://1xsatta.today/record-chart/ghaziabad/",
       "status": 200,
       "result": "no_values",
       "marketsFound": [],
@@ -514,5 +514,5 @@
   },
   "attempts": 19,
   "httpStatus": 200,
-  "checkedAt": "2026-12-06T18:43:13.559Z"
+  "checkedAt": "2026-12-06T18:44:38.858Z"
 }
