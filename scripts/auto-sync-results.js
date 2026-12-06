@@ -432,13 +432,12 @@ function parseSattakingLiveGaliChart(html, targetDay) {
   // Dedicated sattaking.live Gali archive: Date | Day | Result | Published at.
   // Match the full calendar date in the same row; never read a neighboring day.
   const norm = value => decodeHtml(String(value || "")).replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/gi, " ").replace(/\\s+/g, " ").trim();
+    .replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
   const monthNames = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
-  const wantedMonth = monthNames[targetDay.month - 1];
-  const tables = [...String(html || "").matchAll(/<table\\b[^>]*>([\\s\\S]*?)<\\/table>/gi)];
+  const tables = [...String(html || "").matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/gi)];
   for (const table of tables) {
-    const rows = [...table[1].matchAll(/<tr\\b[^>]*>([\\s\\S]*?)<\\/tr>/gi)].map(row =>
-      [...row[1].matchAll(/<t[dh]\\b[^>]*>([\\s\\S]*?)<\\/t[dh]>/gi)].map(cell => norm(cell[1])));
+    const rows = [...table[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)].map(row =>
+      [...row[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map(cell => norm(cell[1])));
     const headerIndex = rows.findIndex(row =>
       /^DATE$/i.test(row[0] || "") && /^DAY$/i.test(row[1] || "") &&
       /^RESULT$/i.test(row[2] || ""));
@@ -446,13 +445,13 @@ function parseSattakingLiveGaliChart(html, targetDay) {
     const matches = [];
     for (const row of rows.slice(headerIndex + 1)) {
       if (row.length < 3) continue;
-      const date = row[0].match(/^(\\d{1,2})\\s+([A-Za-z]{3,})\\s+(\\d{4})$/);
+      const date = row[0].match(/^(\d{1,2})\s+([A-Za-z]{3,})\s+(\d{4})$/);
       if (!date) continue;
       const day = Number(date[1]);
       const month = monthNames.findIndex(m => date[2].toLowerCase().startsWith(m)) + 1;
       const year = Number(date[3]);
       if (year !== targetDay.year || month !== targetDay.month || day !== targetDay.day) continue;
-      if (/^\\d{2}$/.test(row[2])) matches.push(row[2]);
+      if (/^\d{2}$/.test(row[2])) matches.push(row[2]);
     }
     const unique = [...new Set(matches)];
     if (unique.length === 1) return unique[0];
