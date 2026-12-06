@@ -476,6 +476,9 @@ function parseMarketValues(html, marketNames, targetDay = null) {
   const aliases = Array.isArray(marketNames) ? marketNames : [marketNames];
   const normalize = value => decodeHtml(String(value || ""))
     .replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ")
+    // SATTA.LIVE inserts soft hyphens in linked headers (Farida­bad, Ghazia­bad).
+    // Remove them before normalization so exact market-column matching succeeds.
+    .replace(/\u00AD/g, "")
     .replace(/[^A-Z0-9\u0900-\u097F ]/gi, " ")
     .replace(/\s+/g, " ").trim().toUpperCase();
   const aliasSet = aliases.map(normalize);
