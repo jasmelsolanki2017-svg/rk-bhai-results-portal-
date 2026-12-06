@@ -65,6 +65,9 @@
 #demoNotOkPanel .demo-play-filters input,#demoNotOkPanel .demo-play-filters select{display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;height:32px!important;min-height:32px!important;padding:4px 6px!important;margin:0!important;font-size:11px!important}
 #demoNotOkPanel .demo-play-filters>button{grid-column:1/-1!important;width:100%!important;height:32px!important;min-height:32px!important;padding:5px 8px!important;margin:0!important;font-size:11px!important}
 @media(max-width:360px){#demoNotOkPanel .demo-play-filters{gap:5px!important}#demoNotOkPanel .demo-play-filters input,#demoNotOkPanel .demo-play-filters select{font-size:10px!important;padding:4px!important}}
+
+/* Admin group play: exact winning numbers are green with a red ring */
+.demo-result-hit{display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:23px;padding:0 3px;margin:0 1px;border:2px solid #ef4444;border-radius:50%;color:#35df83!important;font-weight:900;text-decoration:none;line-height:1;background:#10251a;box-sizing:border-box;vertical-align:middle}
 </style><nav class="pro-shortcuts"><a href="/admin"><span>▦</span> Dashboard</a><a href="/admin-superusers.html">👑 Super User Management</a><a href="/admin-demo-users.html">🎮 Demo User Management</a></nav>
 <section id="loginBox" class="admin-box" hidden><h2>Admin Login</h2><form id="loginForm"><input name="username" autocomplete="username" placeholder="Username" required><input name="password" type="password" autocomplete="current-password" placeholder="Password" required><button type="submit">Login</button></form><p id="loginMsg" class="muted"></p></section>
 <div id="managePanel" hidden>
@@ -80,5 +83,5 @@
 <section class="admin-box pro-card"><div class="section-kicker">CITY ASSIGNMENT</div><h2>पुरानी Chart City Assign करें</h2><p class="muted">पहले Chart की City चुनें, फिर खाली City वाले Active User का नाम चुनकर Assign करें। पुराने Results उसी User को मिलेंगे।</p><div class="form-grid"><label for="assignCitySelect">Chart City / Market</label><select id="assignCitySelect"><option value="">पहले City चुनें</option></select><label for="assignUserSelect">User का नाम</label><select id="assignUserSelect" disabled><option value="">पहले City चुनें</option></select><button id="assignSelectedCity" type="button" disabled>चुने हुए User को City Assign करें</button></div><p id="assignCityMsg" class="muted" role="status"></p></section>
 <section class="admin-box pro-card"><div class="section-kicker">REVIEW QUEUE</div><h2>शहर Approval Requests</h2><div id="cityRequests"></div></section>
 </div>
-</div></main><script src="/admin-users.js?v=20261207-result-highlight"></script><script src="/refresh-button.js?v=20261117refresh1"></script>
+</div></main><script src="/admin-users.js?v=20261207-result-highlight-fix1"></script><script src="/refresh-button.js?v=20261117refresh1"></script>
 <script src="/demo-users-pagination.js?v=20261206-compact3"></script></body></html>
