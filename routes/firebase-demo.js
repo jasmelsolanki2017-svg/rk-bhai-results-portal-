@@ -302,7 +302,23 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     if(!Number.isSafeInteger(next.minPoints)||!Number.isSafeInteger(next.maxPoints)||next.minPoints<1||next.minPoints>next.maxPoints||next.maxPoints>1000000) return res.status(400).json({error:"Points सीमा सही रखें।"});
     await settingsRef().set(next);res.json(next);
   });
-  adminRouter.get("/demo-players",adminOnly,async(req,res)=>res.setHeader("Cache-Control","no-store").json(list(await read(usersRef())).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).map(p=>({...p,passwordHash:undefined}))));
+  adminRouter.get("/demo-players",adminOnly,async(req,res)=>{
+    try{
+      const allowedStatuses=["pending","approved","rejected","disabled"];
+      const status=String(req.query.status||"ALL").toLowerCase();
+      if(status!=="all"&&!allowedStatuses.includes(status))return res.status(400).json({error:"Status filter सही नहीं है।"});
+      const search=clean(req.query.search).slice(0,80).toLocaleLowerCase("en");
+      const pageSize=5,requestedPage=Math.max(1,Math.min(1000000,Number.parseInt(req.query.page,10)||1));
+      const rows=list(await read(usersRef())).filter(p=>(status==="all"||p.status===status)&&(!search||[p.name,p.mobile,p.email].some(v=>String(v||"").toLocaleLowerCase("en").includes(search)))).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
+      const total=rows.length,pages=Math.max(1,Math.ceil(total/pageSize)),page=Math.min(requestedPage,pages);
+      const items=rows.slice((page-1)*pageSize,page*pageSize).map(p=>({...p,passwordHash:undefined}));
+      res.setHeader("Cache-Control","no-store").json({items,total,page,pageSize,pages});
+    }catch(error){console.error("Admin Firebase Demo users list failed:",error?.message||error);res.status(503).json({error:"Firebase से Demo Users की सूची नहीं आ सकी। Retry करें।"});}
+  });
+  adminRouter.get("/demo-players/options",adminOnly,async(req,res)=>{
+    try{const rows=list(await read(usersRef())).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));res.setHeader("Cache-Control","no-store").json(rows.map(p=>({_id:p._id,name:p.name,mobile:p.mobile})));}
+    catch(error){console.error("Admin Firebase Demo user options failed:",error?.message||error);res.status(503).json({error:"Demo User विकल्प लोड नहीं हो सके।"});}
+  });
   adminRouter.post("/demo-players/reset-all",adminOnly,async(req,res)=>{
     if(req.body?.confirmation!=="DELETE ALL DEMO USERS")return res.status(400).json({error:"Reset confirmation missing."});
     const [u,p,t,r]=await Promise.all([read(usersRef()),read(playsRef()),read(txRef()),read(redeemRef())]);
