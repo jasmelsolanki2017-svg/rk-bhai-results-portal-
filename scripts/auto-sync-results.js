@@ -28,11 +28,12 @@ const SOURCE_URLS = [
   "https://sattafree.com/game-history.php?game=shree-ganesh"
 ];
 let activeSourceUrl = SOURCE_URLS[0];
-// DeepSeek AI checks both configured homepages (kingsofsatta.com first,
-// then 1xsatta.today). The 1xsatta market-chart fallback remains enabled.
+// DeepSeek AI checks Kingsofsatta and 1XSatta as before.
+// Satta-King-Fast is enabled for Gali only; other markets keep their existing AI sources.
 const AI_ALLOWED_HOSTS = new Set([
   "kingsofsatta.com", "www.kingsofsatta.com",
-  "1xsatta.today", "www.1xsatta.today"
+  "1xsatta.today", "www.1xsatta.today",
+  "satta-king-fast.com", "www.satta-king-fast.com"
 ]);
 // Coarena allows only two in-flight requests per account. Serialize DeepSeek calls
 // to avoid HTTP 429 concurrency errors.
@@ -945,12 +946,16 @@ async function fetchSourceHtml(passLabel) {
       // Once an evidence-verified result is saved, further AI calls for that
       // market/date are skipped until the next scheduled result day.
       const activeAiMarket = getActiveAiMarket();
+      const aiSourceUrl = new URL(sourceUrl);
+      const aiSourceHost = aiSourceUrl.hostname.toLowerCase();
+      const isSattaKingFast = aiSourceHost === "satta-king-fast.com" ||
+        aiSourceHost === "www.satta-king-fast.com";
       const aiMarkets = RUN_MARKETS.filter(market =>
         market.title === activeAiMarket && market.title !== "Chandigarh City" &&
+        (!isSattaKingFast || market.title === "Gali") &&
         !marketResults[market.title] &&
         !aiExcludedMarkets.has(market.title) && !savedAiMarketResults[getAiMarketDateKey(market.title)]
       );
-      const aiSourceUrl = new URL(sourceUrl);
       const aiHostAllowed = AI_ALLOWED_HOSTS.has(aiSourceUrl.hostname.toLowerCase());
       const aiIsHomepage = aiSourceUrl.pathname === "/" || aiSourceUrl.pathname === "";
       const aiChartSlugByMarket = {
