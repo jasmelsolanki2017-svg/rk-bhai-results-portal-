@@ -934,6 +934,7 @@ async function fetchSourceHtml(passLabel) {
     return AI_ALLOWED_HOSTS.has(parsed.hostname.toLowerCase()) &&
       (parsed.pathname === "/" || parsed.pathname === "");
   });
+  const homepageObservations = await Promise.all(oneXHomepageUrls.map(fetchOneSource));
   const activeChartSlugByMarket = {
     "Disawar": "disawar",
     "Shree Ganesh": "shri-ganesh",
@@ -960,7 +961,6 @@ async function fetchSourceHtml(passLabel) {
     !oneXHomepageUrls.includes(url) && !oneXChartUrls.includes(url)
   );
   const remainingObservations = await Promise.all(remainingOtherUrls.map(fetchOneSource));
-  const homepageObservations = await Promise.all(oneXHomepageUrls.map(fetchOneSource));
   const marketChartObservations = await Promise.all(oneXChartUrls.map(fetchOneSource));
   return [
     ...priorityObservations,
