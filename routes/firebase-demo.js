@@ -416,7 +416,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     if(!Number.isFinite(numberRate)||numberRate<0.01||numberRate>100000||Math.round(numberRate*100)!==numberRate*100)return res.status(400).json({error:"Number Rate 0.01 से 100000 तक, अधिकतम 2 दशमलव में रखें।"});
     if(!Number.isFinite(lineRate)||lineRate<0.01||lineRate>100000||Math.round(lineRate*100)!==lineRate*100)return res.status(400).json({error:"Line Rate 0.01 से 100000 तक, अधिकतम 2 दशमलव में रखें।"});
     const ref=usersRef().child(req.params.id),p=await read(ref);if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
-    const updated={...p,numberRate,lineRate,rateUpdatedAt:now()};await ref.set(updated);
+    await ref.update({numberRate,lineRate,rateUpdatedAt:now()});
     res.setHeader("Cache-Control","no-store");res.json({ok:true,player:{id:req.params.id,name:p.name,numberRate,lineRate}});
   });
   adminRouter.patch("/demo-players/:id",adminOnly,async(req,res)=>{
