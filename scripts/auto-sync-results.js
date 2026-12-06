@@ -421,7 +421,23 @@ function parseYearlyMonthGrid(html, market, targetDay) {
   return null;
 }
 
-function parseMarketCardValue(html, market, targetDay) {
+function parseSattaFastLiveCardValue(html, market, targetDay, sourceDate) {
+  // Satta-Fast cards show market name -> scheduled time -> previous result -> LIVE -> current result.
+  // Require a fresh page date and read only the matching market card.
+  const sameDate = (a, b) => a && b && a.year === b.year && a.month === b.month && a.day === b.day;
+  const today = getIndiaDateParts();
+  const isGaliAfterMidnightCarryover = (() => {
+    if (market.title !== "Gali" || !sameDate(sourceDate, today)) return false;
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).format(new Date()).split(":").map(Number);
+    return parts[0] === 0 && parts[1] <= 30 && sameDate(targetDay, getGaliResultDateParts());
+  })();
+  if (!sameDate(targetDay, sourceDate) && !isGaliAfterMidnightCarryover) return null;
+  return parseMarketCardValue(html, market, targetDay, true);
+}
+
+function parseMarketCardValue(html, market, targetDay, allowLive = false) {
   const norm = value => decodeHtml(String(value || ""))
     .replace(/<[^>]+>/g, " ")
     .replace(/[^A-Z0-9\u0900-\u097F ]/gi, " ")
@@ -436,7 +452,8 @@ function parseMarketCardValue(html, market, targetDay) {
     .split(/[\r\n]+/).map(norm).filter(Boolean);
   const now = getIndiaDateParts();
   const useToday = targetDay.year === now.year && targetDay.month === now.month && targetDay.day === now.day;
-  const label = useToday ? /^(?:TODAY|AAJ|आज)(?:\b|$)/i : /^(?:YESTERDAY|KAL|कल)(?:\b|$)/i;
+  const label = allowLive ? /^(?:LIVE|TODAY|AAJ|आज)(?:\\b|$)/i :
+    (useToday ? /^(?:TODAY|AAJ|आज)(?:\\b|$)/i : /^(?:YESTERDAY|KAL|कल)(?:\\b|$)/i);
   const allAliases = SOURCE_MARKETS.map(item => ({title:item.title, aliases:(item.source||[]).map(norm)}));
   const hasAlias = (line, list) => list.some(alias =>
     alias.length <= 2 ? line.split(" ").includes(alias) : line.includes(alias));
@@ -789,8 +806,10 @@ async function fetchSourceHtml(passLabel) {
         // 1XSatta uses a separate year-grid page per market; its home page
         // contains multiple compact cards and embedded tables, so never treat
         // a generic table there as a cross-market monthly chart.
+        const sourceHost = new URL(sourceUrl).hostname.toLowerCase();
         const is1xSatta = sourceUrl.includes("1xsatta.today/");
-        const isSattaSuperfast = new URL(sourceUrl).hostname.toLowerCase() === "satta-superfast.com";
+        const isSattaSuperfast = sourceHost === "satta-superfast.com";
+        const isSattaFast = sourceHost === "satta-fast.com" || sourceHost === "www.satta-fast.com";
         if (isSattaSuperfast) {
           aiExcludedMarkets.add(market.title);
           const parserTrace = [];
@@ -808,6 +827,28 @@ async function fetchSourceHtml(passLabel) {
           }
           // Do not fall through to generic/card/AI parsing for this source:
           // a missing or '--' cell must remain missing, never guessed.
+          continue;
+        }
+        if (isSattaFast) {
+          const liveValue = parseSattaFastLiveCardValue(html, market, targetDay, sourceDate);
+          if (liveValue) {
+            marketResults[market.title] = liveValue;
+            marketParsers[market.title] = "satta_fast_exact_market_live_card";
+            sourceDiagnostics.push({
+              pass: passLabel, url: sourceUrl, result: "satta_fast_live_card_parsed",
+              market: market.title,
+              targetDate: String(targetDay.year) + "-" + String(targetDay.month).padStart(2, "0") + "-" + String(targetDay.day).padStart(2, "0"),
+              parsedValue: liveValue
+            });
+            continue;
+          }
+          // WAIT/XX/blank LIVE cards are not results. Only fall back to the
+          // exact market column in this page's dated monthly chart.
+          const chartValue = parseMarketValues(html, market.source, targetDay);
+          if (chartValue) {
+            marketResults[market.title] = chartValue;
+            marketParsers[market.title] = "satta_fast_exact_date_monthly_chart";
+          }
           continue;
         }
         let value = is1xSatta ? null : parseMarketValues(html, market.source, targetDay);
