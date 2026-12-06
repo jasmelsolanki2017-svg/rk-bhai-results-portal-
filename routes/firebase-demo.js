@@ -417,10 +417,14 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const next={...p,status,approvedAt:status==="approved"?(p.approvedAt||now()):p.approvedAt};await ref.set(next);res.json({ok:true});
   });
   adminRouter.post("/demo-players/:id/points",adminOnly,async(req,res)=>{
-    const amount=Number(req.body?.points);if(!Number.isSafeInteger(amount)||amount===0||Math.abs(amount)>1000000)return res.status(400).json({error:"Points सही लिखें।"});
+    const amount=Number(req.body?.points),note=clean(req.body?.note||req.body?.reason).slice(0,200);
+    if(!Number.isSafeInteger(amount)||amount===0||Math.abs(amount)>1000000)return res.status(400).json({error:"1 से 10,00,000 तक पूरे Points लिखें।"});
+    if(amount<0&&!note)return res.status(400).json({error:"Points काटने का कारण / Note लिखना जरूरी है।"});
     const ref=usersRef().child(req.params.id),change=await transactionWithSnapshot(ref,p=>p&&Number(p.walletPoints||0)+amount>=0?{...p,walletPoints:Number(p.walletPoints||0)+amount}:undefined);
     if(!change.committed)return res.status(400).json({error:"Wallet balance पर्याप्त नहीं या User नहीं मिला।"});
-    await writeTx(req.params.id,amount>0?"CREDIT":"DEBIT",Math.abs(amount),"Admin wallet adjustment");res.json({ok:true,player:{name:change.snapshot.val().name,walletPoints:change.snapshot.val().walletPoints}});
+    const reason=amount<0?"Admin Points Deduction · "+note:(note||"Admin wallet adjustment");
+    await writeTx(req.params.id,amount>0?"CREDIT":"DEBIT",Math.abs(amount),reason);
+    res.json({ok:true,player:{name:change.snapshot.val().name,walletPoints:change.snapshot.val().walletPoints},deducted:amount<0?Math.abs(amount):0,note});
   });
   adminRouter.delete("/demo-players/:id",adminOnly,async(req,res)=>{
     const ref=usersRef().child(req.params.id),p=await read(ref);if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
