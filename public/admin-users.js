@@ -33,8 +33,6 @@ function showUserTab(tab){
 $("#loadDemoLedger").addEventListener("click",loadDemoLedger);
 
 
-/* Admin group play: exact winning numbers are green with a red ring */
-.demo-result-hit{display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:23px;padding:0 3px;margin:0 1px;border:2px solid #ef4444;border-radius:50%;color:#35df83!important;font-weight:900;text-decoration:none;line-height:1;background:#10251a;box-sizing:border-box;vertical-align:middle}
 $("#loadDemoPlays").addEventListener("click",loadDemoPlays);
 async function loadDemoPlays(){
  const msg=$("#demoPlaysMsg"),out=$("#demoPlaysList"),status=$("#demoPlayStatusFilter")?.value||"PENDING",userId=$("#demoPlayUserFilter")?.value||"",date=$("#demoPlayDateFilter")?.value||"";
