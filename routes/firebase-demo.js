@@ -53,7 +53,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       if (payload.role !== "demo_player" || !payload.sub) return res.status(403).json({ error: "Demo access denied." });
       const player = await read(usersRef().child(payload.sub));
       if (!player || player.status !== "approved") return res.status(403).json({ error: "आपका Demo account approved नहीं है या बंद कर दिया गया है।" });
-      req.demoPlayer = { id: payload.sub, name: player.name, mobile: player.mobile };
+      req.demoPlayer = { id: payload.sub, name: player.name, mobile: player.mobile, numberRate: Number.isFinite(Number(player.numberRate)) && Number(player.numberRate) > 0 ? Number(player.numberRate) : 97, lineRate: Number.isFinite(Number(player.lineRate)) && Number(player.lineRate) > 0 ? Number(player.lineRate) : 9.7 };
       next();
     } catch (e) {
       if (e.status) return res.status(e.status).json({ error: e.message });
@@ -137,7 +137,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   });
   router.get("/me", player, noCache, async (req, res) => {
     const p = await read(usersRef().child(req.demoPlayer.id));
-    res.json({ ok: true, player: { ...req.demoPlayer, walletPoints: Number(p?.walletPoints || 0) } });
+    res.json({ ok: true, player: { ...req.demoPlayer, walletPoints: Number(p?.walletPoints || 0), numberRate: Number(p?.numberRate ?? 97), lineRate: Number(p?.lineRate ?? 9.7) } });
   });
   router.get("/plays", player, noCache, async (req, res) => {
     const [p, all] = await Promise.all([read(usersRef().child(req.demoPlayer.id)), read(playsRef().orderByChild("playerId").equalTo(req.demoPlayer.id))]);
@@ -175,7 +175,8 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     if (market.length < 2 || market.length > 80) return res.status(400).json({ error: "सही मार्केट चुनें।" });
     if (numbers.length+lines.length<1 || numbers.length+lines.length>100 || numbers.some(n=>!/^[0-9]{2}$/.test(n)||Number(n)>99) || lines.some(n=>!Number.isInteger(n)||n<1||n>9)) return res.status(400).json({ error: "00 से 99 के नंबर या 1 से 9 तक की सही लाइन चुनें।" });
     if (!Number.isSafeInteger(points)||points<Number(setting.minPoints||1)||points>Number(setting.maxPoints||1000000)) return res.status(400).json({ error: "हर नंबर/लाइन के Points सीमा सही रखें।" });
-    const selections=[...numbers.map(number=>({number,playType:"NUMBER",lineDigit:null,points,status:"PENDING"})),...lines.map(lineDigit=>({number:String(lineDigit).padStart(2,"0"),playType:"LINE",lineDigit,points,status:"PENDING"}))];
+    const numberRate=Number(req.demoPlayer.numberRate||97),lineRate=Number(req.demoPlayer.lineRate||9.7);
+    const selections=[...numbers.map(number=>({number,playType:"NUMBER",lineDigit:null,points,status:"PENDING",numberRate,lineRate})),...lines.map(lineDigit=>({number:String(lineDigit).padStart(2,"0"),playType:"LINE",lineDigit,points,status:"PENDING",numberRate,lineRate}))];
     const total=points*selections.length;
     if (!Number.isSafeInteger(total)||total>100000000) return res.status(400).json({error:"कुल Points सीमा से अधिक हैं।"});
     const date=indiaDate(), resultTime=await getMarketTime(market);
@@ -257,7 +258,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const pairs=String(result.resultText||"").match(/\d{2}/g)||[], selections=Array.isArray(p.selections)&&p.selections.length?p.selections:[{number:p.number,playType:p.playType,lineDigit:p.lineDigit,points:p.points,status:p.status}];
     const evaluated=selections.map(item=>{
       const isLine=item.playType==="LINE",win=isLine?pairs.some(x=>x.endsWith(String(item.lineDigit))):pairs.includes(String(item.number).padStart(2,"0"));
-      const stake=Number(item.points||0),reward=win?stake*(isLine?9.7:97):0;
+      const stake=Number(item.points||0),multiplier=Number(isLine?(item.lineRate??p.lineRate??9.7):(item.numberRate??p.numberRate??97)),reward=win?stake*multiplier:0;
       return {...item,status:win?"WIN":"NO MATCH",result:String(result.resultText||""),reward};
     });
     const reward=evaluated.reduce((sum,x)=>sum+Number(x.reward||0),0),stake=evaluated.reduce((sum,x)=>sum+Number(x.points||0),0);
@@ -402,7 +403,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const rows=list(plays).sort((a,b)=>a.playDate.localeCompare(b.playDate)||a.market.localeCompare(b.market));
     const markets=new Map(),totals={plays:0,staked:0,returned:0,wins:0,losses:0,pending:0,net:0};
     for(const x of rows){
-      const selections=Array.isArray(x.selections)&&x.selections.length?x.selections:[{number:x.number,playType:x.playType,lineDigit:x.lineDigit,points:x.points,status:x.status}],stake=selections.reduce((n,v)=>n+Number(v.points||0),0),returned=selections.reduce((n,v)=>n+(v.status==="WIN"?Number(v.points||0)*(v.playType==="LINE"?9.7:97):v.status==="NOT OK"?Number(v.points||0):0),0),wins=selections.filter(v=>v.status==="WIN").length,losses=selections.filter(v=>v.status==="NO MATCH").length,pending=selections.filter(v=>v.status==="PENDING").length;
+      const selections=Array.isArray(x.selections)&&x.selections.length?x.selections:[{number:x.number,playType:x.playType,lineDigit:x.lineDigit,points:x.points,status:x.status}],stake=selections.reduce((n,v)=>n+Number(v.points||0),0),returned=selections.reduce((n,v)=>n+(v.status==="WIN"?Number(v.points||0)*Number(v.playType==="LINE"?(v.lineRate??x.lineRate??9.7):(v.numberRate??x.numberRate??97)):v.status==="NOT OK"?Number(v.points||0):0),0),wins=selections.filter(v=>v.status==="WIN").length,losses=selections.filter(v=>v.status==="NO MATCH").length,pending=selections.filter(v=>v.status==="PENDING").length;
       const m=x.market||"अन्य";if(!markets.has(m))markets.set(m,{market:m,days:new Map(),totals:{plays:0,staked:0,returned:0,wins:0,losses:0,pending:0,net:0}});
       const group=markets.get(m);if(!group.days.has(x.playDate))group.days.set(x.playDate,{date:x.playDate,plays:0,staked:0,returned:0,wins:0,losses:0,pending:0,net:0,details:[]});
       const detail={selections,points:stake,status:x.status,result:x.result,createdAt:x.createdAt};group.days.get(x.playDate).details.push(detail);
@@ -410,6 +411,14 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     }
     const txRows=list(tx).map(x=>({date:indiaDateFor(x.createdAt),type:x.type,amount:x.amount,reason:String(x.reason||"").replace(/^Demo Play\s*·\s*/i,"")}));
     res.json({ok:true,player:{name:p.name,mobile:p.mobile},month,totals,markets:[...markets.values()].map(x=>({...x,days:[...x.days.values()]})),walletTransactions:txRows});
+  });
+  adminRouter.patch("/demo-players/:id/rates",adminOnly,async(req,res)=>{
+    const numberRate=Number(req.body?.numberRate),lineRate=Number(req.body?.lineRate);
+    if(!Number.isFinite(numberRate)||numberRate<0.01||numberRate>100000||Math.round(numberRate*100)!==numberRate*100)return res.status(400).json({error:"Number Rate 0.01 से 100000 तक, अधिकतम 2 दशमलव में रखें।"});
+    if(!Number.isFinite(lineRate)||lineRate<0.01||lineRate>100000||Math.round(lineRate*100)!==lineRate*100)return res.status(400).json({error:"Line Rate 0.01 से 100000 तक, अधिकतम 2 दशमलव में रखें।"});
+    const ref=usersRef().child(req.params.id),p=await read(ref);if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
+    const updated={...p,numberRate,lineRate,rateUpdatedAt:now()};await ref.set(updated);
+    res.setHeader("Cache-Control","no-store");res.json({ok:true,player:{id:req.params.id,name:p.name,numberRate,lineRate}});
   });
   adminRouter.patch("/demo-players/:id",adminOnly,async(req,res)=>{
     const ref=usersRef().child(req.params.id),p=await read(ref);if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
