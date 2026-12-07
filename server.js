@@ -1579,7 +1579,7 @@ app.post("/api/robot/chat", async (req, res) => {
   const ip = String(req.ip || req.socket.remoteAddress || "unknown");
   const now = Date.now();
   const recent = (robotChatRate.get(ip) || []).filter(time => now - time < 10 * 60 * 1000);
-  if (recent.length >= 12) return res.status(429).json({ error: "आपने थोड़े समय में कई सवाल पूछे हैं। कृपया 10 मिनट बाद कोशिश करें।" });
+  if (recent.length >= 30) return res.status(429).json({ error: "आपने थोड़े समय में कई सवाल पूछे हैं। कृपया 10 मिनट बाद कोशिश करें।" });
   const question = String(req.body?.message || "").trim().slice(0, 500);
   if (question.length < 2) return res.status(400).json({ error: "कृपया अपना सवाल लिखें।" });
   if (!process.env.COARENA_API_KEY) return res.status(503).json({ error: "AI सेवा अभी तैयार नहीं है। Admin से संपर्क करें।" });
