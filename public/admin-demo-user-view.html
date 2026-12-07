@@ -41,7 +41,8 @@ function renderDateView(d){
    const first=g.rows[0],count=g.rows.length,total=g.rows.reduce((sum,x)=>sum+Number(x.points||0),0),byNumber=new Map();
    g.rows.forEach(x=>{const label=x.playType==="LINE"?"Line "+x.lineDigit:String(x.number);byNumber.set(label,(byNumber.get(label)||0)+Number(x.points||0));});
    const stakeGroups=new Map();byNumber.forEach((points,label)=>{const k=String(points);if(!stakeGroups.has(k))stakeGroups.set(k,[]);stakeGroups.get(k).push(label);});
-   const isWin=String(first.status||"").toUpperCase()==="WIN";\n   const numberLabel=[...stakeGroups.entries()].map(([points,labels])=>labels.map(label=>isWin&&/^\\d{2}$/.test(label)?'<span class="win-number">'+esc(label)+'</span>':esc(label)).join(", ")+" — "+money(points)+" Points").join(" · ");
+   const isWin=String(first.status||"").toUpperCase()==="WIN";
+   const numberLabel=[...stakeGroups.entries()].map(([points,labels])=>labels.map(label=>isWin&&/^\d{2}$/.test(label)?'<span class="win-number">'+esc(label)+'</span>':esc(label)).join(", ")+" — "+money(points)+" Points").join(" · ");
    return '<tr><td>'+esc(date(first.createdAt))+'</td><td>'+esc(first.market)+'</td><td>'+esc(numberLabel)+'</td><td>'+(count>1?money(first.points)+" × "+count+" = "+money(total):money(total))+' Demo Points</td><td>'+esc(first.status)+'</td></tr>';
   }).join("")||'<tr><td colspan="5">'+emptyText+'</td></tr>';
  }
