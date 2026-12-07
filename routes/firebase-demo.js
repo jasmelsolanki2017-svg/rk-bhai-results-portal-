@@ -441,30 +441,35 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     for(const key of Object.keys(plays||{}))updates["demoPlays/"+key]=null;for(const key of Object.keys(tx||{}))updates["demoTransactions/"+key]=null;for(const key of Object.keys(redeems||{}))updates["demoRedeemRequests/"+key]=null;
     await db().update(updates);res.json({ok:true});
   });
-  adminRouter.get("/chandigarh-number-report",adminOnly,async(req,res)=>{
-    const date=clean(req.query.date)||indiaDate();
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
-    const cityOwner=await City.findOne({cityName:/^Chandigarh City$/i,status:"approved"}).select("userId cityName").lean();
-    const superUser=cityOwner?.userId?await User.findById(cityOwner.userId).select("name username").lean():null;
-    const rows=list(await playsRef().orderByChild("playDate").equalTo(date)).filter(x=>clean(x.market).toLowerCase()==="chandigarh city"&&["PENDING","WIN","NO MATCH"].includes(x.status));
+  adminRouter.get("/city-number-report",adminOnly,async(req,res)=>{
+    const date=clean(req.query.date)||indiaDate(),requestedCity=clean(req.query.city);
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
+    const approvedCities=await City.find({status:"approved"}).select("cityName userId").lean();
+    if(!approvedCities.length)return res.status(404).json({error:"कोई approved Super User City नहीं मिली।"});
+    const city=approvedCities.find(x=>clean(x.cityName).toLowerCase()===requestedCity.toLowerCase())||(!requestedCity?approvedCities[0]:null);
+    if(!city)return res.status(404).json({error:"इस नाम की approved Super User City नहीं मिली।"});
+    const superUser=city.userId?await User.findById(city.userId).select("name username").lean():null;
+    const market=clean(city.cityName);
+    const rows=list(await playsRef().orderByChild("playDate").equalTo(date)).filter(x=>clean(x.market).toLowerCase()===market.toLowerCase()&&["PENDING","WIN","NO MATCH"].includes(clean(x.status).toUpperCase()));
     const grouped=new Map();
     for(const play of rows){
       const items=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
       for(const item of items){
-        const isLine=item.playType==="LINE",number=String(item.number??"").trim(),digit=Number(item.lineDigit);
+        const isLine=clean(item.playType||play.playType).toUpperCase()==="LINE",number=String(item.number??"").trim(),digit=Number(item.lineDigit);
         if(isLine&&(!Number.isInteger(digit)||digit<0||digit>9))continue;
         if(!isLine&&!/^\\d{2}$/.test(number))continue;
-        const points=Number(item.points??play.points??0),key=isLine?"LINE:"+digit:"NUMBER:"+number;
+        const status=clean(item.status||play.status).toUpperCase(),points=Number(item.points??play.points??0),key=isLine?"LINE:"+digit:"NUMBER:"+number;
+        if(!Number.isFinite(points)||points<=0)continue;
         const label=isLine?"Line "+digit:"Number "+number,multiplier=Number(isLine?(item.lineRate??play.lineRate??9.7):(item.numberRate??play.numberRate??97));
         if(!grouped.has(key))grouped.set(key,{key,label,number:isLine?String(digit):number,playType:isLine?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,winningPoints:0,plays:0,users:new Set()});
         const row=grouped.get(key);row.totalPoints+=points;
-        if(item.status==="PENDING"){row.pendingPoints+=points;row.winningPoints+=points*multiplier;}
-        else if(item.status==="WIN")row.winningPoints+=points*multiplier;
+        if(status==="PENDING"){row.pendingPoints+=points;row.winningPoints+=points*multiplier;}
+        else if(status==="WIN")row.winningPoints+=points*multiplier;
         row.plays++;if(play.playerId)row.users.add(String(play.playerId));
       }
     }
     const numbers=[...grouped.values()].map(row=>({label:row.label,number:row.number,playType:row.playType,totalPoints:row.totalPoints,pendingPoints:row.pendingPoints,winningPoints:Math.round(row.winningPoints*100)/100,plays:row.plays,users:row.users.size})).sort((a,b)=>b.totalPoints-a.totalPoints||a.label.localeCompare(b.label,"en",{numeric:true}));
-    res.setHeader("Cache-Control","no-store").json({ok:true,market:"Chandigarh City",date,superUser:superUser?{name:superUser.name||superUser.username,username:superUser.username}:null,numbers,totals:{numbers:numbers.length,points:numbers.reduce((s,x)=>s+x.totalPoints,0),winningPoints:Math.round(numbers.reduce((s,x)=>s+x.winningPoints,0)*100)/100,plays:numbers.reduce((s,x)=>s+x.plays,0)}});
+    res.setHeader("Cache-Control","no-store").json({ok:true,market,date,availableCities:approvedCities.map(x=>x.cityName),superUser:superUser?{name:superUser.name||superUser.username,username:superUser.username}:null,numbers,totals:{numbers:numbers.length,points:numbers.reduce((s,x)=>s+x.totalPoints,0),winningPoints:Math.round(numbers.reduce((s,x)=>s+x.winningPoints,0)*100)/100,plays:numbers.reduce((s,x)=>s+x.plays,0)}});
   });
   adminRouter.post("/demo-plays/settle-all",adminOnly,async(req,res)=>{
     try{
@@ -535,28 +540,31 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     res.json({ok:true,request:safe(final.snapshot.val(),req.params.id)});
   });
 
-  userRouter.get("/chandigarh-number-report",userOnly,async(req,res)=>{
-    const city=await City.findOne({userId:req.portalUserId,cityName:/^Chandigarh City$/i,status:"approved"}).select("_id cityName").lean();
-    if(!city)return res.status(403).json({error:"यह रिपोर्ट केवल Chandigarh City के assigned Super User के लिए है।"});
-    const date=clean(req.query.date)||indiaDate();
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
-    const rows=list(await playsRef().orderByChild("playDate").equalTo(date)).filter(x=>clean(x.market).toLowerCase()==="chandigarh city");
+  userRouter.get("/city-number-report",userOnly,async(req,res)=>{
+    const city=await City.findOne({userId:req.portalUserId,status:"approved"}).select("_id cityName").lean();
+    if(!city)return res.status(403).json({error:"आपकी City approved नहीं है।"});
+    const market=clean(city.cityName),date=clean(req.query.date)||indiaDate();
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
+    const rows=list(await playsRef().orderByChild("playDate").equalTo(date)).filter(x=>clean(x.market).toLowerCase()===market.toLowerCase());
     const grouped=new Map();
     for(const play of rows){
       const items=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
-      for(const x of items){
-        const line=x.playType==="LINE",number=String(x.number||""),digit=Number(x.lineDigit);
+      for(const item of items){
+        const status=clean(item.status||play.status).toUpperCase();
+        if(!["PENDING","WIN","NO MATCH"].includes(status))continue;
+        const line=clean(item.playType||play.playType).toUpperCase()==="LINE",number=String(item.number||"").trim(),digit=Number(item.lineDigit);
         if(line&&(!Number.isInteger(digit)||digit<0||digit>9))continue;
         if(!line&&!/^\\d{2}$/.test(number))continue;
-        const points=Number(x.points??play.points??0),key=line?"LINE:"+digit:"NUMBER:"+number,label=line?"Line "+digit:"Number "+number,multiplier=Number(line?(x.lineRate??play.lineRate??9.7):(x.numberRate??play.numberRate??97));
+        const points=Number(item.points??play.points??0);if(!Number.isFinite(points)||points<=0)continue;
+        const key=line?"LINE:"+digit:"NUMBER:"+number,label=line?"Line "+digit:"Number "+number,multiplier=Number(line?(item.lineRate??play.lineRate??9.7):(item.numberRate??play.numberRate??97));
         if(!grouped.has(key))grouped.set(key,{label,number:line?String(digit):number,playType:line?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,returnPoints:0,plays:0});
         const row=grouped.get(key);row.totalPoints+=points;row.plays++;
-        if(x.status==="PENDING"){row.pendingPoints+=points;row.returnPoints+=points*multiplier;}
-        else if(x.status==="WIN")row.returnPoints+=points*multiplier;
+        if(status==="PENDING"){row.pendingPoints+=points;row.returnPoints+=points*multiplier;}
+        else if(status==="WIN")row.returnPoints+=points*multiplier;
       }
     }
     const numbers=[...grouped.values()].map(x=>({...x,returnPoints:Math.round(x.returnPoints*100)/100})).sort((a,b)=>b.totalPoints-a.totalPoints||a.label.localeCompare(b.label,"en",{numeric:true}));
-    res.setHeader("Cache-Control","no-store").json({ok:true,market:"Chandigarh City",date,numbers,totals:{points:numbers.reduce((sum,x)=>sum+x.totalPoints,0),plays:numbers.reduce((sum,x)=>sum+x.plays,0),numbers:numbers.length}});
+    res.setHeader("Cache-Control","no-store").json({ok:true,market,date,numbers,totals:{points:numbers.reduce((s,x)=>s+x.totalPoints,0),plays:numbers.reduce((s,x)=>s+x.plays,0),numbers:numbers.length}});
   });
   userRouter.get("/chandigarh-demo-users",userOnly,async(req,res)=>{
     const city=await City.findOne({userId:req.portalUserId,cityName:/^Chandigarh City$/i,status:"approved"}).select("_id").lean();
