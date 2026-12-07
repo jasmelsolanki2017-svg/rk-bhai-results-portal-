@@ -691,7 +691,10 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const amount=Number(play.totalPoints??play.points??0);
     if(!Number.isSafeInteger(amount)||amount<=0)return res.status(409).json({error:"इस Gameplay के Refund Points सही नहीं हैं।"});
     const claim=await transactionWithSnapshot(ref,current=>{
-      if(current&&["PENDING","REFUND_PROCESSING"].includes(clean(current.status).toUpperCase()))return {...current,status:"REFUND_PROCESSING"};
+      if(!current)return;
+      const status=clean(current.status).toUpperCase();
+      const processingIsStale=!current.refundStartedAt||Date.now()-Date.parse(current.refundStartedAt)>120000;
+      if(status==="PENDING"||(status==="REFUND_PROCESSING"&&processingIsStale))return {...current,status:"REFUND_PROCESSING",refundStartedAt:now(),refundStartedBy:String(req.portalUserId)};
       return;
     });
     if(!claim.committed)return res.status(409).json({error:"यह Gameplay किसी दूसरी कार्रवाई में है या पहले ही settle हो चुकी है।"});
