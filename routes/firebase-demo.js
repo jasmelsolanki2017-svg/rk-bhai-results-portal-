@@ -69,9 +69,10 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   }
   const player = playerAuth;
   const noCache = (req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); };
-  const marketFallback = { "disawar":"05:00", "desawar":"05:00", "delhi bazar":"15:15", "shree ganesh":"16:45", "shri ganesh":"16:45", "faridabad":"18:20", "chandigarh city":"20:30", "chandigarh":"20:30", "ghaziabad":"22:05", "gali":"00:05", "metro":"19:00", "metro city":"19:00" };
+  const marketFallback = { "disawar":"05:00", "desawar":"05:00", "ganganagar city":"20:20", "ganganagar":"20:20", "delhi bazar":"15:15", "shree ganesh":"16:45", "shri ganesh":"16:45", "faridabad":"18:20", "chandigarh city":"20:30", "chandigarh":"20:30", "ghaziabad":"22:05", "gali":"00:05", "metro":"19:00", "metro city":"19:00" };
   async function getMarketTime(market) {
     const key = clean(market).toLowerCase();
+    if (key === "ganganagar city" || key === "ganganagar") return "20:20";
     if (key === "chandigarh city" || key === "chandigarh") return "20:30";
     const settings = await read(settingsRef()) || {};
     const configured = settings.marketTimes && (settings.marketTimes[market] || settings.marketTimes[key]);
