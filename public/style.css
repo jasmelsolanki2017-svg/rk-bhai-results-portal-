@@ -2609,3 +2609,27 @@ body.user-dashboard .history-table th,body.user-dashboard .history-table td{padd
 body.user-dashboard .history-table .date-col{width:34px!important}
 body.user-dashboard .empty-month{padding:8px 4px!important;font-size:10px!important}
 @media(max-width:600px){body.user-dashboard .chart-panel{padding:7px 5px!important}body.user-dashboard .market-chart{padding:5px!important;margin-bottom:6px!important}body.user-dashboard .history-table{font-size:8px!important}body.user-dashboard .history-table th,body.user-dashboard .history-table td{padding:3px 1px!important}body.user-dashboard .history-table .date-col{width:30px!important}}
+
+
+/* 2026-12-07: lift the published-result flag above the raised hand; keep the pole in the grip. */
+.published-result-highlight .happy-robot-scene .robot-arm-right:before{
+  top:-51px!important;
+}
+.published-result-highlight .happy-robot-scene .robot-arm-right .result-flag{
+  top:-48px!important;
+}
+.published-result-highlight .happy-robot-scene .robot-arm-right .result-flag:before{
+  top:13px!important;
+  height:54px!important;
+}
+@media(max-width:420px){
+  .published-result-highlight .happy-robot-scene .robot-arm-right:before{
+    top:-49px!important;
+  }
+  .published-result-highlight .happy-robot-scene .robot-arm-right .result-flag{
+    top:-46px!important;
+  }
+  .published-result-highlight .happy-robot-scene .robot-arm-right .result-flag:before{
+    height:50px!important;
+  }
+}
