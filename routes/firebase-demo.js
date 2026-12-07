@@ -602,7 +602,27 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       }
     }
     const numbers=[...grouped.values()].map(x=>({...x,returnPoints:Math.round(x.returnPoints*100)/100})).sort((a,b)=>b.totalPoints-a.totalPoints||a.label.localeCompare(b.label,"en",{numeric:true}));
-    res.setHeader("Cache-Control","no-store").json({ok:true,market,date,numbers,totals:{points:numbers.reduce((s,x)=>s+x.totalPoints,0),plays:numbers.reduce((s,x)=>s+x.plays,0),numbers:numbers.length}});
+    // Match the Super User panel's settled-only Profit/Loss calculation.
+    // Pending selections are excluded; WIN earns its saved rate and NO MATCH loses its stake.
+    let pendingPoints=0,returnedPoints=0,actualNet=0,settledPoints=0;
+    for(const play of rows){
+      const items=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
+      for(const item of items){
+        const status=clean(item.status||play.status).toUpperCase();
+        if(!["PENDING","WIN","NO MATCH"].includes(status))continue;
+        const stake=Number(item.points??play.points??0);
+        if(!Number.isFinite(stake)||stake<=0)continue;
+        if(status==="PENDING"){pendingPoints+=stake;continue;}
+        settledPoints+=stake;
+        if(status==="WIN"){
+          const isLine=clean(item.playType||play.playType).toUpperCase()==="LINE";
+          const multiplier=Number(isLine?(item.lineRate??play.lineRate??9.7):(item.numberRate??play.numberRate??97));
+          const reward=stake*multiplier;
+          returnedPoints+=reward;actualNet+=reward-stake;
+        }else actualNet-=stake;
+      }
+    }
+    res.setHeader("Cache-Control","no-store").json({ok:true,market,date,numbers,totals:{points:numbers.reduce((s,x)=>s+x.totalPoints,0),plays:numbers.reduce((s,x)=>s+x.plays,0),numbers:numbers.length,pendingPoints,settledPoints,returnedPoints,actualNet}});
   });
   userRouter.get("/chandigarh-demo-users",userOnly,async(req,res)=>{
     const city=await City.findOne({userId:req.portalUserId,cityName:/^Chandigarh City$/i,status:"approved"}).select("_id").lean();
