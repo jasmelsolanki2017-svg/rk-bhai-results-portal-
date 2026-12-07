@@ -99,7 +99,7 @@ async function loadMyCity(){
  const refundPanel=$("#cityGameplayRefund"),refundMenu=$("#cityGameplayRefundMenu");if(refundPanel)refundPanel.hidden=!hasApprovedCity;if(refundMenu)refundMenu.hidden=!hasApprovedCity;
  if(reportMenu){reportMenu.hidden=!hasApprovedCity;reportMenu.textContent="📊 "+window.assignedSuperUserCity+" Points हिसाब";}
  if(reportBox){const heading=reportBox.querySelector("h2");if(heading)heading.textContent="📊 "+window.assignedSuperUserCity+" · Number-Wise Points";}
- if(hasApprovedCity){await loadChandigarhPointsReport();await loadCityGameplayRefunds();}
+ if(hasApprovedCity){await loadChandigarhPointsReport();await loadCityGameplayRefunds();startCityGameplayPolling();}
  box.hidden=city.status!=="approved";
  if(recordsPanel)recordsPanel.hidden=city.status!=="approved";
  if(city.status==="approved") await loadMyRecords();
@@ -178,26 +178,42 @@ async function loadChandigarhPointsReport(){
 $("#chandigarhReportRefresh")?.addEventListener("click",loadChandigarhPointsReport);
 $("#chandigarhReportDate")?.addEventListener("change",loadChandigarhPointsReport);
 
-async function loadCityGameplayRefunds(){
+let cityGameplayKnownPlayIds=null;
+let cityGameplayKnownDate="";
+let cityGameplayNewPlayIds=new Set();
+let cityGameplayPollingStarted=false;
+async function loadCityGameplayRefunds(options={}){
+ const silent=!!options.silent;
  const panel=$("#cityGameplayRefund"),dateInput=$("#cityGameplayDate"),status=$("#cityGameplayStatus"),rows=$("#cityGameplayRows");
  if(!panel||!dateInput||!status||!rows)return;
  if(!dateInput.value)dateInput.value=indiaTodayKey();
- status.textContent="आपकी City की Gameplay लोड हो रही हैं…";rows.innerHTML="";
+ const selectedDate=dateInput.value;
+ if(!silent){status.textContent="आपकी City की Gameplay लोड हो रही हैं…";rows.innerHTML="";}
  try{
-  const data=await userApi("/api/user/city-pending-plays?date="+encodeURIComponent(dateInput.value));
+  const data=await userApi("/api/user/city-pending-plays?date="+encodeURIComponent(selectedDate));
   const plays=Array.isArray(data.plays)?data.plays:[];
+  const currentIds=new Set(plays.map(p=>String(p._id||"")).filter(Boolean));
+  if(cityGameplayKnownDate!==selectedDate){cityGameplayKnownDate=selectedDate;cityGameplayKnownPlayIds=currentIds;cityGameplayNewPlayIds=new Set();}
+  else if(cityGameplayKnownPlayIds){
+   currentIds.forEach(id=>{if(!cityGameplayKnownPlayIds.has(id))cityGameplayNewPlayIds.add(id);});
+   cityGameplayKnownPlayIds=currentIds;
+  }else cityGameplayKnownPlayIds=currentIds;
   if(!plays.length){status.textContent=data.market+" · "+data.date+" · 0 Gameplay";rows.innerHTML='<p class="muted">इस तारीख को आपकी City में कोई Gameplay नहीं मिली।</p>';return;}
-  // Group by stable account ID so different Demo Users never appear in one block.
   const groups=new Map();
   plays.forEach(play=>{
    const playerKey=String(play.playerId||play.playerName||"unknown");
-   if(!groups.has(playerKey))groups.set(playerKey,{name:play.playerName||"Demo User",plays:[],points:0});
+   if(!groups.has(playerKey))groups.set(playerKey,{name:play.playerName||"Demo User",plays:[],points:0,newCount:0,pending:0,accepted:0,notOk:0});
    const group=groups.get(playerKey);
-   group.plays.push(play);
-   group.points+=Number(play.totalPoints??play.points??0);
+   group.plays.push(play);group.points+=Number(play.totalPoints??play.points??0);
+   if(cityGameplayNewPlayIds.has(String(play._id||"")))group.newCount++;
+   const state=String(play.status||"").toUpperCase(),reviewed=String(play.adminReviewStatus||"").toUpperCase()==="OK";
+   if(state==="NOT OK")group.notOk++;
+   else if(state==="PENDING"&&reviewed)group.accepted++;
+   else if(state==="PENDING")group.pending++;
   });
-  status.textContent=data.market+" · "+data.date+" · "+groups.size+" Users · "+plays.length+" Gameplay";
-  rows.innerHTML='<div style="display:grid;gap:12px">'+Array.from(groups.values()).map(group=>{
+  const totalNew=cityGameplayNewPlayIds.size;
+  status.textContent=data.market+" · "+data.date+" · "+groups.size+" Users · "+plays.length+" Gameplay"+(totalNew?" · "+totalNew+" नई Play":"");
+  rows.innerHTML='<div style="display:grid;gap:10px">'+Array.from(groups.entries()).map(([playerKey,group])=>{
    const cards=group.plays.map(play=>{
     const selections=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
     const labels=selections.map(x=>String(x.playType||play.playType).toUpperCase()==="LINE"?"Line "+String(x.lineDigit??x.number??""):String(x.number||"")).filter(Boolean);
@@ -205,11 +221,23 @@ async function loadCityGameplayRefunds(){
     const reviewed=String(play.adminReviewStatus||"").toUpperCase()==="OK";
     const stateLabel=state==="PENDING"?(reviewed?"OK · Accepted":"Pending"):state==="NOT OK"?"Not OK · Refund":state==="REFUND_PROCESSING"?"Refund प्रक्रिया में":state==="WIN"?"Win":state==="NO MATCH"?"No Match":state;
     const action=state==="PENDING"?(reviewed?'<span style="color:#16803c;font-weight:700">✓ OK · Accepted</span>':'<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-ok-play="'+userEsc(play._id)+'">OK</button><button type="button" data-not-ok-play="'+userEsc(play._id)+'" data-refund-amount="'+amount+'">Not OK · Refund</button></div>'):state==="REFUND_PROCESSING"?'<span class="muted">Refund प्रक्रिया में…</span>':state==="NOT OK"?'<span style="color:#16803c;font-weight:700">Refund: '+Number(play.refundedAmount??amount).toLocaleString("en-IN")+' Points</span>':'<span class="muted">—</span>';
-    return '<article style="border:1px solid var(--border,#66502b);border-radius:10px;padding:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><div class="muted" style="font-size:13px">'+userEsc(labels.join(", ")||"Gameplay")+' · '+Number(selections.length)+' entries · '+userEsc(stateLabel)+'</div><div><b>'+amount.toLocaleString("en-IN")+' Points</b> · '+userEsc(play.market)+'</div></div>'+action+'</article>';
+    const fresh=cityGameplayNewPlayIds.has(String(play._id||""));
+    return '<article style="border:1px solid var(--border,#66502b);border-radius:10px;padding:9px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><div class="muted" style="font-size:13px">'+userEsc(labels.join(", ")||"Gameplay")+' · '+Number(selections.length)+' entries · '+userEsc(stateLabel)+(fresh?' · <b style="color:#b7791f">NEW</b>':'')+'</div><div><b>'+amount.toLocaleString("en-IN")+' Points</b> · '+userEsc(play.market)+'</div></div>'+action+'</article>';
    }).join("");
-   return '<section style="border:1px solid var(--border,#66502b);border-radius:12px;padding:10px;display:grid;gap:8px"><header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:15px">'+userEsc(group.name)+'</b><span class="muted" style="font-size:13px">'+group.plays.length+' Gameplay · '+group.points.toLocaleString("en-IN")+' Points</span></header><div style="display:grid;gap:7px">'+cards+'</div></section>';
+   const freshBadge=group.newCount?'<span style="background:#b7791f;color:#fff;padding:2px 7px;border-radius:12px;font-size:11px;font-weight:700">NEW '+group.newCount+'</span>':'';
+   const summary='<span style="font-size:12px;color:#b7791f">Pending '+group.pending+'</span><span style="font-size:12px;color:#16803c">OK '+group.accepted+'</span><span style="font-size:12px;color:#c34b4b">Not OK '+group.notOk+'</span>';
+   return '<details data-city-player="'+userEsc(playerKey)+'" style="border:1px solid var(--border,#66502b);border-radius:12px;padding:0 10px"><summary style="cursor:pointer;list-style: disclosure-closed;padding:11px 2px"><span style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>'+userEsc(group.name)+'</b><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+freshBadge+'<span class="muted" style="font-size:12px">'+group.plays.length+' Plays · '+group.points.toLocaleString("en-IN")+' Points</span></span></span><span style="display:flex;gap:12px;flex-wrap:wrap;padding-top:5px">'+summary+'</span></summary><div style="display:grid;gap:7px;padding:0 0 10px">'+cards+'</div></details>';
   }).join("")+'</div>';
- }catch(error){status.textContent=error.message;rows.innerHTML="";}
+ }catch(error){if(!silent)status.textContent=error.message;}
+}
+function startCityGameplayPolling(){
+ if(cityGameplayPollingStarted)return;
+ cityGameplayPollingStarted=true;
+ window.cityGameplayPollTimer=setInterval(()=>{
+  if(!document.hidden&&!$("#userContent")?.hidden&&$("#cityGameplayRefund")&&!$("#cityGameplayRefund").hidden){
+   loadCityGameplayRefunds({silent:true});
+  }
+ },20000);
 }
 $("#cityGameplayRefresh")?.addEventListener("click",loadCityGameplayRefunds);
 $("#cityGameplayDate")?.addEventListener("change",loadCityGameplayRefunds);
