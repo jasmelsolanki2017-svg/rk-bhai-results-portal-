@@ -668,9 +668,19 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const date=clean(req.query.date)||indiaDate();
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
     const market=clean(city.cityName).toLowerCase();
-    const rows=list(await playsRef().orderByChild("playDate").equalTo(date).limitToLast(300))
+    // Use the same legacy-date index as the City Points report. Older Plays may
+    // have createdAt/playDateKey but no playDate, and a global 300-row cap can
+    // hide this City's entries when several Cities have activity on the same day.
+    await ensureCityReportDateIndex();
+    const [indexedRows,directRows]=await Promise.all([
+      read(playsRef().orderByChild("playDateKey").equalTo(date)),
+      read(playsRef().orderByChild("playDate").equalTo(date))
+    ]);
+    const candidates=new Map();
+    for(const row of [...list(indexedRows),...list(directRows)])candidates.set(row._id,row);
+    const rows=[...candidates.values()]
       .filter(x=>clean(x.market).toLowerCase()===market)
-      .sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
+      .sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0));
     const playerIds=[...new Set(rows.map(x=>clean(x.playerId)).filter(Boolean))];
     const players=await Promise.all(playerIds.map(async playerId=>[playerId,await read(usersRef().child(playerId))]));
     const names=new Map(players.map(([playerId,p])=>[playerId,p?.name||"Demo User"]));
