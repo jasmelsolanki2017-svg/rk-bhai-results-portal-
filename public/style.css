@@ -2442,3 +2442,78 @@ body.theme-light .robot-chat-head{background:#17365d!important}
 .public-chart-panel .archive-filters{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;gap:12px}.public-chart-panel .archive-filter-box{display:flex;flex-direction:column;gap:7px;min-width:0;padding:10px;border:1px solid #64748b;border-radius:10px;background:#0f172a}.public-chart-panel .archive-date-controls{display:flex;align-items:center;gap:7px;min-width:0}.public-chart-panel .archive-date-controls input{min-width:0;flex:1;width:100%}.public-chart-panel .archive-date-controls .filter-clear{flex:0 0 auto;white-space:nowrap}@media(max-width:520px){.public-chart-panel .archive-filters{grid-template-columns:1fr 1fr;gap:7px;padding:8px}.public-chart-panel .archive-filter-box{padding:7px;gap:6px}.public-chart-panel .archive-filter-box label{font-size:10px}.public-chart-panel .archive-date-controls{flex-direction:column;align-items:stretch}.public-chart-panel .archive-date-controls .filter-clear{width:100%;padding:8px 5px;font-size:11px}.public-chart-panel .archive-filter-box select,.public-chart-panel .archive-date-controls input{width:100%;padding:8px 5px;font-size:12px}}
 
 .public-chart-panel .filter-reset{flex:0 0 auto;padding:10px 12px;border:1px solid #94a3b8;border-radius:8px;background:linear-gradient(120deg,#475569,#334155);color:#fff;font:inherit;white-space:nowrap;cursor:pointer}@media(max-width:520px){.public-chart-panel .filter-reset{width:100%;padding:8px 5px;font-size:11px}}
+
+
+/* Compact Super User dashboard: smaller cards, controls and monthly archive */
+body.user-dashboard main{width:min(1080px,96%);margin:16px auto}
+body.user-dashboard .admin-box,
+body.user-dashboard .chart-panel{margin:10px 0;padding:12px;border-radius:11px}
+body.user-dashboard .admin-box h2,
+body.user-dashboard .chart-heading h2{font-size:16px;margin:0 0 8px;line-height:1.3}
+body.user-dashboard .admin-box p,
+body.user-dashboard .admin-box .muted,
+body.user-dashboard .chart-heading p{font-size:11px;line-height:1.45;margin:5px 0}
+body.user-dashboard .admin-box label{font-size:11px}
+body.user-dashboard .admin-box input:not([type=checkbox]),
+body.user-dashboard #cityForm input,
+body.user-dashboard #userRecordForm input{padding:8px 9px;font-size:12px;border-radius:7px}
+body.user-dashboard .admin-box button,
+body.user-dashboard #cityForm button,
+body.user-dashboard #userRecordForm button{padding:7px 10px;font-size:11px;border-radius:7px}
+body.user-dashboard .admin-top{margin:10px 0;gap:8px}
+body.user-dashboard .admin-top h1{font-size:17px!important}
+body.user-dashboard .user-top-actions{display:flex;gap:6px;flex-wrap:wrap}
+body.user-dashboard .expiry-status-banner{margin:9px 0 12px;padding:9px 11px;border-radius:8px}
+body.user-dashboard .expiry-status-banner strong{font-size:12px;margin-bottom:3px}
+body.user-dashboard .expiry-status-banner p{font-size:11px;line-height:1.4}
+body.user-dashboard .expiry-status-banner small{font-size:10px}
+body.user-dashboard .dashboard-latest-results .section-kicker{font-size:8px}
+body.user-dashboard .dashboard-latest-results h2{font-size:15px}
+body.user-dashboard .top-result-grid{gap:7px}
+body.user-dashboard .top-result-card{padding:9px;border-radius:8px}
+body.user-dashboard .top-result-card h3{font-size:12px;margin:0 0 3px}
+body.user-dashboard .top-result-time,
+body.user-dashboard .dashboard-whatsapp-share{font-size:10px}
+body.user-dashboard .top-result-values{gap:5px;font-size:14px}
+body.user-dashboard .chart-panel{margin:12px 0 18px;padding:12px 9px}
+body.user-dashboard .chart-heading{text-align:left;margin-bottom:8px}
+body.user-dashboard .chart-heading h2{font-size:15px}
+body.user-dashboard .chart-heading p{font-size:10px}
+body.user-dashboard .month-nav{gap:6px;margin:9px 0;padding-top:8px}
+body.user-dashboard .month-nav strong{font-size:12px}
+body.user-dashboard .month-nav button{padding:6px 8px;font-size:10px;border-radius:6px}
+body.user-dashboard .chart-summary{gap:7px;margin:7px 0 10px;font-size:10px}
+body.user-dashboard .market-chart{margin:0 0 11px}
+body.user-dashboard .market-chart h3{font-size:11px;margin:0 0 5px}
+body.user-dashboard .table-scroll{border-radius:7px}
+body.user-dashboard .history-table{font-size:10px}
+body.user-dashboard .history-table th,
+body.user-dashboard .history-table td{padding:5px 3px}
+body.user-dashboard .history-table .date-col{width:44px}
+body.user-dashboard .empty-month{padding:12px 6px;font-size:11px}
+body.user-dashboard #chandigarhPointsReport,
+body.user-dashboard #cityGameplayRefund{padding:10px;margin:8px 0}
+body.user-dashboard #chandigarhReportRows,
+body.user-dashboard #cityGameplayRows{font-size:11px}
+body.user-dashboard #chandigarhReportRows>div,
+body.user-dashboard #cityGameplayRows>div{padding:7px!important;margin:6px 0!important;border-radius:7px}
+body.user-dashboard #cityGameplayRefund>div{gap:6px!important}
+body.user-dashboard #cityGameplayDate,
+body.user-dashboard #chandigarhReportDate{width:auto;max-width:150px}
+@media(max-width:600px){
+ body.user-dashboard main{width:97%;margin:10px auto}
+ body.user-dashboard .admin-box,
+ body.user-dashboard .chart-panel{padding:9px 8px;margin:8px 0}
+ body.user-dashboard .admin-box h2,
+ body.user-dashboard .chart-heading h2{font-size:14px}
+ body.user-dashboard .admin-top h1{font-size:15px!important}
+ body.user-dashboard .month-nav{gap:4px}
+ body.user-dashboard .month-nav button{padding:6px 6px;font-size:9px}
+ body.user-dashboard .month-nav strong{font-size:11px}
+ body.user-dashboard .history-table{font-size:9px}
+ body.user-dashboard .history-table th,
+ body.user-dashboard .history-table td{padding:4px 2px}
+ body.user-dashboard .history-table .date-col{width:39px}
+ body.user-dashboard #cityGameplayDate,
+ body.user-dashboard #chandigarhReportDate{max-width:125px}
+}
