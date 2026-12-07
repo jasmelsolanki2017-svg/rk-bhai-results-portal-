@@ -95,10 +95,10 @@ async function loadMyCity(){
  const hasApprovedCity=city.status==="approved";
  window.assignedSuperUserCity=String(city.cityName||"").trim();
  const reportBox=$("#chandigarhPointsReport"),reportMenu=$("#chandigarhReportMenu");
- if(reportBox)reportBox.hidden=!hasApprovedCity;
+ if(reportBox)reportBox.hidden=!hasApprovedCity;\n const refundPanel=$("#cityGameplayRefund");if(refundPanel)refundPanel.hidden=!hasApprovedCity;
  if(reportMenu){reportMenu.hidden=!hasApprovedCity;reportMenu.textContent="📊 "+window.assignedSuperUserCity+" Points हिसाब";}
  if(reportBox){const heading=reportBox.querySelector("h2");if(heading)heading.textContent="📊 "+window.assignedSuperUserCity+" · Number-Wise Points";}
- if(hasApprovedCity)await loadChandigarhPointsReport();
+ if(hasApprovedCity){await loadChandigarhPointsReport();await loadCityGameplayRefunds();}
  box.hidden=city.status!=="approved";
  if(recordsPanel)recordsPanel.hidden=city.status!=="approved";
  if(city.status==="approved") await loadMyRecords();
@@ -176,6 +176,40 @@ async function loadChandigarhPointsReport(){
 }
 $("#chandigarhReportRefresh")?.addEventListener("click",loadChandigarhPointsReport);
 $("#chandigarhReportDate")?.addEventListener("change",loadChandigarhPointsReport);
+
+async function loadCityGameplayRefunds(){
+ const panel=$("#cityGameplayRefund"),dateInput=$("#cityGameplayDate"),status=$("#cityGameplayStatus"),rows=$("#cityGameplayRows");
+ if(!panel||!dateInput||!status||!rows)return;
+ if(!dateInput.value)dateInput.value=indiaTodayKey();
+ status.textContent="आपकी City की Pending Gameplay लोड हो रही हैं…";rows.innerHTML="";
+ try{
+  const data=await userApi("/api/user/city-pending-plays?date="+encodeURIComponent(dateInput.value));
+  const plays=Array.isArray(data.plays)?data.plays:[];
+  status.textContent=data.market+" · "+data.date+" · "+plays.length+" Pending Gameplay";
+  if(!plays.length){rows.innerHTML='<p class="muted">इस तारीख को आपकी City में कोई Pending Gameplay नहीं है।</p>';return;}
+  rows.innerHTML='<div style="display:grid;gap:8px">'+plays.map(play=>{
+   const selections=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
+   const labels=selections.map(x=>String(x.playType||play.playType).toUpperCase()==="LINE"?"Line "+String(x.lineDigit??x.number??""):String(x.number||"")).filter(Boolean);
+   const amount=Number(play.totalPoints??play.points??0);
+   return '<article style="border:1px solid var(--border,#66502b);border-radius:10px;padding:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>'+userEsc(play.playerName||"Demo User")+'</b><div class="muted" style="font-size:13px">'+userEsc(labels.join(", ")||"Gameplay")+' · '+Number(selections.length)+' entries</div><div><b>'+amount.toLocaleString("en-IN")+' Points</b> · '+userEsc(play.market)+'</div></div><button type="button" data-not-ok-play="'+userEsc(play._id)+'" data-refund-amount="'+amount+'">Not OK · Refund</button></article>';
+  }).join("")+'</div>';
+ }catch(error){status.textContent=error.message;rows.innerHTML="";}
+}
+$("#cityGameplayRefresh")?.addEventListener("click",loadCityGameplayRefunds);
+$("#cityGameplayDate")?.addEventListener("change",loadCityGameplayRefunds);
+$("#cityGameplayRows")?.addEventListener("click",async e=>{
+ const button=e.target.closest("[data-not-ok-play]");if(!button)return;
+ const playId=button.dataset.notOkPlay,amount=Number(button.dataset.refundAmount||0);
+ if(!confirm("इस Gameplay को Not OK करके "+amount.toLocaleString("en-IN")+" Points Demo User को Refund करने हैं? यह कार्रवाई वापस नहीं होगी।"))return;
+ button.disabled=true;button.textContent="Refund हो रहा है…";
+ try{
+  const result=await userApi("/api/user/demo-plays/"+encodeURIComponent(playId)+"/not-ok",{method:"POST",body:JSON.stringify({})});
+  const refunded=Number(result.refunded||0);
+  $("#cityGameplayStatus").textContent="Gameplay Not OK हो गई। Refund: "+refunded.toLocaleString("en-IN")+" Points.";
+  await loadCityGameplayRefunds();
+  await loadChandigarhPointsReport();
+ }catch(error){alert(error.message);button.disabled=false;button.textContent="Not OK · Refund";}
+});
 
 function userEsc(v){return String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 $("#cityForm").addEventListener("submit",async e=>{
