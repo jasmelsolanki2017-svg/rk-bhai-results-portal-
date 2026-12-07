@@ -1596,7 +1596,7 @@ function robotNextMarket(schedule, now = new Date()) {
   const current = parts[0] * 60 + parts[1];
   return Object.entries(schedule).map(([market, value]) => ({ market, minutes: robotTimeToMinutes(value) }))
     .filter(item => item.minutes !== null)
-    .map(item => ({ ...item, delta: (item.minutes - current + 1440) % 1440 }))
+    .map(item => ({ ...item, delta: (item.minutes - current + 1440) % 1440, nextDay: item.minutes < current }))
     .sort((a, b) => a.delta - b.delta)[0] || null;
 }
 
@@ -1632,7 +1632,7 @@ app.post("/api/robot/chat", async (req, res) => {
       const next = robotNextMarket(marketSchedule);
       if (!next) return res.json({ answer: "अभी मार्केट का निर्धारित समय उपलब्ध नहीं है।" });
       const today = new Intl.DateTimeFormat("hi-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "2-digit", month: "long" }).format(new Date());
-      const dayNote = next.delta >= 1440 ? "अगले दिन" : next.minutes < (new Date().getUTCHours() * 60 + new Date().getUTCMinutes()) ? "आज रात/अगली सुबह" : "आज";
+      const dayNote = next.nextDay ? "अगले दिन" : "आज";
       return res.set("Cache-Control", "no-store").json({ answer: "अगला निर्धारित मार्केट **" + next.market + "** है। समय: **" + robotFormatTime(next.minutes) + "** (" + dayNote + ", भारत समय)। आज की तारीख: " + today + "।" });
     }
     const prompt = [
