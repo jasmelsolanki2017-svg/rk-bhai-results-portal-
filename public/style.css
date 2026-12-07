@@ -2553,3 +2553,27 @@ body.user-dashboard .dashboard-latest-results .dashboard-whatsapp-share{
   font-size:clamp(20px,5.4vw,27px)!important;
  }
 }
+/* Compact 00-99 City scenario results in three side-by-side boxes */
+body.user-dashboard .scenario-number-section{margin-top:12px;padding:10px;border:1px solid var(--border,#777);border-radius:10px}
+body.user-dashboard .scenario-number-section>h3{margin:0 0 5px;font-size:14px}
+body.user-dashboard .scenario-number-note{font-size:10px;line-height:1.35;margin:4px 0 7px}
+body.user-dashboard .scenario-number-highlights{font-size:11px;line-height:1.5;margin:6px 0 9px}
+body.user-dashboard .scenario-number-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+body.user-dashboard .scenario-number-box{min-width:0;padding:6px;border:1px solid #5a482b;border-radius:8px;background:#12100c}
+body.user-dashboard .scenario-number-box h4{margin:0 0 5px;text-align:center;color:#f4d58b;font-size:11px}
+body.user-dashboard .scenario-number-list{display:grid;grid-template-columns:1fr;gap:2px}
+body.user-dashboard .scenario-number-item{display:flex;justify-content:space-between;align-items:center;gap:3px;padding:2px 3px;border-bottom:1px solid rgba(140,115,70,.18);font-size:10px;line-height:1.2;min-width:0}
+body.user-dashboard .scenario-number-item b{color:#eee;font-variant-numeric:tabular-nums}
+body.user-dashboard .scenario-number-item strong{font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:600px){
+ body.user-dashboard .scenario-number-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ body.user-dashboard .scenario-number-box{padding:5px}
+ body.user-dashboard .scenario-number-item{font-size:9px;padding:2px}
+ body.user-dashboard .scenario-number-item strong{font-size:9px}
+ body.user-dashboard .scenario-number-box:last-child{grid-column:1/-1}
+ body.user-dashboard .scenario-number-box:last-child .scenario-number-list{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:7px}
+}
+@media(max-width:360px){
+ body.user-dashboard .scenario-number-grid{grid-template-columns:1fr 1fr}
+ body.user-dashboard .scenario-number-item{font-size:9px}
+}
