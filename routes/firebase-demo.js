@@ -690,7 +690,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
         const items=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
         for(const item of items){
           if(clean(item.status||play.status).toUpperCase()!=="PENDING")continue;
-          const stake=Number(item.points??play.totalPoints??play.points??0);if(!Number.isFinite(stake)||stake<=0)continue;
+          const explicit=Number(item.points),groupTotal=Number(play.totalPoints??play.points??0);const stake=Number.isFinite(explicit)&&explicit>0?explicit:(items.length>1?groupTotal/items.length:groupTotal);if(!Number.isFinite(stake)||stake<=0)continue;
           const isLine=clean(item.playType||play.playType).toUpperCase()==="LINE";
           const wins=isLine?result.endsWith(String(item.lineDigit??item.number??"").slice(-1)):String(item.number??play.number??"").padStart(2,"0")===result;
           const multiplier=Number(isLine?(item.lineRate??play.lineRate??9.7):(item.numberRate??play.numberRate??97));
