@@ -1402,7 +1402,10 @@ app.post("/api/user/results", userOnly, async (req, res) => {
   let demoSettlement = { settled: 0, wins: 0, losses: 0 };
   try { demoSettlement = await settleDemoPlaysForResult(row); } catch (settleError) { console.error("Demo settlement after user result publish failed:", settleError.message); }
   if (row.published === true && row.deleted !== true) {
-    syncPublicSnapshot().catch(err => console.error("Public snapshot sync after new user result failed:", err.message));
+    setImmediate(() => {
+      notifyTelegramPublishedResult(row);
+      syncPublicSnapshot().catch(err => console.error("Public snapshot sync after new user result failed:", err.message));
+    });
   }
   res.status(201).json({ ...row.toObject(), demoSettlement });
 });
@@ -1429,6 +1432,12 @@ app.patch("/api/user/results/:id", userOnly, async (req, res) => {
   await row.save();
   let demoSettlement = { settled: 0, wins: 0, losses: 0 };
   try { demoSettlement = await settleDemoPlaysForResult(row); } catch (settleError) { console.error("Demo settlement after user result edit failed:", settleError.message); }
+  if (row.published === true && row.deleted !== true) {
+    setImmediate(() => {
+      notifyTelegramPublishedResult(row);
+      syncPublicSnapshot().catch(err => console.error("Public snapshot sync after user result edit failed:", err.message));
+    });
+  }
   res.json({ ...row.toObject(), demoSettlement });
 });
 
