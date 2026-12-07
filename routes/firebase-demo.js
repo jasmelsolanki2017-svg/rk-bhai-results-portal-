@@ -443,7 +443,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   });
   adminRouter.get("/city-number-report",adminOnly,async(req,res)=>{
     const date=clean(req.query.date)||indiaDate(),requestedCity=clean(req.query.city);
-    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
     const approvedCities=await City.find({status:"approved"}).select("cityName userId").lean();
     if(!approvedCities.length)return res.status(404).json({error:"कोई approved Super User City नहीं मिली।"});
     const city=approvedCities.find(x=>clean(x.cityName).toLowerCase()===requestedCity.toLowerCase())||(!requestedCity?approvedCities[0]:null);
@@ -457,7 +457,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       for(const item of items){
         const isLine=clean(item.playType||play.playType).toUpperCase()==="LINE",number=String(item.number??"").trim(),digit=Number(item.lineDigit);
         if(isLine&&(!Number.isInteger(digit)||digit<0||digit>9))continue;
-        if(!isLine&&!/^\\d{2}$/.test(number))continue;
+        if(!isLine&&!/^\d{2}$/.test(number))continue;
         const status=clean(item.status||play.status).toUpperCase(),points=Number(item.points??play.points??0),key=isLine?"LINE:"+digit:"NUMBER:"+number;
         if(!Number.isFinite(points)||points<=0)continue;
         const label=isLine?"Line "+digit:"Number "+number,multiplier=Number(isLine?(item.lineRate??play.lineRate??9.7):(item.numberRate??play.numberRate??97));
@@ -544,7 +544,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const city=await City.findOne({userId:req.portalUserId,status:"approved"}).select("_id cityName").lean();
     if(!city)return res.status(403).json({error:"आपकी City approved नहीं है।"});
     const market=clean(city.cityName),date=clean(req.query.date)||indiaDate();
-    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
     const rows=list(await playsRef().orderByChild("playDate").equalTo(date)).filter(x=>clean(x.market).toLowerCase()===market.toLowerCase());
     const grouped=new Map();
     for(const play of rows){
@@ -554,7 +554,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
         if(!["PENDING","WIN","NO MATCH"].includes(status))continue;
         const line=clean(item.playType||play.playType).toUpperCase()==="LINE",number=String(item.number||"").trim(),digit=Number(item.lineDigit);
         if(line&&(!Number.isInteger(digit)||digit<0||digit>9))continue;
-        if(!line&&!/^\\d{2}$/.test(number))continue;
+        if(!line&&!/^\d{2}$/.test(number))continue;
         const points=Number(item.points??play.points??0);if(!Number.isFinite(points)||points<=0)continue;
         const key=line?"LINE:"+digit:"NUMBER:"+number,label=line?"Line "+digit:"Number "+number,multiplier=Number(line?(item.lineRate??play.lineRate??9.7):(item.numberRate??play.numberRate??97));
         if(!grouped.has(key))grouped.set(key,{label,number:line?String(digit):number,playType:line?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,returnPoints:0,plays:0});
