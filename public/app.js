@@ -722,14 +722,29 @@ function formatPopupAdDescription(value){
     addMessage(message,"user");input.value="";send.disabled=true;send.textContent="…";
     const waiting=document.createElement("p");waiting.className="robot-chat-bubble robot-chat-bot";waiting.textContent="जवाब तैयार कर रहा हूँ…";messages.appendChild(waiting);messages.scrollTop=messages.scrollHeight;
     try{
-      const records=await loadRobotRecords(message);
-      const response=await fetch("https://rk-bhai-results-portal.onrender.com/api/robot/chat",{
-        method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,records})
-      });
-      const data=await response.json().catch(()=>({}));
+      // Records are helpful context, but their temporary GitHub failure must not block chat.
+      let records=[];
+      try{records=await loadRobotRecords(message);}catch(recordError){console.warn("Robot chat record context unavailable:",recordError);}
+      let data={},lastError=null;
+      for(let attempt=0;attempt<3;attempt++){
+        try{
+          const response=await fetch("https://rk-bhai-results-portal.onrender.com/api/robot/chat",{
+            method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message,records})
+          });
+          data=await response.json().catch(()=>({}));
+          if(response.ok)break;
+          const retryable=[502,503,504].includes(response.status);
+          if(!retryable||attempt===2)throw new Error(data.error||"अभी जवाब नहीं मिल पाया।");
+          lastError=new Error(data.error||"AI सेवा व्यस्त है।");
+        }catch(requestError){
+          lastError=requestError;
+          if(attempt===2)throw requestError;
+        }
+        await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));
+      }
       waiting.remove();
-      if(!response.ok)throw new Error(data.error||"अभी जवाब नहीं मिल पाया।");
-      addMessage(data.answer||"मुझे जवाब नहीं मिला।","bot");
+      if(!data.answer)throw lastError||new Error(data.error||"अभी जवाब नहीं मिल पाया।");
+      addMessage(data.answer,"bot");
     }catch(error){waiting.remove();addMessage(error.message||"कनेक्शन में समस्या है। थोड़ी देर बाद कोशिश करें।","bot");}
     finally{send.disabled=false;send.textContent="भेजें";input.focus();}
   });
