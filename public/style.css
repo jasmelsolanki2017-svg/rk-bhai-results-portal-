@@ -2801,3 +2801,27 @@ body.user-dashboard .empty-month{padding:8px 4px!important;font-size:10px!import
     animation:none!important;
   }
 }
+
+
+/* Dedicated full-page AI help chat */
+.robot-chat-home-link{position:fixed;right:16px;bottom:92px;z-index:1200;text-decoration:none}
+.robot-chat-page{min-height:100vh;background:radial-gradient(circle at 10% 0%,#24366c 0,transparent 38%),linear-gradient(145deg,#080d1d,#111827 55%,#17102a);color:#f8fafc;font-family:inherit;display:flex;flex-direction:column}
+.robot-chat-page-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px max(16px,calc((100vw - 900px)/2));background:linear-gradient(105deg,#101b35,#172554 55%,#312e81);border-bottom:1px solid #38bdf8}
+.robot-chat-page-header a{color:#e0f2fe;text-decoration:none;font-weight:700}
+.robot-chat-page-title{display:flex;align-items:center;gap:10px}.robot-chat-page-title strong{display:block;color:#fde68a;font-size:17px}.robot-chat-page-title small{display:block;color:#bae6fd;font-size:11px;margin-top:2px}
+.robot-chat-page-actions{display:flex;gap:8px;align-items:center}.robot-chat-page-actions button{border:1px solid #64748b;border-radius:9px;background:#172554;color:#fff;padding:8px 10px;font:inherit;font-size:12px}
+.robot-chat-page-main{width:min(900px,100%);margin:0 auto;padding:18px 14px 24px;display:flex;flex:1;flex-direction:column;min-height:0}
+.robot-chat-page-intro{padding:12px 14px;margin-bottom:12px;border:1px solid #475569;border-radius:13px;background:#111c36;color:#dbeafe;font-size:13px;line-height:1.55}
+.robot-chat-page-panel{display:flex;flex-direction:column;flex:1;min-height:480px;max-height:calc(100vh - 190px);border:1px solid #b98b39;border-radius:18px;background:#0b1020;box-shadow:0 15px 45px #0008;overflow:hidden}
+.robot-chat-page-messages{padding:16px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px}
+.robot-chat-page .robot-chat-bubble{max-width:min(82%,680px);font-size:14px;padding:11px 13px;border-radius:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.robot-chat-page .robot-chat-bot{background:#202b43;border-color:#40516f;color:#f1f5f9}
+.robot-chat-page .robot-chat-user{background:linear-gradient(120deg,#71501d,#8b641e);color:#fff7df}
+.robot-chat-page-quick{display:flex;flex-wrap:wrap;gap:7px;padding:11px 14px;border-top:1px solid #293449}
+.robot-chat-page-quick>span{width:100%;font-size:11px;color:#c9aa68}
+.robot-chat-page-quick button{border:1px solid #70552a;border-radius:18px;background:#211d17;color:#f4d58b;padding:7px 10px;font:inherit;font-size:12px}
+.robot-chat-page .robot-chat-form{padding:12px 14px;background:#111827;border-top:1px solid #293449}
+.robot-chat-page .robot-chat-form input{font-size:14px;padding:12px}
+.robot-chat-page .robot-chat-form button{min-width:76px}
+.robot-chat-page .robot-chat-note{padding:0 10px 10px;background:#111827}
+@media(max-width:600px){.robot-chat-home-link{right:12px;bottom:142px}.robot-chat-page-header{padding:12px}.robot-chat-page-main{padding:12px 9px 16px}.robot-chat-page-panel{min-height:calc(100vh - 210px);max-height:none}.robot-chat-page-messages{padding:11px}.robot-chat-page .robot-chat-bubble{max-width:90%;font-size:13px}.robot-chat-page-quick{padding:9px}.robot-chat-page-quick button{font-size:11px;padding:6px 8px}}
