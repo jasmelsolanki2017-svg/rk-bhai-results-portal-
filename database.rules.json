@@ -93,7 +93,8 @@
           "playDate",
           "market",
           "playerDateKey",
-          "playerMonthKey"
+          "playerMonthKey",
+          "playDateKey"
         ],
         ".read": "auth != null && auth.token.role == 'demo_player' && query.orderByChild == 'playerId' && query.equalTo == auth.uid && query.limitToLast <= 200"
       },
