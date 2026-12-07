@@ -1834,40 +1834,6 @@ app.post("/api/admin/results/bulk-import", adminOnly, async (req, res) => {
     res.status(500).json({ error: "Bulk import पूरा नहीं हो सका। " + (error.message || "") });
   }
 });
-app.post("/api/admin/results/:id/telegram", adminOnly, async (req, res) => {") + "$", $options: "i" };
-    const existing = await Result.find({ title: titleQuery, deleted: { $ne: true }, resultDate: { $gte: minDate, $lt: maxDate } }).select("resultDate").lean();
-    const existingDates = new Set(existing.map(row => new Date(row.resultDate).toISOString().slice(0, 10)));
-    const approvedCities = await City.find({ status: "approved" }).select("_id userId cityName").lean();
-    const ownerCity = approvedCities.find(city => String(city.cityName || "").trim().toLocaleLowerCase("en") === cleanTitle.toLocaleLowerCase("en"));
-    const toInsert = normalized.filter(item => !existingDates.has(item.dateText)).map(item => ({
-      title: cleanTitle, resultText: item.resultText, resultDate: item.resultDate,
-      published, sourceUrl: "", resultSource: "manual",
-      ...(ownerCity ? { ownerUserId: ownerCity.userId, cityId: ownerCity._id } : {})
-    }));
-    const inserted = toInsert.length ? await Result.insertMany(toInsert, { ordered: true }) : [];
-    if (inserted.length) {
-      setImmediate(() => {
-        Promise.allSettled([
-          ...inserted.filter(row => row.published === true).map(row => settleDemoPlaysForResult(row)),
-          syncPublicSnapshot()
-        ]).then(results => {
-          for (const result of results) if (result.status === "rejected")
-            console.error("Bulk result import background task failed:", result.reason?.message || result.reason);
-        });
-      });
-    }
-    res.status(201).json({
-      ok: true, title: cleanTitle, received: normalized.length,
-      inserted: inserted.length, skippedExisting: normalized.length - inserted.length,
-      skippedDates: normalized.filter(item => existingDates.has(item.dateText)).map(item => item.dateText),
-      published
-    });
-  } catch (error) {
-    console.error("Bulk result import failed:", error.message);
-    res.status(500).json({ error: "Bulk import पूरा नहीं हो सका। " + (error.message || "") });
-  }
-});
-
 app.post("/api/admin/results/:id/telegram", adminOnly, async (req, res) => {
   try {
     const row = await Result.findById(req.params.id);
