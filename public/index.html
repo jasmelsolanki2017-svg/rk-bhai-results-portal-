@@ -48,15 +48,7 @@
     </div>
     
     <div id="newResultToast" class="new-result-toast" role="status" aria-live="polite" hidden></div>
-    <section id="robotChat" class="robot-chat" aria-label="रोबोट AI सहायक">
-      <button id="robotChatToggle" class="robot-chat-toggle" type="button" aria-expanded="false" aria-controls="robotChatPanel" aria-label="AI रोबोट से सवाल पूछें">🤖<span>सहायता</span></button>
-      <div id="robotChatPanel" class="robot-chat-panel" hidden>
-        <div class="robot-chat-head"><div><strong>🤖 स्मार्ट रोबोट</strong><small>DeepSeek AI · हिंदी सहायता</small></div><button id="robotChatClose" type="button" aria-label="चैट बंद करें">×</button></div>
-        <div id="robotChatMessages" class="robot-chat-messages" aria-live="polite"><p class="robot-chat-bubble robot-chat-bot">नमस्ते! नीचे दिए सवालों में से चुनें या अपना सवाल लिखें।</p></div><div class="robot-chat-quick" id="robotChatQuick"><span>जल्दी पूछें</span><button type="button" data-chat-question="आज के प्रकाशित रिजल्ट बताओ">आज के रिजल्ट</button><button type="button" data-chat-question="कल के प्रकाशित रिजल्ट बताओ">कल के रिजल्ट</button><button type="button" data-chat-question="आज कौन-कौन से मार्केट के रिजल्ट बाकी हैं?">कौन-से मार्केट बाकी हैं?</button><button type="button" data-chat-question="अगला मार्केट और उसका निर्धारित समय बताओ">अगला मार्केट / समय</button><button type="button" data-chat-question="पुराना रिजल्ट तारीख के हिसाब से कैसे देखें?">पुराना रिजल्ट कैसे देखें?</button><button type="button" data-chat-question="वेबसाइट का इस्तेमाल कैसे करें?">वेबसाइट कैसे चलाएँ?</button></div>
-        <form id="robotChatForm" class="robot-chat-form"><input id="robotChatInput" type="text" maxlength="500" placeholder="अपना सवाल लिखें…" autocomplete="off" required><button id="robotChatSend" type="submit">भेजें</button></form>
-        <small class="robot-chat-note">केवल प्रकाशित रिकॉर्ड · भविष्यवाणी नहीं</small>
-      </div>
-    </section>
+    <a id="robotChatToggle" class="robot-chat-toggle robot-chat-home-link" href="./help.html" aria-label="AI सहायता पेज खोलें">🤖<span>सहायता</span></a>
     <div id="popupAdDialog" class="popup-ad-overlay" role="dialog" aria-modal="false" aria-label="विज्ञापन" hidden><div class="popup-ad-card"><button type="button" id="popupAdClose" class="popup-ad-close" aria-label="विज्ञापन बंद करें">×</button><span class="popup-ad-label">ADVERTISEMENT</span><div id="popupAdContent"></div></div></div>
     <section id="publicPoster" class="public-poster-wrap" hidden></section>
     <section id="archive" class="chart-panel public-chart-panel" aria-labelledby="chartTitle"><div class="chart-heading"><h2 id="chartTitle">मासिक रिकॉर्ड चार्ट</h2><p>तारीख के अनुसार प्रकाशित रिकॉर्ड का पूरा इतिहास</p></div><div class="archive-filters"><div class="archive-filter-box"><label for="chartCity">शहर के अनुसार चार्ट</label><select id="chartCity"><option value="">सभी शहर / मार्केट</option></select></div><div class="archive-filter-box archive-date-box"><label for="historyDate">किसी तारीख का रिकॉर्ड देखें</label><div class="archive-date-controls"><input id="historyDate" type="date"><button id="clearDate" type="button" class="filter-clear">तारीख हटाएँ</button><button id="resetArchiveFilters" type="button" class="filter-reset">Reset</button></div></div></div><div id="historyChart" class="history-chart"><p class="muted">चार्ट लोड हो रहा है…</p></div>
