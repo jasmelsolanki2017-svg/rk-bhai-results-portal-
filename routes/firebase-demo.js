@@ -476,7 +476,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     ]);
     const candidates = new Map();
     for (const row of [...list(indexedRows), ...list(directRows)]) candidates.set(row._id, row);
-    const rows=[...candidates.values()].filter(x=>clean(x.market).toLowerCase()===market.toLowerCase()&&["PENDING","WIN","NO MATCH"].includes(clean(x.status).toUpperCase()));
+    const rows=[...candidates.values()].filter(x=>isSameMarket(x.market, market)&&["PENDING","WIN","NO MATCH"].includes(clean(x.status).toUpperCase()));
     const grouped=new Map();
     for(const play of rows){
       const items=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
@@ -617,7 +617,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const candidates = new Map();
     for (const row of [...list(indexedRows), ...list(directRows)]) candidates.set(row._id, row);
     const rows=[...candidates.values()].filter(x=>
-      clean(x.market).toLowerCase()===market.toLowerCase() &&
+      isSameMarket(x.market, market) &&
       ["PENDING","WIN","NO MATCH"].includes(clean(x.status).toUpperCase())
     );
     const grouped=new Map();
@@ -720,7 +720,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const candidates=new Map();
     for(const row of [...list(indexedRows),...list(directRows)])candidates.set(row._id,row);
     const rows=[...candidates.values()]
-      .filter(x=>clean(x.market).toLowerCase()===market)
+      .filter(x=>isSameMarket(x.market, market))
       .sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0));
     const playerIds=[...new Set(rows.map(x=>clean(x.playerId)).filter(Boolean))];
     const players=await Promise.all(playerIds.map(async playerId=>[playerId,await read(usersRef().child(playerId))]));
@@ -735,7 +735,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     if(!/^[A-Za-z0-9_-]{8,}$/.test(playId))return res.status(400).json({error:"Play ID सही नहीं है।"});
     const ref=playsRef().child(playId),play=await read(ref);
     if(!play)return res.status(404).json({error:"Gameplay नहीं मिली।"});
-    if(clean(play.market).toLowerCase()!==clean(city.cityName).toLowerCase())return res.status(403).json({error:"आप केवल अपनी assigned City का Gameplay OK कर सकते हैं।"});
+    if(!isSameMarket(play.market, city.cityName))return res.status(403).json({error:"आप केवल अपनी assigned City का Gameplay OK कर सकते हैं।"});
     if(clean(play.status).toUpperCase()!=="PENDING")return res.status(409).json({error:"सिर्फ Pending Gameplay को OK किया जा सकता है।"});
     if(clean(play.adminReviewStatus).toUpperCase()==="NOT OK")return res.status(409).json({error:"यह Gameplay पहले ही Not OK हो चुकी है।"});
     const updated=await transactionWithSnapshot(ref,current=>{
@@ -838,7 +838,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       const [year,month,day]=group.date.split("-").map(Number);
       const start=new Date(Date.UTC(year,month-1,day)-330*60000),end=new Date(start.getTime()+86400000);
       const results=await Result.find({published:true,deleted:{$ne:true},resultDate:{$gte:start,$lt:end}}).select("title resultText resultDate published deleted").lean();
-      const result=results.find(row=>clean(row.title).toLowerCase()===String(group.market).toLowerCase());
+      const result=results.find(row=>isSameMarket(row.title, group.market));
       if(!result){unmatched+=group.plays.length;continue;}
       for(const p of group.plays){
         try{
