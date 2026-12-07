@@ -213,7 +213,7 @@ const City = mongoose.model("PortalCity", new mongoose.Schema({
 // Demo Game reads the same approved-city timing used by the public results page.
 // These fallbacks intentionally mirror public/app.js; Chandigarh remains fixed at 8:30 PM.
 const DEMO_MARKET_FALLBACK_TIMES = {
-  "disawar": "05:00", "desawar": "05:00",
+  "disawar": "05:00", "desawar": "05:00", "ganganagar city": "20:20", "ganganagar": "20:20",
   "delhi bazar": "15:15",
   "shree ganesh": "16:45", "shri ganesh": "16:45",
   "faridabad": "18:20",
@@ -236,20 +236,21 @@ function toDemoMarketTime(value) {
 async function getDemoMarketResultTimes() {
   const approved = await City.find({ status: "approved" }).select("cityName expectedTime").lean();
   const byName = new Map(approved.map(city => [String(city.cityName || "").trim().toLocaleLowerCase("en"), city]));
-  const names = ["Disawar", "Delhi Bazar", "Shree Ganesh", "Faridabad", "Chandigarh City", "Ghaziabad", "Gali", "Metro City"];
+  const names = ["Disawar", "Delhi Bazar", "Shree Ganesh", "Faridabad", "Chandigarh City", "Ghaziabad", "Gali", "Metro City", "Ganganagar City"];
   return Object.fromEntries(names.map(name => {
     const key = name.toLocaleLowerCase("en");
     const city = byName.get(key);
-    const time = key === "chandigarh city" ? "20:30" : key === "metro city" ? "19:00" : toDemoMarketTime(city?.expectedTime) || DEMO_MARKET_FALLBACK_TIMES[key] || "";
+    const time = ["ganganagar city", "ganganagar"].includes(key) ? "20:20" : key === "chandigarh city" ? "20:30" : key === "metro city" ? "19:00" : toDemoMarketTime(city?.expectedTime) || DEMO_MARKET_FALLBACK_TIMES[key] || "";
     return [name, time];
   }));
 }
 async function getDemoMarketResultTime(market) {
   const key = String(market || "").trim().toLocaleLowerCase("en");
+  if (key === "ganganagar city" || key === "ganganagar") return "20:20";
   if (key === "chandigarh city" || key === "chandigarh") return "20:30";
   const approved = await City.find({ status: "approved" }).select("cityName expectedTime").lean();
   const city = approved.find(item => String(item.cityName || "").trim().toLocaleLowerCase("en") === key);
-  return key === "metro" || key === "metro city" ? "19:00" : toDemoMarketTime(city?.expectedTime) || DEMO_MARKET_FALLBACK_TIMES[key] || "";
+  return key === "ganganagar city" || key === "ganganagar" ? "20:20" : key === "metro" || key === "metro city" ? "19:00" : toDemoMarketTime(city?.expectedTime) || DEMO_MARKET_FALLBACK_TIMES[key] || "";
 }
 
 const Poster = mongoose.model("PortalPoster", new mongoose.Schema({heading:{type:String,default:"",maxlength:120},description:{type:String,default:"",maxlength:1000},buttonText:{type:String,default:""},buttonUrl:{type:String,default:""},design:{type:mongoose.Schema.Types.Mixed,default:{}},enabled:{type:Boolean,default:false},updatedAt:{type:Date,default:Date.now}}));
@@ -1188,7 +1189,7 @@ app.get("/api/admin/export.xlsx", adminOnly, async (req, res) => {
   const cityRows = cities.map(c => ({
     "City": c.cityName,
     "Username": userNames.get(String(c.userId)) || "",
-    "Expected Time": c.expectedTime || "",
+    "Expected Time": ["ganganagar city", "ganganagar"].includes(String(c.cityName || "").trim().toLowerCase()) ? "20:20" : c.expectedTime || "",
     "Status": c.status,
     "Created": c.createdAt ? new Date(c.createdAt).toISOString() : "",
     "Reviewed": c.reviewedAt ? new Date(c.reviewedAt).toISOString() : ""
@@ -1336,7 +1337,7 @@ app.delete("/api/admin/users/:id", adminOnly, async (req, res) => {
 });
 app.get("/api/user/city", userOnly, async (req, res) => {
   const city = await City.findOne({ userId: req.portalUserId }).lean();
-  res.json(city ? { id: city._id, cityName: city.cityName, expectedTime: city.expectedTime || "", status: city.status } : null);
+  res.json(city ? { id: city._id, cityName: city.cityName, expectedTime: ["ganganagar city", "ganganagar"].includes(String(city.cityName || "").trim().toLowerCase()) ? "20:20" : city.expectedTime || "", status: city.status } : null);
 });
 app.post("/api/user/city", userOnly, async (req, res) => {
   const cityName = String(req.body?.cityName || "").trim().replace(/\s+/g, " ");
@@ -1499,7 +1500,7 @@ app.get("/api/public/cities", async (req, res) => {
     const cityName = canonicalMarketName(c.cityName);
     const key = cityName.toLocaleLowerCase("en");
     const current = byName.get(key);
-    if (!current || (!current.expectedTime && c.expectedTime)) byName.set(key, { cityName, expectedTime: c.expectedTime || "", active: true });
+    if (!current || (!current.expectedTime && c.expectedTime)) byName.set(key, { cityName, expectedTime: ["ganganagar city", "ganganagar"].includes(key) ? "20:20" : c.expectedTime || "", active: true });
   }
   for (const title of globalTitles) {
     const cityName = canonicalMarketName(title);
