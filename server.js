@@ -1578,7 +1578,7 @@ function robotTimeToMinutes(value) {
   const raw = String(value || "").trim();
   let match = raw.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
   if (match) return Number(match[1]) * 60 + Number(match[2]);
-  match = raw.match(/^(\d{1,2}):(\d{2})\\s*(AM|PM)$/i);
+  match = raw.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
   if (!match) return null;
   let hour = Number(match[1]) % 12;
   if (match[3].toUpperCase() === "PM") hour += 12;
@@ -1795,7 +1795,7 @@ app.post("/api/admin/results", adminOnly, async (req, res) => {
   const dayEnd = new Date(dayStart.getTime() + 86400000);
   const rawTitle = String(title).trim().replace(/\s+/g, " ");
   const cleanTitle = /^(metro|metro\s+city)$/i.test(rawTitle) ? "Metro City" : rawTitle;
-  const duplicateTitle = cleanTitle === "Metro City" ? { $regex: "^metro(?:\\s+city)?$", $options: "i" } : cleanTitle;
+  const duplicateTitle = cleanTitle === "Metro City" ? { $regex: "^metro(?:\s+city)?$", $options: "i" } : cleanTitle;
   const duplicate = await Result.exists({ title: duplicateTitle, deleted: { $ne: true }, resultDate: { $gte: dayStart, $lt: dayEnd } });
   if (duplicate) return res.status(409).json({ error: "इस शहर/मार्केट का इस तारीख का रिकॉर्ड पहले से मौजूद है। पुराने रिकॉर्ड को edit करें।" });
   // Automatically attach the result to the user who owns this approved city.
@@ -1902,8 +1902,8 @@ app.patch("/api/admin/results/:id", adminOnly, async (req, res) => {
   for (const key of ["title", "resultText", "resultDate", "published", "sourceUrl"])
     if (req.body && Object.prototype.hasOwnProperty.call(req.body, key)) allowed[key] = req.body[key];
   if (allowed.title !== undefined) {
-    const rawTitle = String(allowed.title).trim().replace(/\\s+/g, " ");
-    allowed.title = /^(metro|metro\\s+city)$/i.test(rawTitle) ? "Metro City" : rawTitle;
+    const rawTitle = String(allowed.title).trim().replace(/\s+/g, " ");
+    allowed.title = /^(metro|metro\s+city)$/i.test(rawTitle) ? "Metro City" : rawTitle;
   }
   // Any admin edit is an explicit manual override and must be protected from auto-sync.
   allowed.resultSource = "manual";
@@ -2302,7 +2302,7 @@ async function importMetroCityRandomDemo2026() {
   const start = new Date(Date.UTC(2026, 0, 1));
   const end = new Date(Date.UTC(2026, 11, 4));
   const existing = await Result.find({
-    title: { $regex: "^\\s*metro(?:\\s+city)?\\s*$", $options: "i" },
+    title: { $regex: "^\s*metro(?:\s+city)?\s*$", $options: "i" },
     resultDate: { $gte: start, $lt: end },
     deleted: { $ne: true }
   }).select("resultDate").lean();
@@ -2379,7 +2379,7 @@ async function generateMetroCityDailyRandomResult() {
     const dayStart = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
     const dayEnd = new Date(dayStart.getTime() + 86400000);
     const existing = await Result.findOne({
-      title: { $regex: "^\\s*metro(?:\\s+city)?\\s*$", $options: "i" },
+      title: { $regex: "^\s*metro(?:\s+city)?\s*$", $options: "i" },
       resultDate: { $gte: dayStart, $lt: dayEnd }
     }).select("_id").lean();
     if (existing) return;
