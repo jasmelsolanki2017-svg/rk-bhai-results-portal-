@@ -666,7 +666,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const city=await City.findOne({userId:req.portalUserId,status:"approved"}).select("_id cityName").lean();
     if(!city)return res.status(403).json({error:"आपकी City approved नहीं है।"});
     const date=clean(req.query.date)||indiaDate();
-    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
     const market=clean(city.cityName).toLowerCase();
     const rows=list(await playsRef().orderByChild("playDate").equalTo(date))
       .filter(x=>clean(x.market).toLowerCase()===market && ["PENDING","REFUND_PROCESSING"].includes(clean(x.status).toUpperCase()))
@@ -686,7 +686,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     if(!play)return res.status(404).json({error:"Gameplay नहीं मिली।"});
     if(clean(play.market).toLowerCase()!==clean(city.cityName).toLowerCase())return res.status(403).json({error:"आप केवल अपनी assigned City का Gameplay Not OK कर सकते हैं।"});
     if(!["PENDING","REFUND_PROCESSING"].includes(clean(play.status).toUpperCase()))return res.status(409).json({error:"यह Gameplay Pending नहीं है या पहले ही Not OK हो चुकी है।"});
-    const playerId=clean(play.playerId),wallet=usersRef().child(playerId),walletBefore=await read(wallet);
+    const playerId=clean(play.playerId),wallet=usersRef().child(playerId),walletBefore=await read(wallet),wasRefunded=!!walletBefore?.refundedPlayIds?.[playId];
     if(!walletBefore)return res.status(404).json({error:"Demo User Wallet नहीं मिला।"});
     const amount=Number(play.totalPoints??play.points??0);
     if(!Number.isSafeInteger(amount)||amount<=0)return res.status(409).json({error:"इस Gameplay के Refund Points सही नहीं हैं।"});
@@ -708,7 +708,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
         return res.status(409).json({error:"Demo User Wallet में Refund पूरा नहीं हो पाया।"});
       }
       const account=credit.snapshot.val();
-      const didRefund=!!account?.refundedPlayIds?.[playId];
+      const didRefund=!wasRefunded&&!!account?.refundedPlayIds?.[playId];
       const transactionRef=txRef().child("refund_"+playId);
       if(!(await read(transactionRef))){
         const createdAt=now();
