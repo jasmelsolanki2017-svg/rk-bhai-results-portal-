@@ -2553,3 +2553,43 @@ body.user-dashboard .dashboard-latest-results .dashboard-whatsapp-share{
   font-size:clamp(20px,5.4vw,27px)!important;
  }
 }
+
+/* Super User dashboard only: put the result number inside an outer red ring. */
+body.user-dashboard .dashboard-latest-results .top-result-values .top-previous,
+body.user-dashboard .dashboard-latest-results .top-result-values .top-current{
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ width:38px!important;
+ height:38px!important;
+ min-width:38px!important;
+ box-sizing:border-box!important;
+ padding:0!important;
+ border:2px solid #e11d48!important;
+ border-radius:50%!important;
+ background:transparent!important;
+ color:#111!important;
+ line-height:1!important;
+ font-size:18px!important;
+ font-weight:800!important;
+ text-shadow:none!important;
+}
+body.user-dashboard .dashboard-latest-results .top-result-values .top-current.result-blink{
+ color:#111!important;
+}
+body.user-dashboard .dashboard-latest-results .top-result-values .top-current-wrap{
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:center!important;
+ justify-content:center!important;
+ gap:3px!important;
+}
+@media(max-width:600px){
+ body.user-dashboard .dashboard-latest-results .top-result-values .top-previous,
+ body.user-dashboard .dashboard-latest-results .top-result-values .top-current{
+  width:34px!important;
+  height:34px!important;
+  min-width:34px!important;
+  font-size:16px!important;
+ }
+}
