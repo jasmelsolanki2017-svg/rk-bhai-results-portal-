@@ -572,7 +572,18 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const market=clean(city.cityName),date=clean(req.query.date)||indiaDate();
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
     await ensureCityReportDateIndex();
-    const rows=list(await playsRef().orderByChild("playDateKey").equalTo(date)).filter(x=>clean(x.market).toLowerCase()===market.toLowerCase());
+    // Match the Admin report: include indexed legacy records and direct playDate records.
+    // ensureCityReportDateIndex also backfills the date key from createdAt for older Plays.
+    const [indexedRows, directRows] = await Promise.all([
+      read(playsRef().orderByChild("playDateKey").equalTo(date)),
+      read(playsRef().orderByChild("playDate").equalTo(date))
+    ]);
+    const candidates = new Map();
+    for (const row of [...list(indexedRows), ...list(directRows)]) candidates.set(row._id, row);
+    const rows=[...candidates.values()].filter(x=>
+      clean(x.market).toLowerCase()===market.toLowerCase() &&
+      ["PENDING","WIN","NO MATCH"].includes(clean(x.status).toUpperCase())
+    );
     const grouped=new Map();
     for(const play of rows){
       const items=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
