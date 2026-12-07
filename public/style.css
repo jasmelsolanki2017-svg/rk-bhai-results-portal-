@@ -2801,35 +2801,3 @@ body.user-dashboard .empty-month{padding:8px 4px!important;font-size:10px!import
     animation:none!important;
   }
 }
-
-
-/* 2026-12-07: make the robot speech caption background fully transparent. */
-.robot-scene:before{
-  background:transparent!important;
-  background-image:none!important;
-  border-color:transparent!important;
-  box-shadow:none!important;
-}
-
-
-/* 2026-12-07: retain readable speech text with no bubble/background. */
-.robot-scene:before{
-  color:#ffe7a0!important;
-  background:transparent!important;
-  background-color:transparent!important;
-  background-image:none!important;
-  border:0!important;
-  box-shadow:none!important;
-  text-shadow:0 1px 3px #1b1005,0 0 6px #000!important;
-  opacity:1!important;
-  visibility:visible!important;
-}
-.published-result-highlight .happy-robot-scene:before{
-  color:#fff!important;
-  background:transparent!important;
-  background-color:transparent!important;
-  background-image:none!important;
-  border:0!important;
-  box-shadow:none!important;
-  text-shadow:0 1px 3px #300,0 0 7px #000!important;
-}
