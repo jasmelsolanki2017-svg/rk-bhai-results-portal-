@@ -668,8 +668,8 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const date=clean(req.query.date)||indiaDate();
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
     const market=clean(city.cityName).toLowerCase();
-    const rows=list(await playsRef().orderByChild("playDate").equalTo(date))
-      .filter(x=>clean(x.market).toLowerCase()===market && ["PENDING","REFUND_PROCESSING"].includes(clean(x.status).toUpperCase()))
+    const rows=list(await playsRef().orderByChild("playDate").equalTo(date).limitToLast(300))
+      .filter(x=>clean(x.market).toLowerCase()===market)
       .sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
     const playerIds=[...new Set(rows.map(x=>clean(x.playerId)).filter(Boolean))];
     const players=await Promise.all(playerIds.map(async playerId=>[playerId,await read(usersRef().child(playerId))]));
@@ -685,7 +685,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const ref=playsRef().child(playId),play=await read(ref);
     if(!play)return res.status(404).json({error:"Gameplay नहीं मिली।"});
     if(clean(play.market).toLowerCase()!==clean(city.cityName).toLowerCase())return res.status(403).json({error:"आप केवल अपनी assigned City का Gameplay Not OK कर सकते हैं।"});
-    if(!["PENDING","REFUND_PROCESSING"].includes(clean(play.status).toUpperCase()))return res.status(409).json({error:"यह Gameplay Pending नहीं है या पहले ही Not OK हो चुकी है।"});
+    if(clean(play.status).toUpperCase()!=="PENDING")return res.status(409).json({error:"सिर्फ Pending Gameplay को Not OK किया जा सकता है।"});
     const playerId=clean(play.playerId),wallet=usersRef().child(playerId),walletBefore=await read(wallet),wasRefunded=!!walletBefore?.refundedPlayIds?.[playId];
     if(!walletBefore)return res.status(404).json({error:"Demo User Wallet नहीं मिला।"});
     const amount=Number(play.totalPoints??play.points??0);
@@ -693,7 +693,8 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const claim=await transactionWithSnapshot(ref,current=>{
       if(!current)return;
       const status=clean(current.status).toUpperCase();
-      const processingIsStale=!current.refundStartedAt||Date.now()-Date.parse(current.refundStartedAt)>120000;
+      const started=Date.parse(current.refundStartedAt||"");
+      const processingIsStale=!Number.isFinite(started)||Date.now()-started>120000;
       if(status==="PENDING"||(status==="REFUND_PROCESSING"&&processingIsStale))return {...current,status:"REFUND_PROCESSING",refundStartedAt:now(),refundStartedBy:String(req.portalUserId)};
       return;
     });
@@ -704,7 +705,9 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
         if(!current)return;
         const refunded=current.refundedPlayIds||{};
         if(refunded[playId])return current;
-        return {...current,walletPoints:Number(current.walletPoints||0)+amount,refundedPlayIds:{...refunded,[playId]:true}};
+        const balance=Number(current.walletPoints);
+        if(!Number.isSafeInteger(balance)||balance<0||!Number.isSafeInteger(balance+amount))return;
+        return {...current,walletPoints:balance+amount,refundedPlayIds:{...refunded,[playId]:true}};
       });
       if(!credit.committed){
         await ref.transaction(current=>current&&current.status==="REFUND_PROCESSING"&&!current.refundedAt?{...current,status:"PENDING"}:current);
