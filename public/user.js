@@ -309,9 +309,9 @@ $("#cityForm").addEventListener("submit",async e=>{
  try{await userApi("/api/user/city",{method:"POST",body:JSON.stringify({cityName,expectedTime:new FormData(e.target).get("expectedTime")})});await loadMyCity();}
  catch(err){$("#cityStatus").textContent=err.message;}
 });
-$("#userRecordForm").addEventListener("submit",async e=>{
+function setUserRecordToday(){const field=$("#userRecordForm [name=\"resultDate\"]");if(field)field.value=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}\nsetUserRecordToday();\n$("#userRecordForm [name=\"resultDate\"]")?.addEventListener("focus",e=>{if(!e.target.value)setUserRecordToday();});\n$("#userRecordForm").addEventListener("submit",async e=>{
  e.preventDefault();const f=new FormData(e.target);
- try{await userApi("/api/user/results",{method:"POST",body:JSON.stringify({resultText:f.get("resultText"),resultDate:f.get("resultDate"),sourceUrl:f.get("sourceUrl")})});e.target.reset();$("#recordMessage").textContent="रिकॉर्ड सेव हो गया।";await loadMyRecords();await loadUserTopResults();if(window.loadResults)loadResults();if(window.loadMonth)loadMonth();}
+ try{await userApi("/api/user/results",{method:"POST",body:JSON.stringify({resultText:f.get("resultText"),resultDate:f.get("resultDate"),sourceUrl:f.get("sourceUrl")})});e.target.reset();setUserRecordToday();$("#recordMessage").textContent="रिकॉर्ड सेव हो गया।";await loadMyRecords();await loadUserTopResults();if(window.loadResults)loadResults();if(window.loadMonth)loadMonth();}
  catch(err){$("#recordMessage").textContent=err.message;}
 });
 async function editMyRecordItem(item){
