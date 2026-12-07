@@ -12,7 +12,7 @@ const indiaDate = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolka
 const clean = v => String(v ?? "").trim();
 // Treat the former City name as an alias so old Demo Plays stay in the renamed City's account.
 const canonicalMarketKey = value => {
-  const key = clean(value).toLowerCase().replace(/\\s+/g, " ");
+  const key = clean(value).toLowerCase().replace(/\s+/g, " ");
   if (["mirzapur", "mirzapur city", "ganganagar", "ganganagar city"].includes(key)) return "ganganagar city";
   return key;
 };
