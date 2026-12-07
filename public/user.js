@@ -182,20 +182,32 @@ async function loadCityGameplayRefunds(){
  const panel=$("#cityGameplayRefund"),dateInput=$("#cityGameplayDate"),status=$("#cityGameplayStatus"),rows=$("#cityGameplayRows");
  if(!panel||!dateInput||!status||!rows)return;
  if(!dateInput.value)dateInput.value=indiaTodayKey();
- status.textContent="आपकी City की Pending Gameplay लोड हो रही हैं…";rows.innerHTML="";
+ status.textContent="आपकी City की Gameplay लोड हो रही हैं…";rows.innerHTML="";
  try{
   const data=await userApi("/api/user/city-pending-plays?date="+encodeURIComponent(dateInput.value));
   const plays=Array.isArray(data.plays)?data.plays:[];
-  status.textContent=data.market+" · "+data.date+" · "+plays.length+" Gameplay";
-  if(!plays.length){rows.innerHTML='<p class="muted">इस तारीख को आपकी City में कोई Gameplay नहीं मिली।</p>';return;}
-  rows.innerHTML='<div style="display:grid;gap:8px">'+plays.map(play=>{
-   const selections=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
-   const labels=selections.map(x=>String(x.playType||play.playType).toUpperCase()==="LINE"?"Line "+String(x.lineDigit??x.number??""):String(x.number||"")).filter(Boolean);
-   const amount=Number(play.totalPoints??play.points??0),state=String(play.status||"").toUpperCase();
-   const reviewed=String(play.adminReviewStatus||"").toUpperCase()==="OK";
-   const stateLabel=state==="PENDING"?(reviewed?"OK · Accepted":"Pending"):state==="NOT OK"?"Not OK · Refund":state==="REFUND_PROCESSING"?"Refund प्रक्रिया में":state==="WIN"?"Win":state==="NO MATCH"?"No Match":state;
-   const action=state==="PENDING"?(reviewed?'<span style="color:#16803c;font-weight:700">✓ OK · Accepted</span>':'<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-ok-play="'+userEsc(play._id)+'">OK</button><button type="button" data-not-ok-play="'+userEsc(play._id)+'" data-refund-amount="'+amount+'">Not OK · Refund</button></div>'):state==="REFUND_PROCESSING"?'<span class="muted">Refund प्रक्रिया में…</span>':state==="NOT OK"?'<span style="color:#16803c;font-weight:700">Refund: '+Number(play.refundedAmount??amount).toLocaleString("en-IN")+' Points</span>':'<span class="muted">—</span>';
-   return '<article style="border:1px solid var(--border,#66502b);border-radius:10px;padding:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>'+userEsc(play.playerName||"Demo User")+'</b><div class="muted" style="font-size:13px">'+userEsc(labels.join(", ")||"Gameplay")+' · '+Number(selections.length)+' entries · '+userEsc(stateLabel)+'</div><div><b>'+amount.toLocaleString("en-IN")+' Points</b> · '+userEsc(play.market)+'</div></div>'+action+'</article>';
+  if(!plays.length){status.textContent=data.market+" · "+data.date+" · 0 Gameplay";rows.innerHTML='<p class="muted">इस तारीख को आपकी City में कोई Gameplay नहीं मिली।</p>';return;}
+  // Group by stable account ID so different Demo Users never appear in one block.
+  const groups=new Map();
+  plays.forEach(play=>{
+   const playerKey=String(play.playerId||play.playerName||"unknown");
+   if(!groups.has(playerKey))groups.set(playerKey,{name:play.playerName||"Demo User",plays:[],points:0});
+   const group=groups.get(playerKey);
+   group.plays.push(play);
+   group.points+=Number(play.totalPoints??play.points??0);
+  });
+  status.textContent=data.market+" · "+data.date+" · "+groups.size+" Users · "+plays.length+" Gameplay";
+  rows.innerHTML='<div style="display:grid;gap:12px">'+Array.from(groups.values()).map(group=>{
+   const cards=group.plays.map(play=>{
+    const selections=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
+    const labels=selections.map(x=>String(x.playType||play.playType).toUpperCase()==="LINE"?"Line "+String(x.lineDigit??x.number??""):String(x.number||"")).filter(Boolean);
+    const amount=Number(play.totalPoints??play.points??0),state=String(play.status||"").toUpperCase();
+    const reviewed=String(play.adminReviewStatus||"").toUpperCase()==="OK";
+    const stateLabel=state==="PENDING"?(reviewed?"OK · Accepted":"Pending"):state==="NOT OK"?"Not OK · Refund":state==="REFUND_PROCESSING"?"Refund प्रक्रिया में":state==="WIN"?"Win":state==="NO MATCH"?"No Match":state;
+    const action=state==="PENDING"?(reviewed?'<span style="color:#16803c;font-weight:700">✓ OK · Accepted</span>':'<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-ok-play="'+userEsc(play._id)+'">OK</button><button type="button" data-not-ok-play="'+userEsc(play._id)+'" data-refund-amount="'+amount+'">Not OK · Refund</button></div>'):state==="REFUND_PROCESSING"?'<span class="muted">Refund प्रक्रिया में…</span>':state==="NOT OK"?'<span style="color:#16803c;font-weight:700">Refund: '+Number(play.refundedAmount??amount).toLocaleString("en-IN")+' Points</span>':'<span class="muted">—</span>';
+    return '<article style="border:1px solid var(--border,#66502b);border-radius:10px;padding:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><div class="muted" style="font-size:13px">'+userEsc(labels.join(", ")||"Gameplay")+' · '+Number(selections.length)+' entries · '+userEsc(stateLabel)+'</div><div><b>'+amount.toLocaleString("en-IN")+' Points</b> · '+userEsc(play.market)+'</div></div>'+action+'</article>';
+   }).join("");
+   return '<section style="border:1px solid var(--border,#66502b);border-radius:12px;padding:10px;display:grid;gap:8px"><header style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:15px">'+userEsc(group.name)+'</b><span class="muted" style="font-size:13px">'+group.plays.length+' Gameplay · '+group.points.toLocaleString("en-IN")+' Points</span></header><div style="display:grid;gap:7px">'+cards+'</div></section>';
   }).join("")+'</div>';
  }catch(error){status.textContent=error.message;rows.innerHTML="";}
 }
