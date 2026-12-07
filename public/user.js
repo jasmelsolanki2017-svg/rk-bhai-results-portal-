@@ -95,7 +95,8 @@ async function loadMyCity(){
  const hasApprovedCity=city.status==="approved";
  window.assignedSuperUserCity=String(city.cityName||"").trim();
  const reportBox=$("#chandigarhPointsReport"),reportMenu=$("#chandigarhReportMenu");
- if(reportBox)reportBox.hidden=!hasApprovedCity;\n const refundPanel=$("#cityGameplayRefund");if(refundPanel)refundPanel.hidden=!hasApprovedCity;
+ if(reportBox)reportBox.hidden=!hasApprovedCity;
+ const refundPanel=$("#cityGameplayRefund");if(refundPanel)refundPanel.hidden=!hasApprovedCity;
  if(reportMenu){reportMenu.hidden=!hasApprovedCity;reportMenu.textContent="📊 "+window.assignedSuperUserCity+" Points हिसाब";}
  if(reportBox){const heading=reportBox.querySelector("h2");if(heading)heading.textContent="📊 "+window.assignedSuperUserCity+" · Number-Wise Points";}
  if(hasApprovedCity){await loadChandigarhPointsReport();await loadCityGameplayRefunds();}
