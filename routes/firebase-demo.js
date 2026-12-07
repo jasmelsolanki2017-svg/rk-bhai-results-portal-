@@ -514,7 +514,24 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
         }else actualNet-=stake;
       }
     }
-    res.setHeader("Cache-Control","no-store").json({ok:true,market,date,availableCities:approvedCities.map(x=>x.cityName),superUser:superUser?{name:superUser.name||superUser.username,username:superUser.username}:null,numbers,totals:{numbers:numbers.length,points:numbers.reduce((s,x)=>s+x.totalPoints,0),winningPoints:Math.round(numbers.reduce((s,x)=>s+x.winningPoints,0)*100)/100,plays:numbers.reduce((s,x)=>s+x.plays,0),pendingPoints,settledPoints,returnedPoints:Math.round(returnedPoints*100)/100,actualNet:Math.round(actualNet*100)/100}});
+    // Simulate each possible two-digit result using the same NUMBER/LINE win rules as settlement.
+    // Settled outcomes remain fixed; only still-pending selections are simulated.
+    const scenarioResults=Array.from({length:100},(_,n)=>{
+      const result=String(n).padStart(2,"0");let net=actualNet;
+      for(const play of rows){
+        const items=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
+        for(const item of items){
+          if(clean(item.status||play.status).toUpperCase()!=="PENDING")continue;
+          const stake=Number(item.points??play.points??0);if(!Number.isFinite(stake)||stake<=0)continue;
+          const isLine=clean(item.playType||play.playType).toUpperCase()==="LINE";
+          const wins=isLine?result.endsWith(String(item.lineDigit)):String(item.number??play.number??"").padStart(2,"0")===result;
+          const multiplier=Number(isLine?(item.lineRate??play.lineRate??9.7):(item.numberRate??play.numberRate??97));
+          net+=wins?stake*multiplier-stake:-stake;
+        }
+      }
+      return {number:result,netProfitLoss:Math.round(net*100)/100};
+    });
+    res.setHeader("Cache-Control","no-store").json({ok:true,market,date,availableCities:approvedCities.map(x=>x.cityName),superUser:superUser?{name:superUser.name||superUser.username,username:superUser.username}:null,numbers,scenarioResults,totals:{numbers:numbers.length,points:numbers.reduce((s,x)=>s+x.totalPoints,0),winningPoints:Math.round(numbers.reduce((s,x)=>s+x.winningPoints,0)*100)/100,plays:numbers.reduce((s,x)=>s+x.plays,0),pendingPoints,settledPoints,returnedPoints:Math.round(returnedPoints*100)/100,actualNet:Math.round(actualNet*100)/100}});
   });
   adminRouter.post("/demo-plays/settle-all",adminOnly,async(req,res)=>{
     try{
