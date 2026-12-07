@@ -206,7 +206,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     }
     const key=playsRef().push().key,stamp=now();
     const labels=selections.map(x=>x.playType==="LINE"?"Line "+x.lineDigit:x.number);
-    const group={playerId:req.demoPlayer.id,market,playType:"GROUP",number:selections[0].number,lineDigit:null,selections,selectionCount:selections.length,points:total,totalPoints:total,status:"PENDING",playDate:date,...dateIndexFields(req.demoPlayer.id,date),result:"",createdAt:stamp,resolvedAt:null};
+    const group={playerId:req.demoPlayer.id,market,playType:"GROUP",number:selections[0].number,lineDigit:null,selections,selectionCount:selections.length,points:total,totalPoints:total,status:"PENDING",playDate:date,playDateKey:date,...dateIndexFields(req.demoPlayer.id,date),result:"",createdAt:stamp,resolvedAt:null};
     try{
       await db().update({
         ["demoPlays/"+key]:group,
@@ -332,6 +332,25 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   });
   // Backfill composite player/date indexes lazily for one player. This is a one-time
   // per-player read of their own records; subsequent daily/monthly views are indexed.
+  // One-time global date index for city-wise reports. Older records may have
+  // only createdAt; derive their India date without changing their play data.
+  async function ensureCityReportDateIndex() {
+    const flagRef = settingsRef().child("cityReportDateIndexReady");
+    if (await read(flagRef) === true) return;
+    const all = await read(playsRef()) || {};
+    let updates = {};
+    for (const [key, row] of Object.entries(all)) {
+      const date = clean(row?.playDate) || (row?.createdAt ? indiaDateFor(row.createdAt) : "");
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || row.playDateKey === date) continue;
+      updates["demoPlays/" + key + "/playDateKey"] = date;
+      if (Object.keys(updates).length >= 300) {
+        await db().update(updates);
+        updates = {};
+      }
+    }
+    if (Object.keys(updates).length) await db().update(updates);
+    await flagRef.set(true);
+  }
   async function ensurePlayerDateIndexes(playerId, player) {
     if (player?.dateIndexesReady === true) return;
     const [plays, transactions, redeems] = await Promise.all([
@@ -450,7 +469,8 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     if(!city)return res.status(404).json({error:"इस नाम की approved Super User City नहीं मिली।"});
     const superUser=city.userId?await User.findById(city.userId).select("name username").lean():null;
     const market=clean(city.cityName);
-    const rows=list(await playsRef().orderByChild("playDate").equalTo(date)).filter(x=>clean(x.market).toLowerCase()===market.toLowerCase()&&["PENDING","WIN","NO MATCH"].includes(clean(x.status).toUpperCase()));
+    await ensureCityReportDateIndex();
+    const rows=list(await playsRef().orderByChild("playDateKey").equalTo(date)).filter(x=>clean(x.market).toLowerCase()===market.toLowerCase()&&["PENDING","WIN","NO MATCH"].includes(clean(x.status).toUpperCase()));
     const grouped=new Map();
     for(const play of rows){
       const items=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
@@ -545,7 +565,8 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     if(!city)return res.status(403).json({error:"आपकी City approved नहीं है।"});
     const market=clean(city.cityName),date=clean(req.query.date)||indiaDate();
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
-    const rows=list(await playsRef().orderByChild("playDate").equalTo(date)).filter(x=>clean(x.market).toLowerCase()===market.toLowerCase());
+    await ensureCityReportDateIndex();
+    const rows=list(await playsRef().orderByChild("playDateKey").equalTo(date)).filter(x=>clean(x.market).toLowerCase()===market.toLowerCase());
     const grouped=new Map();
     for(const play of rows){
       const items=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
