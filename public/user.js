@@ -162,8 +162,13 @@ async function loadChandigarhPointsReport(){
   if(scenarios.length){
    const ranked=[...scenarios].sort((a,b)=>Number(b.cityProfitLoss)-Number(a.cityProfitLoss));
    const best=ranked[0],worst=ranked[ranked.length-1];
-   const scenarioRows=scenarios.map(x=>{const v=Number(x.cityProfitLoss||0),sign=v>0?"+":v<0?"−":"";return '<tr><td><b>'+userEsc(x.number)+'</b></td><td style="color:'+(v>0?"#16803c":v<0?"#d13b35":"inherit")+'"><b>'+sign+formatPoints(Math.abs(v))+'</b></td></tr>';}).join("");
-   rows.insertAdjacentHTML("beforeend", '<section style="margin-top:16px;padding:12px;border:1px solid var(--border,#777);border-radius:12px"><h3 style="margin:0 0 6px">📊 00–99 सभी नंबरों का फायदा / नुकसान</h3><p class="muted" style="font-size:12px">हर नंबर आने पर City का अनुमानित फायदा (+) या नुकसान (−)। Settled Plays का वास्तविक हिसाब शामिल है। Refund Plays शामिल नहीं हैं।</p><p><b>सबसे ज्यादा फायदा:</b> '+userEsc(best.number)+' · '+formatPoints(best.cityProfitLoss)+' Points<br><b>सबसे ज्यादा नुकसान:</b> '+userEsc(worst.number)+' · '+formatPoints(worst.cityProfitLoss)+' Points</p><div style="max-height:420px;overflow:auto"><table class="data-table" style="width:100%;border-collapse:collapse"><thead><tr><th>Result Number</th><th>City फायदा / नुकसान</th></tr></thead><tbody>'+scenarioRows+'</tbody></table></div></section>');
+   const scenarioBoxes=[scenarios.slice(0,34),scenarios.slice(34,67),scenarios.slice(67,100)].map((group,index)=>{
+    const start=String(index===0?0:index===1?34:67).padStart(2,"0");
+    const end=String(index===0?33:index===1?66:99).padStart(2,"0");
+    const items=group.map(x=>{const v=Number(x.cityProfitLoss||0),sign=v>0?"+":v<0?"−":"";return '<div class="scenario-number-item"><b>'+userEsc(x.number)+'</b><strong style="color:'+(v>0?"#16803c":v<0?"#d13b35":"inherit")+'">'+sign+formatPoints(Math.abs(v))+'</strong></div>';}).join("");
+    return '<div class="scenario-number-box"><h4>'+start+'–'+end+'</h4><div class="scenario-number-list">'+items+'</div></div>';
+   }).join("");
+   rows.insertAdjacentHTML("beforeend", '<section class="scenario-number-section"><h3>📊 00–99 सभी नंबरों का फायदा / नुकसान</h3><p class="muted scenario-number-note">हर नंबर आने पर City का अनुमानित फायदा (+) या नुकसान (−)। Settled Plays का वास्तविक हिसाब शामिल है। Refund Plays शामिल नहीं हैं।</p><p class="scenario-number-highlights"><b>सबसे ज्यादा फायदा:</b> '+userEsc(best.number)+' · '+formatPoints(best.cityProfitLoss)+' Points<br><b>सबसे ज्यादा नुकसान:</b> '+userEsc(worst.number)+' · '+formatPoints(worst.cityProfitLoss)+' Points</p><div class="scenario-number-grid">'+scenarioBoxes+'</div></section>');
   }
   const calculate=()=>{
    const raw=String(calcInput.value||"").replace(/\D/g,"").slice(0,2);
