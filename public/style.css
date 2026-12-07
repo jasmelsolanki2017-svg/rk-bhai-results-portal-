@@ -2801,3 +2801,12 @@ body.user-dashboard .empty-month{padding:8px 4px!important;font-size:10px!import
     animation:none!important;
   }
 }
+
+
+/* 2026-12-07: make the robot speech caption background fully transparent. */
+.robot-scene:before{
+  background:transparent!important;
+  background-image:none!important;
+  border-color:transparent!important;
+  box-shadow:none!important;
+}
