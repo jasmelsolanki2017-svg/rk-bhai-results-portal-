@@ -92,11 +92,13 @@ async function loadMyCity(){
  status.innerHTML="शहर: "+userEsc(city.cityName)+" · स्थिति: "+({pending:"Approval pending",approved:"Approved",rejected:"Rejected",returned:"Admin ने वापस भेजा — नाम edit करें",hidden:"Admin ने hide किया"}[city.status]||city.status)+"<br>परिणाम का समय: "+(city.expectedTime||"समय नहीं दिया गया")+" IST";
  if(city.status==="returned") status.innerHTML+='<form id="cityRenameForm" class="inline-time-form"><label>शहर का नाम सुधारें</label><input name="cityName" minlength="2" maxlength="60" required value="'+userEsc(city.cityName)+'"><label>परिणाम का समय</label><input name="expectedTime" type="time" required value="'+userEsc(city.expectedTime||"")+'"><button type="submit">दोबारा Approval भेजें</button></form>';
  if(city.status==="approved") status.innerHTML+='<form id="cityTimeForm" class="inline-time-form"><label>परिणाम आने का समय बदलें (IST)</label><input name="expectedTime" type="time" required value="'+userEsc(city.expectedTime||"")+'"><button type="submit">समय अपडेट करें</button></form>';
- const isChandigarhSuperUser=city.status==="approved"&&String(city.cityName).trim().toLowerCase()==="chandigarh city";
+ const hasApprovedCity=city.status==="approved";
+ window.assignedSuperUserCity=String(city.cityName||"").trim();
  const reportBox=$("#chandigarhPointsReport"),reportMenu=$("#chandigarhReportMenu");
- if(reportBox)reportBox.hidden=!isChandigarhSuperUser;
- if(reportMenu)reportMenu.hidden=!isChandigarhSuperUser;
- if(isChandigarhSuperUser)await loadChandigarhPointsReport();
+ if(reportBox)reportBox.hidden=!hasApprovedCity;
+ if(reportMenu){reportMenu.hidden=!hasApprovedCity;reportMenu.textContent="📊 "+window.assignedSuperUserCity+" Points हिसाब";}
+ if(reportBox){const heading=reportBox.querySelector("h2");if(heading)heading.textContent="📊 "+window.assignedSuperUserCity+" · Number-Wise Points";}
+ if(hasApprovedCity)await loadChandigarhPointsReport();
  box.hidden=city.status!=="approved";
  if(recordsPanel)recordsPanel.hidden=city.status!=="approved";
  if(city.status==="approved") await loadMyRecords();
@@ -146,11 +148,11 @@ async function loadChandigarhPointsReport(){
  if(!dateInput.value)dateInput.value=indiaTodayKey();
  status.textContent="हिसाब लोड हो रहा है…";rows.innerHTML="";summary.innerHTML="";
  try{
-  const data=await userApi("/api/user/chandigarh-number-report?date="+encodeURIComponent(dateInput.value));
+  const data=await userApi("/api/user/city-number-report?date="+encodeURIComponent(dateInput.value));
   const totalPoints=Number(data.totals?.points||0);
   const reportRows=Array.isArray(data.numbers)?data.numbers:[];
-  summary.innerHTML='<p><b>कुल Chandigarh City Points:</b> '+totalPoints.toLocaleString("en-IN")+'</p>';
-  if(!reportRows.length){rows.innerHTML='<p class="muted">इस तारीख को कोई Chandigarh City Play नहीं मिली।</p>';status.textContent="Chandigarh City का हिसाब · "+data.date+" · केवल देखने के लिए";return;}
+  summary.innerHTML='<p><b>कुल '+userEsc(data.market||window.assignedSuperUserCity||"City")+' Points:</b> '+totalPoints.toLocaleString("en-IN")+'</p>';
+  if(!reportRows.length){rows.innerHTML='<p class="muted">इस तारीख को कोई '+(userEsc(data.market||window.assignedSuperUserCity||"City"))+' Play नहीं मिली।</p>';status.textContent=(data.market||window.assignedSuperUserCity||"City")+" का हिसाब · "+data.date+" · केवल देखने के लिए";return;}
   rows.innerHTML='<div style="overflow-x:auto"><table class="data-table" style="width:100%;border-collapse:collapse"><thead><tr><th>Number / Line</th><th>कुल लगे Points</th><th>आने पर बनेंगे</th></tr></thead><tbody>'+reportRows.map(x=>{const points=Number(x.totalPoints||0),ret=Number(x.returnPoints||0);return '<tr><td>'+userEsc(x.label)+'</td><td>'+points.toLocaleString("en-IN")+'</td><td>'+ret.toLocaleString("en-IN",{maximumFractionDigits:2})+'</td></tr>';}).join("")+'</tbody><tfoot><tr><th>कुल</th><th>'+totalPoints.toLocaleString("en-IN")+'</th><th>—</th></tr></tfoot></table></div>'+
   '<section class="chandigarh-number-calculator" style="margin-top:16px;padding:14px;border:1px solid var(--border,#777);border-radius:12px"><h3 style="margin-top:0">🧮 नंबर डालकर फायदा / नुकसान देखें</h3><label for="chandigarhCalcNumber">2 अंकों का नंबर भरें</label><input id="chandigarhCalcNumber" type="text" inputmode="numeric" maxlength="2" pattern="[0-9]{2}" placeholder="जैसे 56" autocomplete="off"><p class="muted" style="font-size:13px">नंबर भरते ही Number और उसकी आखिरी अंक वाली Line का हिसाब अपने आप निकलेगा।</p><div id="chandigarhCalcResult" aria-live="polite"><p>अभी नंबर नहीं भरा है।</p></div></section>';
   const calcInput=$("#chandigarhCalcNumber"),calcResult=$("#chandigarhCalcResult");
@@ -169,7 +171,7 @@ async function loadChandigarhPointsReport(){
    calcResult.innerHTML='<div style="display:grid;gap:7px"><div>Number '+raw+' पर लगे: <b>'+formatPoints(numberStake)+' Points</b> · Return: <b>'+formatPoints(numberReturn)+'</b></div><div>Line '+lineDigit+' पर लगे: <b>'+formatPoints(lineStake)+' Points</b> · Return: <b>'+formatPoints(lineReturn)+'</b></div><div>कुल Return: <b>'+formatPoints(totalReturn)+' Points</b></div><div>कुल लगे Points: <b>'+formatPoints(totalPoints)+' Points</b></div><div style="padding-top:8px;border-top:1px solid var(--border,#777);font-size:18px;color:'+color+'"><b>Super User का फायदा / नुकसान: '+sign+formatPoints(Math.abs(net))+' Points</b></div></div>';
   };
   calcInput.addEventListener("input",calculate);
-  status.textContent="Chandigarh City का हिसाब · "+data.date+" · केवल देखने के लिए";
+  status.textContent=(data.market||window.assignedSuperUserCity||"City")+" का हिसाब · "+data.date+" · केवल देखने के लिए";
  }catch(error){status.textContent=error.message;}
 }
 $("#chandigarhReportRefresh")?.addEventListener("click",loadChandigarhPointsReport);
