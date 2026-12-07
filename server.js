@@ -1576,9 +1576,9 @@ app.get("/api/results", async (req, res) => {
 
 function robotTimeToMinutes(value) {
   const raw = String(value || "").trim();
-  let match = raw.match(/^([01]?\\d|2[0-3]):([0-5]\\d)$/);
+  let match = raw.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
   if (match) return Number(match[1]) * 60 + Number(match[2]);
-  match = raw.match(/^(\\d{1,2}):(\\d{2})\\s*(AM|PM)$/i);
+  match = raw.match(/^(\d{1,2}):(\d{2})\\s*(AM|PM)$/i);
   if (!match) return null;
   let hour = Number(match[1]) % 12;
   if (match[3].toUpperCase() === "PM") hour += 12;
@@ -1608,7 +1608,6 @@ app.post("/api/robot/chat", async (req, res) => {
   if (recent.length >= 30) return res.status(429).json({ error: "आपने थोड़े समय में कई सवाल पूछे हैं। कृपया 10 मिनट बाद कोशिश करें।" });
   const question = String(req.body?.message || "").trim().slice(0, 500);
   if (question.length < 2) return res.status(400).json({ error: "कृपया अपना सवाल लिखें।" });
-  if (!process.env.COARENA_API_KEY) return res.status(503).json({ error: "AI सेवा अभी तैयार नहीं है। Admin से संपर्क करें।" });
   recent.push(now); robotChatRate.set(ip, recent);
   if (robotChatRate.size > 2000) {
     for (const [key, times] of robotChatRate) if (!times.some(time => now - time < 10 * 60 * 1000)) robotChatRate.delete(key);
@@ -1646,6 +1645,7 @@ app.post("/api/robot/chat", async (req, res) => {
       "Published GitHub snapshot records (may be empty): " + JSON.stringify(records),
       "User question: " + question
     ].join("\n\n");
+    if (!process.env.COARENA_API_KEY) return res.status(503).json({ error: "AI सेवा अभी तैयार नहीं है। Admin से संपर्क करें।" });
     const response = await fetch("https://coarena.ai/api/v1/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + process.env.COARENA_API_KEY },
