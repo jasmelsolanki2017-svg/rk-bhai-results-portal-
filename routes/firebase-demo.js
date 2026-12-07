@@ -687,6 +687,24 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     res.json({ok:true,market:city.cityName,date,plays:rows.map(x=>({...x,playerName:names.get(x.playerId)||"Demo User"}))});
   });
 
+  userRouter.post("/demo-plays/:id/ok",userOnly,async(req,res)=>{
+    const city=await City.findOne({userId:req.portalUserId,status:"approved"}).select("_id cityName").lean();
+    if(!city)return res.status(403).json({error:"आपकी City approved नहीं है।"});
+    const playId=clean(req.params.id);
+    if(!/^[A-Za-z0-9_-]{8,}$/.test(playId))return res.status(400).json({error:"Play ID सही नहीं है।"});
+    const ref=playsRef().child(playId),play=await read(ref);
+    if(!play)return res.status(404).json({error:"Gameplay नहीं मिली।"});
+    if(clean(play.market).toLowerCase()!==clean(city.cityName).toLowerCase())return res.status(403).json({error:"आप केवल अपनी assigned City का Gameplay OK कर सकते हैं।"});
+    if(clean(play.status).toUpperCase()!=="PENDING")return res.status(409).json({error:"सिर्फ Pending Gameplay को OK किया जा सकता है।"});
+    if(clean(play.adminReviewStatus).toUpperCase()==="NOT OK")return res.status(409).json({error:"यह Gameplay पहले ही Not OK हो चुकी है।"});
+    const updated=await transactionWithSnapshot(ref,current=>{
+      if(!current||clean(current.status).toUpperCase()!=="PENDING"||clean(current.adminReviewStatus).toUpperCase()==="NOT OK")return;
+      return {...current,adminReviewStatus:"OK",adminReviewedAt:now(),superUserApprovedBy:String(req.portalUserId),superUserApprovedCity:String(city._id)};
+    });
+    if(!updated.committed||clean(updated.snapshot.val()?.adminReviewStatus).toUpperCase()!=="OK")return res.status(409).json({error:"Gameplay OK नहीं हो पाई; Refresh करके Status जाँचें।"});
+    res.setHeader("Cache-Control","no-store").json({ok:true,reviewStatus:"OK",playId});
+  });
+
   userRouter.post("/demo-plays/:id/not-ok",userOnly,async(req,res)=>{
     const city=await City.findOne({userId:req.portalUserId,status:"approved"}).select("_id cityName").lean();
     if(!city)return res.status(403).json({error:"आपकी City approved नहीं है।"});
@@ -696,6 +714,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     if(!play)return res.status(404).json({error:"Gameplay नहीं मिली।"});
     if(clean(play.market).toLowerCase()!==clean(city.cityName).toLowerCase())return res.status(403).json({error:"आप केवल अपनी assigned City का Gameplay Not OK कर सकते हैं।"});
     if(clean(play.status).toUpperCase()!=="PENDING")return res.status(409).json({error:"सिर्फ Pending Gameplay को Not OK किया जा सकता है।"});
+    if(clean(play.adminReviewStatus).toUpperCase()==="OK")return res.status(409).json({error:"यह Gameplay पहले ही OK हो चुकी है; अब Not OK/Refund नहीं कर सकते।"});
     const playerId=clean(play.playerId),wallet=usersRef().child(playerId),walletBefore=await read(wallet),wasRefunded=!!walletBefore?.refundedPlayIds?.[playId];
     if(!walletBefore)return res.status(404).json({error:"Demo User Wallet नहीं मिला।"});
     const amount=Number(play.totalPoints??play.points??0);
@@ -705,7 +724,8 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       const status=clean(current.status).toUpperCase();
       const started=Date.parse(current.refundStartedAt||"");
       const processingIsStale=!Number.isFinite(started)||Date.now()-started>120000;
-      if(status==="PENDING"||(status==="REFUND_PROCESSING"&&processingIsStale))return {...current,status:"REFUND_PROCESSING",refundStartedAt:now(),refundStartedBy:String(req.portalUserId)};
+      if(status==="PENDING"&&clean(current.adminReviewStatus).toUpperCase()!=="OK")return {...current,status:"REFUND_PROCESSING",refundStartedAt:now(),refundStartedBy:String(req.portalUserId)};
+      if(status==="REFUND_PROCESSING"&&processingIsStale&&clean(current.adminReviewStatus).toUpperCase()!=="OK")return {...current,status:"REFUND_PROCESSING",refundStartedAt:now(),refundStartedBy:String(req.portalUserId)};
       return;
     });
     if(!claim.committed)return res.status(409).json({error:"यह Gameplay किसी दूसरी कार्रवाई में है या पहले ही settle हो चुकी है।"});
