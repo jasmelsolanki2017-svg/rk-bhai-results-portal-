@@ -660,6 +660,73 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     }
     res.setHeader("Cache-Control","no-store").json({ok:true,market,date,numbers,totals:{points:numbers.reduce((s,x)=>s+x.totalPoints,0),plays:numbers.reduce((s,x)=>s+x.plays,0),numbers:numbers.length,pendingPoints,settledPoints,returnedPoints,actualNet}});
   });
+  // Super Users can refund only pending gameplay from their own approved City.
+  // City is always resolved from the authenticated session, never from request data.
+  userRouter.get("/city-pending-plays",userOnly,noCache,async(req,res)=>{
+    const city=await City.findOne({userId:req.portalUserId,status:"approved"}).select("_id cityName").lean();
+    if(!city)return res.status(403).json({error:"आपकी City approved नहीं है।"});
+    const date=clean(req.query.date)||indiaDate();
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return res.status(400).json({error:"सही तारीख चुनें।"});
+    const market=clean(city.cityName).toLowerCase();
+    const rows=list(await playsRef().orderByChild("playDate").equalTo(date))
+      .filter(x=>clean(x.market).toLowerCase()===market && ["PENDING","REFUND_PROCESSING"].includes(clean(x.status).toUpperCase()))
+      .sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
+    const playerIds=[...new Set(rows.map(x=>clean(x.playerId)).filter(Boolean))];
+    const players=await Promise.all(playerIds.map(async playerId=>[playerId,await read(usersRef().child(playerId))]));
+    const names=new Map(players.map(([playerId,p])=>[playerId,p?.name||"Demo User"]));
+    res.json({ok:true,market:city.cityName,date,plays:rows.map(x=>({...x,playerName:names.get(x.playerId)||"Demo User"}))});
+  });
+
+  userRouter.post("/demo-plays/:id/not-ok",userOnly,async(req,res)=>{
+    const city=await City.findOne({userId:req.portalUserId,status:"approved"}).select("_id cityName").lean();
+    if(!city)return res.status(403).json({error:"आपकी City approved नहीं है।"});
+    const playId=clean(req.params.id);
+    if(!/^[A-Za-z0-9_-]{8,}$/.test(playId))return res.status(400).json({error:"Play ID सही नहीं है।"});
+    const ref=playsRef().child(playId),play=await read(ref);
+    if(!play)return res.status(404).json({error:"Gameplay नहीं मिली।"});
+    if(clean(play.market).toLowerCase()!==clean(city.cityName).toLowerCase())return res.status(403).json({error:"आप केवल अपनी assigned City का Gameplay Not OK कर सकते हैं।"});
+    if(!["PENDING","REFUND_PROCESSING"].includes(clean(play.status).toUpperCase()))return res.status(409).json({error:"यह Gameplay Pending नहीं है या पहले ही Not OK हो चुकी है।"});
+    const playerId=clean(play.playerId),wallet=usersRef().child(playerId),walletBefore=await read(wallet);
+    if(!walletBefore)return res.status(404).json({error:"Demo User Wallet नहीं मिला।"});
+    const amount=Number(play.totalPoints??play.points??0);
+    if(!Number.isSafeInteger(amount)||amount<=0)return res.status(409).json({error:"इस Gameplay के Refund Points सही नहीं हैं।"});
+    const claim=await transactionWithSnapshot(ref,current=>{
+      if(current&&["PENDING","REFUND_PROCESSING"].includes(clean(current.status).toUpperCase()))return {...current,status:"REFUND_PROCESSING"};
+      return;
+    });
+    if(!claim.committed)return res.status(409).json({error:"यह Gameplay किसी दूसरी कार्रवाई में है या पहले ही settle हो चुकी है।"});
+    let credit;
+    try{
+      credit=await transactionWithSnapshot(wallet,current=>{
+        if(!current)return;
+        const refunded=current.refundedPlayIds||{};
+        if(refunded[playId])return current;
+        return {...current,walletPoints:Number(current.walletPoints||0)+amount,refundedPlayIds:{...refunded,[playId]:true}};
+      });
+      if(!credit.committed){
+        await ref.transaction(current=>current&&current.status==="REFUND_PROCESSING"&&!current.refundedAt?{...current,status:"PENDING"}:current);
+        return res.status(409).json({error:"Demo User Wallet में Refund पूरा नहीं हो पाया।"});
+      }
+      const account=credit.snapshot.val();
+      const didRefund=!!account?.refundedPlayIds?.[playId];
+      const transactionRef=txRef().child("refund_"+playId);
+      if(!(await read(transactionRef))){
+        const createdAt=now();
+        await transactionRef.set({playerId,type:"CREDIT",amount,reason:"Super User Not OK refund · "+city.cityName,createdAt,...timestampIndexFields(playerId,createdAt),refundedBy:String(req.portalUserId)});
+      }
+      const final=await ref.transaction(current=>{
+        if(!current||!["PENDING","REFUND_PROCESSING"].includes(clean(current.status).toUpperCase()))return current;
+        return {...current,status:"NOT OK",adminReviewStatus:"NOT OK",adminReviewedAt:now(),notOkBy:String(req.portalUserId),notOkCity:String(city._id),refundedAt:current.refundedAt||now(),refundedAmount:amount,selections:Array.isArray(current.selections)?current.selections.map(x=>({...x,status:"NOT OK"})):current.selections,resolvedAt:now()};
+      });
+      const saved=final.snapshot.val();
+      if(!final.committed||saved?.status!=="NOT OK")return res.status(503).json({error:"Refund सुरक्षित है, लेकिन Gameplay status अपडेट नहीं हुआ। Refresh करके दोबारा जाँचें।"});
+      res.setHeader("Cache-Control","no-store").json({ok:true,refunded:didRefund?amount:0,playId,player:{name:account?.name||"Demo User",walletPoints:Number(account?.walletPoints||0)}});
+    }catch(error){
+      console.error("Super User Not OK refund failed:",error.message);
+      return res.status(503).json({error:"Refund प्रक्रिया बीच में रुक गई। Refresh करके Status जाँचें; दोबारा अनुरोध करने पर duplicate refund नहीं होगा।"});
+    }
+  });
+
   userRouter.get("/chandigarh-demo-users",userOnly,async(req,res)=>{
     const city=await City.findOne({userId:req.portalUserId,cityName:/^Chandigarh City$/i,status:"approved"}).select("_id").lean();
     if(!city)return res.status(403).json({error:"यह पेज केवल Chandigarh City के assigned Super User के लिए है।"});
