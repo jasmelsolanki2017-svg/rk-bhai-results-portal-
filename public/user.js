@@ -166,10 +166,24 @@ async function loadChandigarhPointsReport(){
    const numberRow=reportRows.find(x=>x.playType==="NUMBER"&&String(x.number||"")===raw);
    const lineRow=reportRows.find(x=>x.playType==="LINE"&&String(x.number||"")===lineDigit);
    const numberStake=Number(numberRow?.totalPoints||0),lineStake=Number(lineRow?.totalPoints||0);
-   const numberReturn=Number(numberRow?.returnPoints||0),lineReturn=Number(lineRow?.returnPoints||0),totalReturn=numberReturn+lineReturn,net=totalPoints-totalReturn;
-   const sign=net>0?"+":net<0?"−":"";
-   const color=net>0?"#16803c":net<0?"#d13b35":"inherit";
-   calcResult.innerHTML='<div style="display:grid;gap:7px"><div>Number '+raw+' पर लगे: <b>'+formatPoints(numberStake)+' Points</b> · Return: <b>'+formatPoints(numberReturn)+'</b></div><div>Line '+lineDigit+' पर लगे: <b>'+formatPoints(lineStake)+' Points</b> · Return: <b>'+formatPoints(lineReturn)+'</b></div><div>कुल Return: <b>'+formatPoints(totalReturn)+' Points</b></div><div>कुल लगे Points: <b>'+formatPoints(totalPoints)+' Points</b></div><div style="padding-top:8px;border-top:1px solid var(--border,#777);font-size:18px;color:'+color+'"><b>Super User का फायदा / नुकसान: '+sign+formatPoints(Math.abs(net))+' Points</b></div></div>';
+   const numberReturn=Number(numberRow?.returnPoints||0),lineReturn=Number(lineRow?.returnPoints||0),totalReturn=numberReturn+lineReturn;
+   const userRows=(Array.isArray(data.userBets)?data.userBets:[]).map(user=>{
+    const bets=Array.isArray(user.bets)?user.bets:[];
+    let projectedReturn=Number(user.settledReturn||0),numberPoints=0,linePoints=0;
+    bets.forEach(bet=>{
+     const state=String(bet.status||"").toUpperCase(),isLine=String(bet.playType||"").toUpperCase()==="LINE";
+     const wins=isLine?Number(bet.lineDigit)===Number(lineDigit):String(bet.number||"").padStart(2,"0")===raw;
+     if(isLine&&wins)linePoints+=Number(bet.points||0);
+     if(!isLine&&wins)numberPoints+=Number(bet.points||0);
+     if(state==="PENDING"&&wins)projectedReturn+=Number(bet.points||0)*Number(bet.rate||(isLine?9.7:97));
+    });
+    return {...user,numberPoints,linePoints,projectedReturn,userNet:projectedReturn-Number(user.totalPoints||0)};
+   });
+   const cityStake=userRows.reduce((sum,user)=>sum+Number(user.totalPoints||0),0);
+   const cityReturn=userRows.reduce((sum,user)=>sum+Number(user.projectedReturn||0),0);
+   const cityNet=cityStake-cityReturn,citySign=cityNet>0?"+":cityNet<0?"−":"",cityColor=cityNet>0?"#16803c":cityNet<0?"#d13b35":"inherit";
+   const userTable=userRows.length?'<div style="overflow-x:auto;margin-top:12px"><h4 style="margin:8px 0">👥 सभी Users का कुल हिसाब</h4><table class="data-table" style="width:100%;border-collapse:collapse"><thead><tr><th>User</th><th>कुल लगाए</th><th>Number '+raw+'</th><th>Line '+lineDigit+'</th><th>संभावित Return</th><th>फायदा / नुकसान</th></tr></thead><tbody>'+userRows.map(user=>{const n=user.userNet,sgn=n>0?"+":n<0?"−":"";return '<tr><td>'+userEsc(user.playerName)+'</td><td>'+formatPoints(user.totalPoints)+'</td><td>'+formatPoints(user.numberPoints)+'</td><td>'+formatPoints(user.linePoints)+'</td><td>'+formatPoints(user.projectedReturn)+'</td><td style="color:'+(n>0?"#16803c":n<0?"#d13b35":"inherit")+'"><b>'+sgn+formatPoints(Math.abs(n))+'</b></td></tr>';}).join("")+'</tbody><tfoot><tr><th>City कुल</th><th>'+formatPoints(cityStake)+'</th><th>'+formatPoints(numberStake)+'</th><th>'+formatPoints(lineStake)+'</th><th>'+formatPoints(cityReturn)+'</th><th style="color:'+cityColor+'">'+citySign+formatPoints(Math.abs(cityNet))+'</th></tr></tfoot></table></div>':'<p class="muted">इस तारीख को कोई User Play नहीं मिली।</p>';
+   calcResult.innerHTML='<div style="display:grid;gap:7px"><div>Number '+raw+' पर लगे: <b>'+formatPoints(numberStake)+' Points</b> · Return: <b>'+formatPoints(numberReturn)+'</b></div><div>Line '+lineDigit+' पर लगे: <b>'+formatPoints(lineStake)+' Points</b> · Return: <b>'+formatPoints(lineReturn)+'</b></div><div>कुल Return: <b>'+formatPoints(totalReturn)+' Points</b></div><div>City के कुल लगे Points: <b>'+formatPoints(cityStake)+' Points</b></div><div style="padding-top:8px;border-top:1px solid var(--border,#777);font-size:18px;color:'+cityColor+'"><b>City का फायदा / नुकसान: '+citySign+formatPoints(Math.abs(cityNet))+' Points</b></div>'+userTable+'</div>';
   };
   calcInput.addEventListener("input",calculate);
   status.textContent=(data.market||window.assignedSuperUserCity||"City")+" का हिसाब · "+data.date+" · केवल देखने के लिए";
