@@ -238,6 +238,9 @@ function renderRecent(){
     return hour*60+Number(match[2]);
   };
   const upcomingEntries=[...entries];
+  if(!upcomingEntries.some(([city])=>normalizeMarketName(city)==="ganganagar")){
+    upcomingEntries.push(["Ganganagar City",{today:null,yesterday:null}]);
+  }
   if(!upcomingEntries.some(([city])=>normalizeMarketName(city)==="chandigarh")){
     upcomingEntries.push(["Chandigarh City",{today:null,yesterday:null}]);
   }
