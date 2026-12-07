@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b35"><meta name="description" content="Satta King वेबसाइट सहायता — स्मार्ट रोबोट से सवाल पूछें।">
+<title>🤖 सहायता | Satta King</title>
+<link rel="stylesheet" href="./style.css?v=20261207-help-page">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+</head>
+<body class="robot-chat-page">
+<header class="robot-chat-page-header">
+<a href="./" aria-label="होमपेज पर वापस जाएँ">← होम</a>
+<div class="robot-chat-page-title"><span style="font-size:28px">🤖</span><div><strong>स्मार्ट रोबोट सहायता</strong><small>DeepSeek AI · हिंदी सहायता</small></div></div>
+<div class="robot-chat-page-actions"><button id="robotChatNew" type="button">＋ नई बातचीत</button></div>
+</header>
+<main class="robot-chat-page-main">
+<div class="robot-chat-page-intro">नमस्ते! आज के प्रकाशित नतीजे, पुराने रिकॉर्ड, तारीख से खोज और वेबसाइट के फीचर्स के बारे में यहाँ सवाल पूछें। यह सहायक केवल प्रकाशित ऐतिहासिक जानकारी देता है—भविष्य के नतीजों की भविष्यवाणी नहीं करता।</div>
+<section class="robot-chat-page-panel" aria-label="रोबोट से बातचीत">
+<div id="robotChatMessages" class="robot-chat-page-messages" aria-live="polite"></div>
+<div class="robot-chat-page-quick" id="robotChatQuick"><span>जल्दी पूछें</span>
+<button type="button" data-chat-question="आज के प्रकाशित रिजल्ट बताओ">आज के रिजल्ट</button>
+<button type="button" data-chat-question="कल के प्रकाशित रिजल्ट बताओ">कल के रिजल्ट</button>
+<button type="button" data-chat-question="आज कौन-कौन से मार्केट के रिजल्ट बाकी हैं?">कौन-से मार्केट बाकी हैं?</button>
+<button type="button" data-chat-question="अगला मार्केट और उसका निर्धारित समय बताओ">अगला मार्केट / समय</button>
+<button type="button" data-chat-question="पुराना रिजल्ट तारीख के हिसाब से कैसे देखें?">पुराना रिजल्ट कैसे देखें?</button>
+<button type="button" data-chat-question="वेबसाइट का इस्तेमाल कैसे करें?">वेबसाइट कैसे चलाएँ?</button>
+</div>
+<form id="robotChatForm" class="robot-chat-form"><input id="robotChatInput" type="text" maxlength="500" placeholder="अपना सवाल लिखें…" autocomplete="off" required><button id="robotChatSend" type="submit">भेजें</button></form>
+<small class="robot-chat-note">केवल प्रकाशित रिकॉर्ड · भविष्यवाणी नहीं</small>
+</section>
+</main>
+<script src="./robot-chat-page.js?v=20261207-1"></script>
+</body></html>
