@@ -174,7 +174,7 @@ function renderRecent(){
     const key=normalizeMarketName(city.cityName);
     if(!key)return;
     if(!byCity.has(key))byCity.set(key,{today:null,yesterday:null});
-    if(!cityLabels.has(key)||/\bcity$/i.test(String(cityLabels.get(key))))cityLabels.set(key,String(city.cityName||"").replace(/\s+city$/i,"").trim());
+    if(!cityLabels.has(key)||/\bcity$/i.test(String(city.cityName||"")))cityLabels.set(key,String(city.cityName||"").trim());
   });
   if(byCity.has("chandigarh"))cityLabels.set("chandigarh","Chandigarh City");
   if(byCity.has("metro"))cityLabels.set("metro","Metro City");
@@ -182,7 +182,7 @@ function renderRecent(){
     const key=normalizeMarketName(row.title);
     if(!key)return;
     if(!byCity.has(key))byCity.set(key,{today:null,yesterday:null});
-    if(!cityLabels.has(key))cityLabels.set(key,String(row.title||"").replace(/\s+city$/i,"").trim());
+    if(!cityLabels.has(key))cityLabels.set(key,String(row.title||"").trim());
     const item=byCity.get(key);
     const dayKey=indiaDateKey(row.resultDate);
     if(dayKey===todayKey)item.today=row;
