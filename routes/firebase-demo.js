@@ -10,6 +10,13 @@ const id = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 const indiaDate = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 const clean = v => String(v ?? "").trim();
+// Treat the former City name as an alias so old Demo Plays stay in the renamed City's account.
+const canonicalMarketKey = value => {
+  const key = clean(value).toLowerCase().replace(/\\s+/g, " ");
+  if (["mirzapur", "mirzapur city", "ganganagar", "ganganagar city"].includes(key)) return "ganganagar city";
+  return key;
+};
+const isSameMarket = (a, b) => canonicalMarketKey(a) === canonicalMarketKey(b);
 const safe = (row, key) => row ? { ...row, _id: key } : null;
 
 function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, City, Result }) {
@@ -224,7 +231,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const results=markets.length?await Result.find({published:true,deleted:{$ne:true},title:{$in:markets}}).select("title resultText resultDate").lean():[];
     const dateKey=v=>indiaDateFor(v);
     for(const p of pending){
-      const r=results.find(x=>clean(x.title).toLowerCase()===clean(p.market).toLowerCase()&&dateKey(x.resultDate)===p.playDate);
+      const r=results.find(x=>isSameMarket(x.title, p.market)&&dateKey(x.resultDate)===p.playDate);
       if(r) await settleOne(p._id,p,r);
     }
     const [p,plays]=await Promise.all([read(usersRef().child(req.demoPlayer.id)),read(playsRef().orderByChild("playDate").equalTo(indiaDate()))]);
