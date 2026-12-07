@@ -2591,3 +2591,21 @@ body.user-dashboard .scenario-number-item strong{font-size:10px;font-variant-num
 @media(max-width:360px){
  body.user-dashboard .scenario-number-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
+
+
+/* Super User monthly chart: tighter compact layout */
+body.user-dashboard .chart-panel{margin:8px 0 12px!important;padding:8px 7px!important;border-radius:9px!important}
+body.user-dashboard .chart-heading{margin-bottom:5px!important}
+body.user-dashboard .chart-heading h2{font-size:13px!important;margin:0 0 3px!important}
+body.user-dashboard .chart-heading p{font-size:9px!important;margin:2px 0!important}
+body.user-dashboard .month-nav{margin:6px 0!important;padding-top:5px!important;gap:4px!important}
+body.user-dashboard .month-nav button{padding:4px 6px!important;font-size:9px!important;min-height:26px!important}
+body.user-dashboard .month-nav strong{font-size:10px!important}
+body.user-dashboard .chart-summary{margin:5px 0 7px!important;gap:4px!important;font-size:9px!important}
+body.user-dashboard .market-chart{margin:0 0 7px!important;padding:6px!important;border-radius:7px!important}
+body.user-dashboard .market-chart h3{font-size:10px!important;margin:0 0 3px!important}
+body.user-dashboard .history-table{font-size:9px!important}
+body.user-dashboard .history-table th,body.user-dashboard .history-table td{padding:3px 2px!important;line-height:1.2!important}
+body.user-dashboard .history-table .date-col{width:34px!important}
+body.user-dashboard .empty-month{padding:8px 4px!important;font-size:10px!important}
+@media(max-width:600px){body.user-dashboard .chart-panel{padding:7px 5px!important}body.user-dashboard .market-chart{padding:5px!important;margin-bottom:6px!important}body.user-dashboard .history-table{font-size:8px!important}body.user-dashboard .history-table th,body.user-dashboard .history-table td{padding:3px 1px!important}body.user-dashboard .history-table .date-col{width:30px!important}}
