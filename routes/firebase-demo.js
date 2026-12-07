@@ -341,7 +341,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     let updates = {};
     for (const [key, row] of Object.entries(all)) {
       const date = clean(row?.playDate) || (row?.createdAt ? indiaDateFor(row.createdAt) : "");
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || row.playDateKey === date) continue;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || row.playDateKey === date) continue;
       updates["demoPlays/" + key + "/playDateKey"] = date;
       if (Object.keys(updates).length >= 300) {
         await db().update(updates);
