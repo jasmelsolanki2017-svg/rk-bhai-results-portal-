@@ -2702,3 +2702,102 @@ body.user-dashboard .empty-month{padding:8px 4px!important;font-size:10px!import
   .published-result-highlight .happy-robot-scene .robot-happy:before,
   .published-result-highlight .happy-robot-scene .robot-happy:after{animation:none!important}
 }
+
+
+/* 2026-12-07: natural golden robot story — wait, walk to matka, tap, return. */
+.next-market-robot.robot-scene:not(.matka-result-broken) .robot-mascot{
+  animation:goldenRobotMatkaStory 12s ease-in-out infinite!important;
+  transform-origin:50% 100%!important;
+}
+.next-market-robot.robot-scene:not(.matka-result-broken) .robot-mascot .robot-leg-left{
+  animation:goldenRobotStepA .62s ease-in-out infinite alternate!important;
+}
+.next-market-robot.robot-scene:not(.matka-result-broken) .robot-mascot .robot-leg-right{
+  animation:goldenRobotStepB .62s ease-in-out infinite alternate!important;
+}
+.next-market-robot.robot-scene:not(.matka-result-broken) .robot-mascot .robot-arm-left{
+  animation:goldenRobotSwingA .62s ease-in-out infinite alternate!important;
+}
+.next-market-robot.robot-scene:not(.matka-result-broken) .robot-mascot .robot-arm-right{
+  animation:goldenRobotTapArm 12s ease-in-out infinite!important;
+}
+.next-market-robot.robot-scene:not(.matka-result-broken) .robot-mascot .robot-head{
+  animation:goldenRobotLook 12s ease-in-out infinite!important;
+}
+.next-market-robot.robot-scene:not(.matka-result-broken) .result-matka{
+  animation:goldenMatkaReact 12s ease-in-out infinite!important;
+  transform-origin:50% 100%;
+}
+@keyframes goldenRobotMatkaStory{
+  0%,10%{transform:translateX(0) scaleX(-1)}
+  15%{transform:translateX(12px) scaleX(-1)}
+  36%,43%{transform:translateX(calc(100% + 105px)) scaleX(-1)}
+  46%{transform:translateX(calc(100% + 105px)) rotate(-5deg) scaleX(-1)}
+  51%{transform:translateX(calc(100% + 105px)) rotate(3deg) scaleX(-1)}
+  56%{transform:translateX(calc(100% + 105px)) scaleX(-1)}
+  62%{transform:translateX(calc(100% + 65px)) scaleX(-1)}
+  82%,100%{transform:translateX(0) scaleX(-1)}
+}
+@keyframes goldenRobotStepA{from{rotate:-18deg}to{rotate:18deg}}
+@keyframes goldenRobotStepB{from{rotate:18deg}to{rotate:-18deg}}
+@keyframes goldenRobotSwingA{from{rotate:20deg}to{rotate:-20deg}}
+@keyframes goldenRobotTapArm{
+  0%,39%,100%{transform:rotate(-16deg)}
+  43%{transform:rotate(-72deg)}
+  47%{transform:rotate(-112deg)}
+  51%{transform:rotate(-78deg)}
+  55%,100%{transform:rotate(-16deg)}
+}
+@keyframes goldenRobotLook{
+  0%,12%,80%,100%{rotate:0deg}
+  18%,35%{rotate:5deg}
+  40%,58%{rotate:-4deg}
+  65%{rotate:2deg}
+}
+@keyframes goldenMatkaReact{
+  0%,40%,100%{transform:translateX(0) rotate(0)}
+  43%{transform:translateX(-4px) rotate(-8deg)}
+  46%{transform:translateX(4px) rotate(8deg)}
+  49%{transform:translateX(-3px) rotate(-5deg)}
+  53%{transform:translateX(0) rotate(0)}
+}
+@media(max-width:420px){
+  .next-market-robot.robot-scene:not(.matka-result-broken) .robot-mascot{
+    animation-name:goldenRobotMatkaStory!important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .next-market-robot.robot-scene:not(.matka-result-broken) .robot-mascot,
+  .next-market-robot.robot-scene:not(.matka-result-broken) .robot-mascot *,
+  .next-market-robot.robot-scene:not(.matka-result-broken) .result-matka{
+    animation:none!important;
+  }
+}
+
+/* Published scene: keep the flag-gripping hand steady while the robot celebrates. */
+.published-result-highlight .happy-robot-scene .robot-arm-right{
+  animation:none!important;
+}
+.published-result-highlight .happy-robot-scene .robot-arm-left{
+  animation:goldenRobotVictoryWave 1.15s ease-in-out infinite alternate!important;
+  transform-origin:top center!important;
+}
+.published-result-highlight .happy-robot-scene .robot-leg-left,
+.published-result-highlight .happy-robot-scene .robot-leg-right{
+  animation:goldenRobotVictoryStep .72s ease-in-out infinite alternate!important;
+}
+@keyframes goldenRobotVictoryWave{
+  from{transform:rotate(18deg)}
+  to{transform:rotate(-48deg)}
+}
+@keyframes goldenRobotVictoryStep{
+  from{transform:rotate(-10deg)}
+  to{transform:rotate(10deg)}
+}
+@media(prefers-reduced-motion:reduce){
+  .published-result-highlight .happy-robot-scene .robot-arm-left,
+  .published-result-highlight .happy-robot-scene .robot-arm-right,
+  .published-result-highlight .happy-robot-scene .robot-leg{
+    animation:none!important;
+  }
+}
