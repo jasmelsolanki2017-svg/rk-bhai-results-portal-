@@ -2577,3 +2577,17 @@ body.user-dashboard .scenario-number-item strong{font-size:10px;font-variant-num
  body.user-dashboard .scenario-number-grid{grid-template-columns:1fr 1fr}
  body.user-dashboard .scenario-number-item{font-size:9px}
 }
+
+
+/* Keep all three 00-99 scenario boxes adjacent on mobile as requested */
+@media(max-width:600px){
+ body.user-dashboard .scenario-number-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important}
+ body.user-dashboard .scenario-number-box{grid-column:auto!important;padding:4px 3px!important}
+ body.user-dashboard .scenario-number-list{grid-template-columns:1fr!important}
+ body.user-dashboard .scenario-number-item{gap:2px;padding:2px 1px;font-size:8px!important}
+ body.user-dashboard .scenario-number-item b,
+ body.user-dashboard .scenario-number-item strong{font-size:8px!important}
+}
+@media(max-width:360px){
+ body.user-dashboard .scenario-number-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
