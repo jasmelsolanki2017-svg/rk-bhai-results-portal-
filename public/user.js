@@ -158,6 +158,13 @@ async function loadChandigarhPointsReport(){
   '<section class="chandigarh-number-calculator" style="margin-top:16px;padding:14px;border:1px solid var(--border,#777);border-radius:12px"><h3 style="margin-top:0">🧮 नंबर डालकर फायदा / नुकसान देखें</h3><label for="chandigarhCalcNumber">2 अंकों का नंबर भरें</label><input id="chandigarhCalcNumber" type="text" inputmode="numeric" maxlength="2" pattern="[0-9]{2}" placeholder="जैसे 56" autocomplete="off"><p class="muted" style="font-size:13px">नंबर भरते ही Number और उसकी आखिरी अंक वाली Line का हिसाब अपने आप निकलेगा।</p><div id="chandigarhCalcResult" aria-live="polite"><p>अभी नंबर नहीं भरा है।</p></div></section>';
   const calcInput=$("#chandigarhCalcNumber"),calcResult=$("#chandigarhCalcResult");
   const formatPoints=value=>Number(value||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+  const scenarios=Array.isArray(data.scenarioResults)?data.scenarioResults:[];
+  if(scenarios.length){
+   const ranked=[...scenarios].sort((a,b)=>Number(b.cityProfitLoss)-Number(a.cityProfitLoss));
+   const best=ranked[0],worst=ranked[ranked.length-1];
+   const scenarioRows=scenarios.map(x=>{const v=Number(x.cityProfitLoss||0),sign=v>0?"+":v<0?"−":"";return '<tr><td><b>'+userEsc(x.number)+'</b></td><td style="color:'+(v>0?"#16803c":v<0?"#d13b35":"inherit")+'"><b>'+sign+formatPoints(Math.abs(v))+'</b></td></tr>';}).join("");
+   rows.insertAdjacentHTML("beforeend", '<section style="margin-top:16px;padding:12px;border:1px solid var(--border,#777);border-radius:12px"><h3 style="margin:0 0 6px">📊 00–99 सभी नंबरों का फायदा / नुकसान</h3><p class="muted" style="font-size:12px">हर नंबर आने पर City का अनुमानित फायदा (+) या नुकसान (−)। Settled Plays का वास्तविक हिसाब शामिल है। Refund Plays शामिल नहीं हैं।</p><p><b>सबसे ज्यादा फायदा:</b> '+userEsc(best.number)+' · '+formatPoints(best.cityProfitLoss)+' Points<br><b>सबसे ज्यादा नुकसान:</b> '+userEsc(worst.number)+' · '+formatPoints(worst.cityProfitLoss)+' Points</p><div style="max-height:420px;overflow:auto"><table class="data-table" style="width:100%;border-collapse:collapse"><thead><tr><th>Result Number</th><th>City फायदा / नुकसान</th></tr></thead><tbody>'+scenarioRows+'</tbody></table></div></section>');
+  }
   const calculate=()=>{
    const raw=String(calcInput.value||"").replace(/\D/g,"").slice(0,2);
    if(calcInput.value!==raw)calcInput.value=raw;
