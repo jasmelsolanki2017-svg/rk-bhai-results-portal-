@@ -186,13 +186,15 @@ async function loadCityGameplayRefunds(){
  try{
   const data=await userApi("/api/user/city-pending-plays?date="+encodeURIComponent(dateInput.value));
   const plays=Array.isArray(data.plays)?data.plays:[];
-  status.textContent=data.market+" · "+data.date+" · "+plays.length+" Pending Gameplay";
-  if(!plays.length){rows.innerHTML='<p class="muted">इस तारीख को आपकी City में कोई Pending Gameplay नहीं है।</p>';return;}
+  status.textContent=data.market+" · "+data.date+" · "+plays.length+" Gameplay";
+  if(!plays.length){rows.innerHTML='<p class="muted">इस तारीख को आपकी City में कोई Gameplay नहीं मिली।</p>';return;}
   rows.innerHTML='<div style="display:grid;gap:8px">'+plays.map(play=>{
    const selections=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
    const labels=selections.map(x=>String(x.playType||play.playType).toUpperCase()==="LINE"?"Line "+String(x.lineDigit??x.number??""):String(x.number||"")).filter(Boolean);
-   const amount=Number(play.totalPoints??play.points??0);
-   return '<article style="border:1px solid var(--border,#66502b);border-radius:10px;padding:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>'+userEsc(play.playerName||"Demo User")+'</b><div class="muted" style="font-size:13px">'+userEsc(labels.join(", ")||"Gameplay")+' · '+Number(selections.length)+' entries</div><div><b>'+amount.toLocaleString("en-IN")+' Points</b> · '+userEsc(play.market)+'</div></div><button type="button" data-not-ok-play="'+userEsc(play._id)+'" data-refund-amount="'+amount+'">Not OK · Refund</button></article>';
+   const amount=Number(play.totalPoints??play.points??0),state=String(play.status||"").toUpperCase();
+   const stateLabel=state==="PENDING"?"Pending":state==="NOT OK"?"Not OK · Refund":state==="REFUND_PROCESSING"?"Refund प्रक्रिया में":state==="WIN"?"Win":state==="NO MATCH"?"No Match":state;
+   const action=state==="PENDING"?'<button type="button" data-not-ok-play="'+userEsc(play._id)+'" data-refund-amount="'+amount+'">Not OK · Refund</button>':state==="REFUND_PROCESSING"?'<span class="muted">Refund प्रक्रिया में…</span>':state==="NOT OK"?'<span style="color:#16803c;font-weight:700">Refund: '+Number(play.refundedAmount??amount).toLocaleString("en-IN")+' Points</span>':'<span class="muted">—</span>';
+   return '<article style="border:1px solid var(--border,#66502b);border-radius:10px;padding:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>'+userEsc(play.playerName||"Demo User")+'</b><div class="muted" style="font-size:13px">'+userEsc(labels.join(", ")||"Gameplay")+' · '+Number(selections.length)+' entries · '+userEsc(stateLabel)+'</div><div><b>'+amount.toLocaleString("en-IN")+' Points</b> · '+userEsc(play.market)+'</div></div>'+action+'</article>';
   }).join("")+'</div>';
  }catch(error){status.textContent=error.message;rows.innerHTML="";}
 }
