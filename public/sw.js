@@ -1,4 +1,4 @@
-const CACHE_NAME = "rk-bhai-shell-981f9dc8841c";
+const CACHE_NAME = "rk-bhai-shell-e67436e340e8";
 const APP_BASE = new URL("./", self.location.href);
 const APP_SHELL = ["", "index.html", "style.css", "app.js", "clock.js", "manifest.json", "icon.svg"].map(path => new URL(path, APP_BASE).toString());
 
