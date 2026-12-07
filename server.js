@@ -1505,7 +1505,7 @@ app.get("/api/public/cities", async (req, res) => {
   for (const title of globalTitles) {
     const cityName = canonicalMarketName(title);
     const key = cityName.toLocaleLowerCase("en");
-    if (key && !byName.has(key)) byName.set(key, { cityName, expectedTime: "", active: false });
+    if (key && !byName.has(key)) byName.set(key, { cityName, expectedTime: ["ganganagar city", "ganganagar"].includes(key) ? "20:20" : "", active: false });
   }
   res.setHeader("Cache-Control", "no-store");
   res.json([...byName.values()].sort((a,b) => a.cityName.localeCompare(b.cityName)));
@@ -1621,7 +1621,7 @@ app.get("/api/admin/cities", adminOnly, async (req, res) => {
   const cities = await City.find().sort({ createdAt: -1 }).lean();
   const users = await User.find({ _id: { $in: cities.map(c => c.userId) } }).select("username").lean();
   const names = new Map(users.map(u => [String(u._id), u.username]));
-  res.json(cities.map(c => ({ ...c, username: names.get(String(c.userId)) || "Unknown" })));
+  res.json(cities.map(c => ({ ...c, expectedTime: ["ganganagar city", "ganganagar"].includes(String(c.cityName || "").trim().toLowerCase()) ? "20:20" : c.expectedTime || "", username: names.get(String(c.userId)) || "Unknown" })));
 });
 app.post("/api/admin/chart-city/assign-any", adminOnly, async (req, res) => {
   const cityName = String(req.body?.cityName || "").trim().replace(/\s+/g, " ");
