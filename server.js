@@ -1776,19 +1776,19 @@ app.post("/api/admin/results", adminOnly, async (req, res) => {
 app.post("/api/admin/results/bulk-import", adminOnly, async (req, res) => {
   try {
     const body = req.body || {};
-    const rawTitle = String(body.title || "").trim().replace(/\\s+/g, " ");
+    const rawTitle = String(body.title || "").trim().replace(/\s+/g, " ");
     const records = body.records;
     const published = body.published !== false;
     if (!rawTitle || rawTitle.length > 100) return res.status(400).json({ error: "शहर / मार्केट का नाम सही लिखें।" });
     if (!Array.isArray(records) || records.length < 1 || records.length > 100)
       return res.status(400).json({ error: "एक बार में 1 से 100 रिकॉर्ड भेजें।" });
-    const cleanTitle = /^(metro|metro\\s+city)$/i.test(rawTitle) ? "Metro City" : rawTitle;
+    const cleanTitle = /^(metro|metro\s+city)$/i.test(rawTitle) ? "Metro City" : rawTitle;
     const seenDates = new Set();
     const normalized = [];
     for (const item of records) {
       const dateText = String(item?.resultDate || "");
       const value = String(item?.resultText || "").trim();
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateText) || !/^\\d{2}$/.test(value))
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateText) || !/^\d{2}$/.test(value))
         return res.status(400).json({ error: "हर रिकॉर्ड में सही YYYY-MM-DD तारीख और 00 से 99 तक दो अंकों का नंबर होना चाहिए।" });
       const date = new Date(dateText + "T00:00:00.000Z");
       if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== dateText)
@@ -1799,7 +1799,42 @@ app.post("/api/admin/results/bulk-import", adminOnly, async (req, res) => {
     }
     const minDate = new Date(Math.min(...normalized.map(x => x.resultDate.getTime())));
     const maxDate = new Date(Math.max(...normalized.map(x => x.resultDate.getTime())) + 86400000);
-    const titleQuery = cleanTitle === "Metro City" ? { $regex: "^metro(?:\\\\s+city)?$", $options: "i" } : { $regex: "^" + cleanTitle.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\app.post("/api/admin/results/:id/telegram", adminOnly, async (req, res) => {") + "$", $options: "i" };
+    const existing = await Result.find({ deleted: { $ne: true }, resultDate: { $gte: minDate, $lt: maxDate } }).select("title resultDate").lean();
+    const wantedTitle = cleanTitle.toLocaleLowerCase("en");
+    const existingDates = new Set(existing
+      .filter(row => String(row.title || "").trim().toLocaleLowerCase("en") === wantedTitle)
+      .map(row => new Date(row.resultDate).toISOString().slice(0, 10)));
+    const approvedCities = await City.find({ status: "approved" }).select("_id userId cityName").lean();
+    const ownerCity = approvedCities.find(city => String(city.cityName || "").trim().toLocaleLowerCase("en") === wantedTitle);
+    const toInsert = normalized.filter(item => !existingDates.has(item.dateText)).map(item => ({
+      title: cleanTitle, resultText: item.resultText, resultDate: item.resultDate,
+      published, sourceUrl: "", resultSource: "manual",
+      ...(ownerCity ? { ownerUserId: ownerCity.userId, cityId: ownerCity._id } : {})
+    }));
+    const inserted = toInsert.length ? await Result.insertMany(toInsert, { ordered: true }) : [];
+    if (inserted.length) {
+      setImmediate(() => {
+        Promise.allSettled([
+          ...inserted.filter(row => row.published === true).map(row => settleDemoPlaysForResult(row)),
+          syncPublicSnapshot()
+        ]).then(results => {
+          for (const result of results) if (result.status === "rejected")
+            console.error("Bulk result import background task failed:", result.reason?.message || result.reason);
+        });
+      });
+    }
+    res.status(201).json({
+      ok: true, title: cleanTitle, received: normalized.length,
+      inserted: inserted.length, skippedExisting: normalized.length - inserted.length,
+      skippedDates: normalized.filter(item => existingDates.has(item.dateText)).map(item => item.dateText),
+      published
+    });
+  } catch (error) {
+    console.error("Bulk result import failed:", error.message);
+    res.status(500).json({ error: "Bulk import पूरा नहीं हो सका। " + (error.message || "") });
+  }
+});
+app.post("/api/admin/results/:id/telegram", adminOnly, async (req, res) => {") + "$", $options: "i" };
     const existing = await Result.find({ title: titleQuery, deleted: { $ne: true }, resultDate: { $gte: minDate, $lt: maxDate } }).select("resultDate").lean();
     const existingDates = new Set(existing.map(row => new Date(row.resultDate).toISOString().slice(0, 10)));
     const approvedCities = await City.find({ status: "approved" }).select("_id userId cityName").lean();
