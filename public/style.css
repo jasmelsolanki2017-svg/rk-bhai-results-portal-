@@ -2729,14 +2729,14 @@ body.user-dashboard .empty-month{padding:8px 4px!important;font-size:10px!import
   transform-origin:50% 100%;
 }
 @keyframes goldenRobotMatkaStory{
-  0%,10%{transform:translateX(0) scaleX(-1)}
-  15%{transform:translateX(12px) scaleX(-1)}
-  36%,43%{transform:translateX(calc(100% + 105px)) scaleX(-1)}
-  46%{transform:translateX(calc(100% + 105px)) rotate(-5deg) scaleX(-1)}
-  51%{transform:translateX(calc(100% + 105px)) rotate(3deg) scaleX(-1)}
-  56%{transform:translateX(calc(100% + 105px)) scaleX(-1)}
-  62%{transform:translateX(calc(100% + 65px)) scaleX(-1)}
-  82%,100%{transform:translateX(0) scaleX(-1)}
+  0%,10%{translate:0 0}
+  15%{translate:12px 0}
+  36%,43%{translate:calc(100% + 105px) 0}
+  46%{translate:calc(100% + 105px) -2px;rotate:-5deg}
+  51%{translate:calc(100% + 105px) 0;rotate:3deg}
+  56%{translate:calc(100% + 105px) 0;rotate:0deg}
+  62%{translate:calc(100% + 65px) 0}
+  82%,100%{translate:0 0}
 }
 @keyframes goldenRobotStepA{from{rotate:-18deg}to{rotate:18deg}}
 @keyframes goldenRobotStepB{from{rotate:18deg}to{rotate:-18deg}}
