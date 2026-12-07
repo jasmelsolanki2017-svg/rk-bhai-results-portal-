@@ -192,8 +192,9 @@ async function loadCityGameplayRefunds(){
    const selections=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
    const labels=selections.map(x=>String(x.playType||play.playType).toUpperCase()==="LINE"?"Line "+String(x.lineDigit??x.number??""):String(x.number||"")).filter(Boolean);
    const amount=Number(play.totalPoints??play.points??0),state=String(play.status||"").toUpperCase();
-   const stateLabel=state==="PENDING"?"Pending":state==="NOT OK"?"Not OK · Refund":state==="REFUND_PROCESSING"?"Refund प्रक्रिया में":state==="WIN"?"Win":state==="NO MATCH"?"No Match":state;
-   const action=state==="PENDING"?'<button type="button" data-not-ok-play="'+userEsc(play._id)+'" data-refund-amount="'+amount+'">Not OK · Refund</button>':state==="REFUND_PROCESSING"?'<span class="muted">Refund प्रक्रिया में…</span>':state==="NOT OK"?'<span style="color:#16803c;font-weight:700">Refund: '+Number(play.refundedAmount??amount).toLocaleString("en-IN")+' Points</span>':'<span class="muted">—</span>';
+   const reviewed=String(play.adminReviewStatus||"").toUpperCase()==="OK";
+   const stateLabel=state==="PENDING"?(reviewed?"OK · Accepted":"Pending"):state==="NOT OK"?"Not OK · Refund":state==="REFUND_PROCESSING"?"Refund प्रक्रिया में":state==="WIN"?"Win":state==="NO MATCH"?"No Match":state;
+   const action=state==="PENDING"?(reviewed?'<span style="color:#16803c;font-weight:700">✓ OK · Accepted</span>':'<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" data-ok-play="'+userEsc(play._id)+'">OK</button><button type="button" data-not-ok-play="'+userEsc(play._id)+'" data-refund-amount="'+amount+'">Not OK · Refund</button></div>'):state==="REFUND_PROCESSING"?'<span class="muted">Refund प्रक्रिया में…</span>':state==="NOT OK"?'<span style="color:#16803c;font-weight:700">Refund: '+Number(play.refundedAmount??amount).toLocaleString("en-IN")+' Points</span>':'<span class="muted">—</span>';
    return '<article style="border:1px solid var(--border,#66502b);border-radius:10px;padding:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><b>'+userEsc(play.playerName||"Demo User")+'</b><div class="muted" style="font-size:13px">'+userEsc(labels.join(", ")||"Gameplay")+' · '+Number(selections.length)+' entries · '+userEsc(stateLabel)+'</div><div><b>'+amount.toLocaleString("en-IN")+' Points</b> · '+userEsc(play.market)+'</div></div>'+action+'</article>';
   }).join("")+'</div>';
  }catch(error){status.textContent=error.message;rows.innerHTML="";}
@@ -201,6 +202,18 @@ async function loadCityGameplayRefunds(){
 $("#cityGameplayRefresh")?.addEventListener("click",loadCityGameplayRefunds);
 $("#cityGameplayDate")?.addEventListener("change",loadCityGameplayRefunds);
 $("#cityGameplayRows")?.addEventListener("click",async e=>{
+ const okButton=e.target.closest("[data-ok-play]");
+ if(okButton){
+  const playId=okButton.dataset.okPlay;
+  if(!confirm("इस Gameplay को OK / Accept करना है? इसके बाद Not OK और Refund का विकल्प हट जाएगा।"))return;
+  okButton.disabled=true;okButton.textContent="OK हो रहा है…";
+  try{
+   await userApi("/api/user/demo-plays/"+encodeURIComponent(playId)+"/ok",{method:"POST",body:JSON.stringify({})});
+   $("#cityGameplayStatus").textContent="Gameplay OK / Accept हो गई। अब Not OK या Refund नहीं किया जा सकता।";
+   await loadCityGameplayRefunds();
+  }catch(error){alert(error.message);okButton.disabled=false;okButton.textContent="OK";}
+  return;
+ }
  const button=e.target.closest("[data-not-ok-play]");if(!button)return;
  const playId=button.dataset.notOkPlay,amount=Number(button.dataset.refundAmount||0);
  if(!confirm("इस Gameplay को Not OK करके "+amount.toLocaleString("en-IN")+" Points Demo User को Refund करने हैं? यह कार्रवाई वापस नहीं होगी।"))return;
