@@ -335,8 +335,8 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   // One-time global date index for city-wise reports. Older records may have
   // only createdAt; derive their India date without changing their play data.
   async function ensureCityReportDateIndex() {
-    const flagRef = settingsRef().child("cityReportDateIndexReady");
-    if (await read(flagRef) === true) return;
+    const flagRef = settingsRef().child("cityReportDateIndexVersion");
+    if (await read(flagRef) === 2) return;
     const all = await read(playsRef()) || {};
     let updates = {};
     for (const [key, row] of Object.entries(all)) {
@@ -349,7 +349,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       }
     }
     if (Object.keys(updates).length) await db().update(updates);
-    await flagRef.set(true);
+    await flagRef.set(2);
   }
   async function ensurePlayerDateIndexes(playerId, player) {
     if (player?.dateIndexesReady === true) return;
@@ -470,7 +470,13 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const superUser=city.userId?await User.findById(city.userId).select("name username").lean():null;
     const market=clean(city.cityName);
     await ensureCityReportDateIndex();
-    const rows=list(await playsRef().orderByChild("playDateKey").equalTo(date)).filter(x=>clean(x.market).toLowerCase()===market.toLowerCase()&&["PENDING","WIN","NO MATCH"].includes(clean(x.status).toUpperCase()));
+    const [indexedRows, directRows] = await Promise.all([
+      read(playsRef().orderByChild("playDateKey").equalTo(date)),
+      read(playsRef().orderByChild("playDate").equalTo(date))
+    ]);
+    const candidates = new Map();
+    for (const row of [...list(indexedRows), ...list(directRows)]) candidates.set(row._id, row);
+    const rows=[...candidates.values()].filter(x=>clean(x.market).toLowerCase()===market.toLowerCase()&&["PENDING","WIN","NO MATCH"].includes(clean(x.status).toUpperCase()));
     const grouped=new Map();
     for(const play of rows){
       const items=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
