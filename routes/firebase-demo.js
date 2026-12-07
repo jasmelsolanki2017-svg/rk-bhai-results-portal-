@@ -683,7 +683,23 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const playerRows=await Promise.all(playerIds.map(async playerId=>[playerId,await read(usersRef().child(playerId))]));
     const playerNames=new Map(playerRows.map(([playerId,p])=>[playerId,p?.name||"Demo User"]));
     const userBets=[...userGroups.values()].map(x=>({playerId:x.playerId,playerName:playerNames.get(x.playerId)||"Demo User",totalPoints:Math.round(x.totalPoints*100)/100,settledReturn:Math.round(x.settledReturn*100)/100,bets:x.bets})).sort((a,b)=>b.totalPoints-a.totalPoints||a.playerName.localeCompare(b.playerName,"en"));
-    res.setHeader("Cache-Control","no-store").json({ok:true,market,date,numbers,userBets,totals:{points:numbers.reduce((s,x)=>s+x.totalPoints,0),plays:numbers.reduce((s,x)=>s+x.plays,0),numbers:numbers.length,pendingPoints,settledPoints,returnedPoints,actualNet}});
+    // Project every possible two-digit result; settled outcomes stay fixed.
+    const scenarioResults=Array.from({length:100},(_,n)=>{
+      const result=String(n).padStart(2,"0");let userNet=actualNet;
+      for(const play of rows){
+        const items=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
+        for(const item of items){
+          if(clean(item.status||play.status).toUpperCase()!=="PENDING")continue;
+          const stake=Number(item.points??play.totalPoints??play.points??0);if(!Number.isFinite(stake)||stake<=0)continue;
+          const isLine=clean(item.playType||play.playType).toUpperCase()==="LINE";
+          const wins=isLine?result.endsWith(String(item.lineDigit??item.number??"").slice(-1)):String(item.number??play.number??"").padStart(2,"0")===result;
+          const multiplier=Number(isLine?(item.lineRate??play.lineRate??9.7):(item.numberRate??play.numberRate??97));
+          userNet+=wins?stake*multiplier-stake:-stake;
+        }
+      }
+      return {number:result,cityProfitLoss:Math.round(-userNet*100)/100};
+    });
+    res.setHeader("Cache-Control","no-store").json({ok:true,market,date,numbers,userBets,scenarioResults,totals:{points:numbers.reduce((s,x)=>s+x.totalPoints,0),plays:numbers.reduce((s,x)=>s+x.plays,0),numbers:numbers.length,pendingPoints,settledPoints,returnedPoints,actualNet}});
   });
   // Super Users can refund only pending gameplay from their own approved City.
   // City is always resolved from the authenticated session, never from request data.
