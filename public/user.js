@@ -239,6 +239,8 @@ async function loadCityGameplayRefunds(options={}){
   });
   const totalNew=cityGameplayNewPlayIds.size;
   status.textContent=data.market+" · "+data.date+" · "+groups.size+" Users · "+plays.length+" Gameplay"+(totalNew?" · "+totalNew+" नई Play":"");
+  // Keep expanded user accounting panels open across the 20-second auto-refresh.
+  const expandedPlayerKeys=new Set([...rows.querySelectorAll("details[open][data-city-player]")].map(el=>el.dataset.cityPlayer));
   rows.innerHTML='<div style="display:grid;gap:10px">'+Array.from(groups.entries()).map(([playerKey,group])=>{
    const cards=group.plays.map(play=>{
     const selections=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];
@@ -267,6 +269,7 @@ async function loadCityGameplayRefunds(options={}){
    const summary='<span style="font-size:12px;color:#b7791f">Pending '+group.pending+'</span><span style="font-size:12px;color:#16803c">OK '+group.accepted+'</span><span style="font-size:12px;color:#c34b4b">Not OK '+group.notOk+'</span>';
    return '<details data-city-player="'+userEsc(playerKey)+'" style="border:1px solid var(--border,#66502b);border-radius:12px;padding:0 10px"><summary style="cursor:pointer;list-style: disclosure-closed;padding:11px 2px"><span style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>'+userEsc(group.name)+'</b><span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">'+freshBadge+'<span class="muted" style="font-size:12px">'+group.plays.length+' Plays · '+group.points.toLocaleString("en-IN")+' Points</span></span></span><span style="display:flex;gap:12px;flex-wrap:wrap;padding-top:5px">'+summary+'</span></summary><div style="display:grid;gap:7px;padding:0 0 10px">'+cards+'</div></details>';
   }).join("")+'</div>';
+  rows.querySelectorAll("details[data-city-player]").forEach(el=>{if(expandedPlayerKeys.has(el.dataset.cityPlayer))el.open=true;});
  }catch(error){if(!silent)status.textContent=error.message;}
 }
 function startCityGameplayPolling(){
