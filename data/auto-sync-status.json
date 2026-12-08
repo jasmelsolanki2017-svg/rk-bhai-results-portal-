@@ -23,7 +23,7 @@
     },
     {
       "pass": "first_check",
-      "url": "https://satta-king-gali.com/",
+      "url": "https://kingsofsatta.com/",
       "status": 200,
       "result": "no_values",
       "marketsFound": [],
@@ -34,7 +34,7 @@
     },
     {
       "pass": "first_check",
-      "url": "https://kingsofsatta.com/",
+      "url": "https://satta-king-gali.com/",
       "status": 200,
       "result": "no_values",
       "marketsFound": [],
@@ -56,13 +56,33 @@
     },
     {
       "pass": "first_check",
-      "url": "https://satta-king-fast.com/",
-      "status": 403,
-      "result": "fetch_failed"
+      "url": "https://1xsatta.today/",
+      "status": 200,
+      "result": "no_values",
+      "marketsFound": [],
+      "marketValues": {},
+      "marketParsers": {},
+      "ambiguousValues": [],
+      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/",
+      "url": "https://satta-king-fast.com/",
+      "result": "deepseek_fallback",
+      "aiProvider": "coarena",
+      "aiModel": "deepseek-v4-1-flash-1017",
+      "aiRequestedMarkets": [
+        "Gali"
+      ],
+      "aiReason": "deepseek_no_verified_evidence",
+      "aiMarketsFound": [],
+      "aiMarketValues": {},
+      "chartChars": 14706,
+      "chartWasTruncated": false
+    },
+    {
+      "pass": "first_check",
+      "url": "https://satta-king-fast.com/",
       "status": 200,
       "result": "no_values",
       "marketsFound": [],
@@ -122,17 +142,6 @@
     },
     {
       "pass": "first_check",
-      "url": "https://www.realsattaking.com/",
-      "status": 200,
-      "result": "no_values",
-      "marketsFound": [],
-      "marketValues": {},
-      "marketParsers": {},
-      "ambiguousValues": [],
-      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
       "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
       "status": 200,
       "result": "dated_values_found",
@@ -164,6 +173,28 @@
       },
       "ambiguousValues": [],
       "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://www.realsattaking.com/",
+      "status": 200,
+      "result": "no_values",
+      "marketsFound": [],
+      "marketValues": {},
+      "marketParsers": {},
+      "ambiguousValues": [],
+      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://satta-fast.com/satta-king-chart-december-2026",
+      "status": 200,
+      "result": "no_values",
+      "marketsFound": [],
+      "marketValues": {},
+      "marketParsers": {},
+      "ambiguousValues": [],
+      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
@@ -316,18 +347,7 @@
     },
     {
       "pass": "first_check",
-      "url": "https://satta-fast.com/satta-king-chart-december-2026",
-      "status": 200,
-      "result": "no_values",
-      "marketsFound": [],
-      "marketValues": {},
-      "marketParsers": {},
-      "ambiguousValues": [],
-      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/ghaziabad/",
+      "url": "https://satta.live/record_chart/gali_record_chart.php",
       "status": 200,
       "result": "no_values",
       "marketsFound": [],
@@ -360,7 +380,7 @@
     },
     {
       "pass": "first_check",
-      "url": "https://satta.live/record_chart/gali_record_chart.php",
+      "url": "https://1xsatta.today/record-chart/ghaziabad/",
       "status": 200,
       "result": "no_values",
       "marketsFound": [],
@@ -495,5 +515,5 @@
   },
   "attempts": 20,
   "httpStatus": 200,
-  "checkedAt": "2026-12-08T18:34:01.327Z"
+  "checkedAt": "2026-12-08T18:35:13.061Z"
 }
