@@ -31,6 +31,19 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   const txRef = () => db().child("demoTransactions");
   const redeemRef = () => db().child("demoRedeemRequests");
   const settingsRef = () => db().child("demoGameSettings/global");
+  // Nine markets split into six Main Cities and approved Superuser Cities.
+  const allDemoMarkets = ["Disawar","Delhi Bazar","Shree Ganesh","Faridabad","Chandigarh City","Ghaziabad","Gali","Ganganagar City","Metro City"];
+  async function approvedSuperCities() {
+    const rows = await City.find({ status: "approved" }).select("cityName").lean();
+    return [...new Set(rows.map(x => clean(x.cityName)).filter(Boolean))];
+  }
+  async function allowedDemoMarkets(account) {
+    const superCities = await approvedSuperCities();
+    const superKeys = new Set(superCities.map(c => canonicalMarketKey(c)));
+    const mainCities = allDemoMarkets.filter(c => !superKeys.has(canonicalMarketKey(c)));
+    const permitted = Array.isArray(account?.allowedSuperCities) ? account.allowedSuperCities : [];
+    return [...mainCities, ...superCities.filter(c => permitted.some(p => canonicalMarketKey(p) === canonicalMarketKey(c)))];
+  }
   const mobileKey = mobile => mobile;
   const read = async ref => (await ref.once("value")).val();
   const list = value => Object.entries(value || {}).map(([key, value]) => safe(value, key));
@@ -146,6 +159,11 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   router.get("/me", player, noCache, async (req, res) => {
     res.json({ ok: true, player: req.demoPlayer });
   });
+  router.get("/markets", player, noCache, async (req, res) => {
+    const account = await read(usersRef().child(req.demoPlayer.id));
+    if (!account) return res.status(404).json({ error: "Demo account record नहीं मिला।" });
+    res.json({ markets: await allowedDemoMarkets(account) });
+  });
   router.get("/plays", player, noCache, async (req, res) => {
     const [p, all] = await Promise.all([read(usersRef().child(req.demoPlayer.id)), read(playsRef().orderByChild("playerId").equalTo(req.demoPlayer.id))]);
     res.json({ ok: true, walletPoints: Number(p?.walletPoints || 0), plays: list(all).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,200) });
@@ -180,6 +198,10 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const setting = await read(settingsRef()) || { enabled: true, minPoints: 1, maxPoints: 1000000 };
     if (setting.enabled === false) return res.status(403).json({ error: "Demo Game अभी Admin ने बंद किया है।" });
     if (market.length < 2 || market.length > 80) return res.status(400).json({ error: "सही मार्केट चुनें।" });
+    const currentAccount = await read(usersRef().child(req.demoPlayer.id));
+    if (!currentAccount || currentAccount.status !== "approved") return res.status(403).json({ error: "Demo account approved नहीं है।" });
+    const permittedMarkets = await allowedDemoMarkets(currentAccount);
+    if (!permittedMarkets.some(name => isSameMarket(name, market))) return res.status(403).json({ error: "इस City में Play करने की Admin Permission नहीं है।" });
     if (numbers.length+lines.length<1 || numbers.length+lines.length>100 || numbers.some(n=>!/^[0-9]{2}$/.test(n)||Number(n)>99) || lines.some(n=>!Number.isInteger(n)||n<1||n>9)) return res.status(400).json({ error: "00 से 99 के नंबर या 1 से 9 तक की सही लाइन चुनें।" });
     if (!Number.isSafeInteger(points)||points<Number(setting.minPoints||1)||points>Number(setting.maxPoints||1000000)) return res.status(400).json({ error: "हर नंबर/लाइन के Points सीमा सही रखें।" });
     const numberRate=Number(req.demoPlayer.numberRate||97),lineRate=Number(req.demoPlayer.lineRate||9.7);
@@ -319,8 +341,9 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       const pageSize=5,requestedPage=Math.max(1,Math.min(1000000,Number.parseInt(req.query.page,10)||1));
       const rows=list(await read(usersRef())).filter(p=>(status==="all"||p.status===status)&&(!search||[p.name,p.mobile,p.email].some(v=>String(v||"").toLocaleLowerCase("en").includes(search)))).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
       const total=rows.length,pages=Math.max(1,Math.ceil(total/pageSize)),page=Math.min(requestedPage,pages);
-      const items=rows.slice((page-1)*pageSize,page*pageSize).map(p=>({...p,passwordHash:undefined}));
-      res.setHeader("Cache-Control","no-store").json({items,total,page,pageSize,pages});
+      const superCities = await approvedSuperCities();
+      const items=rows.slice((page-1)*pageSize,page*pageSize).map(p=>({...p,passwordHash:undefined,allowedSuperCities:Array.isArray(p.allowedSuperCities)?p.allowedSuperCities:[]}));
+      res.setHeader("Cache-Control","no-store").json({items,total,page,pageSize,pages,superCities});
     }catch(error){console.error("Admin Firebase Demo users list failed:",error?.message||error);res.status(503).json({error:"Firebase से Demo Users की सूची नहीं आ सकी। Retry करें।"});}
   });
   adminRouter.get("/demo-players/options",adminOnly,async(req,res)=>{
@@ -437,6 +460,17 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     }
     const txRows=list(tx).map(x=>({date:indiaDateFor(x.createdAt),type:x.type,amount:x.amount,reason:String(x.reason||"").replace(/^Demo Play\s*·\s*/i,"")}));
     res.json({ok:true,player:{name:p.name,mobile:p.mobile},month,totals,markets:[...markets.values()].map(x=>({...x,days:[...x.days.values()]})),walletTransactions:txRows});
+  });
+  adminRouter.patch("/demo-players/:id/city-permissions",adminOnly,async(req,res)=>{
+    const ref=usersRef().child(req.params.id),p=await read(ref);
+    if(!p)return res.status(404).json({error:"Demo User नहीं मिला।"});
+    if(!Array.isArray(req.body?.allowedSuperCities))return res.status(400).json({error:"City Permission सूची सही नहीं है।"});
+    const superCities=await approvedSuperCities();
+    const requested=[...new Set(req.body.allowedSuperCities.map(clean).filter(Boolean))];
+    if(requested.some(name=>!superCities.some(city=>canonicalMarketKey(city)===canonicalMarketKey(name))))return res.status(400).json({error:"केवल approved Superuser City की Permission दी जा सकती है।"});
+    const normalized=superCities.filter(city=>requested.some(name=>canonicalMarketKey(name)===canonicalMarketKey(city)));
+    await ref.update({allowedSuperCities:normalized,cityPermissionUpdatedAt:now()});
+    res.setHeader("Cache-Control","no-store").json({ok:true,player:{id:req.params.id,name:p.name,allowedSuperCities:normalized}});
   });
   adminRouter.patch("/demo-players/:id/rates",adminOnly,async(req,res)=>{
     const numberRate=Number(req.body?.numberRate),lineRate=Number(req.body?.lineRate);
