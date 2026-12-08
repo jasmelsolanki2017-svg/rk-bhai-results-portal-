@@ -6,32 +6,14 @@
   "sourceDiagnostics": [
     {
       "pass": "first_check",
-      "url": "https://sattafree.com/",
+      "url": "https://kingsofsatta.com/",
       "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Disawar",
-        "Faridabad",
-        "Ghaziabad",
-        "Delhi Bazar",
-        "Shree Ganesh"
-      ],
-      "marketValues": {
-        "Disawar": "64",
-        "Faridabad": "66",
-        "Ghaziabad": "44",
-        "Delhi Bazar": "32",
-        "Shree Ganesh": "34"
-      },
-      "marketParsers": {
-        "Disawar": "exact_date_monthly_chart",
-        "Faridabad": "exact_date_monthly_chart",
-        "Ghaziabad": "exact_date_monthly_chart",
-        "Delhi Bazar": "exact_date_monthly_chart",
-        "Shree Ganesh": "exact_date_monthly_chart"
-      },
+      "result": "no_values",
+      "marketsFound": [],
+      "marketValues": {},
+      "marketParsers": {},
       "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
@@ -52,18 +34,7 @@
     },
     {
       "pass": "first_check",
-      "url": "https://kingsofsatta.com/",
-      "status": 200,
-      "result": "no_values",
-      "marketsFound": [],
-      "marketValues": {},
-      "marketParsers": {},
-      "ambiguousValues": [],
-      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://galidisawer.com/",
+      "url": "https://sattafree.com/",
       "status": 200,
       "result": "dated_values_found",
       "marketsFound": [
@@ -121,6 +92,41 @@
     },
     {
       "pass": "first_check",
+      "url": "https://galidisawer.com/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Disawar",
+        "Faridabad",
+        "Ghaziabad",
+        "Delhi Bazar",
+        "Shree Ganesh"
+      ],
+      "marketValues": {
+        "Disawar": "64",
+        "Faridabad": "66",
+        "Ghaziabad": "44",
+        "Delhi Bazar": "32",
+        "Shree Ganesh": "34"
+      },
+      "marketParsers": {
+        "Disawar": "exact_date_monthly_chart",
+        "Faridabad": "exact_date_monthly_chart",
+        "Ghaziabad": "exact_date_monthly_chart",
+        "Delhi Bazar": "exact_date_monthly_chart",
+        "Shree Ganesh": "exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://satta-king-fast.com/",
+      "status": 403,
+      "result": "fetch_failed"
+    },
+    {
+      "pass": "first_check",
       "url": "https://1xsatta.today/",
       "status": 200,
       "result": "no_values",
@@ -129,61 +135,6 @@
       "marketParsers": {},
       "ambiguousValues": [],
       "parser": "no_exact_date_market_cell_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://satta-king-fast.com/",
-      "result": "deepseek_fallback",
-      "aiProvider": "coarena",
-      "aiModel": "deepseek-v4-1-flash-1017",
-      "aiRequestedMarkets": [
-        "Gali"
-      ],
-      "aiReason": "deepseek_no_verified_evidence",
-      "aiMarketsFound": [],
-      "aiMarketValues": {},
-      "chartChars": 14648,
-      "chartWasTruncated": false
-    },
-    {
-      "pass": "first_check",
-      "url": "https://satta-king-fast.com/",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Disawar",
-        "Faridabad",
-        "Ghaziabad"
-      ],
-      "marketValues": {
-        "Disawar": "64",
-        "Faridabad": "66",
-        "Ghaziabad": "44"
-      },
-      "marketParsers": {
-        "Disawar": "exact_date_monthly_chart",
-        "Faridabad": "exact_date_monthly_chart",
-        "Ghaziabad": "exact_date_monthly_chart"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/disawar/",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Disawar"
-      ],
-      "marketValues": {
-        "Disawar": "64"
-      },
-      "marketParsers": {
-        "Disawar": "dedicated_yearly_month_grid"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
@@ -203,6 +154,23 @@
       "marketParsers": {},
       "ambiguousValues": [],
       "parser": "no_exact_date_market_cell_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/disawar/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Disawar"
+      ],
+      "marketValues": {
+        "Disawar": "64"
+      },
+      "marketParsers": {
+        "Disawar": "dedicated_yearly_month_grid"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
@@ -251,6 +219,23 @@
       "marketParsers": {
         "Disawar": "exact_date_monthly_chart",
         "Ghaziabad": "exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Shree Ganesh"
+      ],
+      "marketValues": {
+        "Shree Ganesh": "34"
+      },
+      "marketParsers": {
+        "Shree Ganesh": "dedicated_yearly_month_grid"
       },
       "ambiguousValues": [],
       "parser": "exact_date_monthly_chart_or_same_row_dated_table"
@@ -510,23 +495,6 @@
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Shree Ganesh"
-      ],
-      "marketValues": {
-        "Shree Ganesh": "34"
-      },
-      "marketParsers": {
-        "Shree Ganesh": "dedicated_yearly_month_grid"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
       "url": "https://1xsatta.today/record-chart/ghaziabad/",
       "status": 200,
       "result": "dated_values_found",
@@ -586,8 +554,7 @@
         "https://www.realsattaking.com/",
         "https://www.faridabadlucky.com/chart/new-disawar/2026-12",
         "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
-        "https://1xsatta.today/record-chart/disawar/",
-        "https://satta-king-fast.com/"
+        "https://1xsatta.today/record-chart/disawar/"
       ]
     },
     {
@@ -603,8 +570,7 @@
         "https://satta-superfast.com/",
         "https://sattaking.live/",
         "https://satta-fast.com/satta-king-chart-december-2026",
-        "https://1xsatta.today/record-chart/faridabad/",
-        "https://satta-king-fast.com/"
+        "https://1xsatta.today/record-chart/faridabad/"
       ]
     },
     {
@@ -620,8 +586,7 @@
         "https://satta-superfast.com/",
         "https://www.realsattaking.com/",
         "https://satta-fast.com/satta-king-chart-december-2026",
-        "https://1xsatta.today/record-chart/ghaziabad/",
-        "https://satta-king-fast.com/"
+        "https://1xsatta.today/record-chart/ghaziabad/"
       ]
     },
     {
@@ -770,5 +735,5 @@
   },
   "attempts": 20,
   "httpStatus": 200,
-  "checkedAt": "2026-12-08T18:12:05.776Z"
+  "checkedAt": "2026-12-08T18:13:38.782Z"
 }
