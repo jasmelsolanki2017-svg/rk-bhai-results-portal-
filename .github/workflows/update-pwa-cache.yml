@@ -48,4 +48,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/sw.js
           git commit -m "chore: auto-bump PWA cache version"
+          # Another website update may reach main while this job is running.
+          # Rebase our cache-version commit on the latest main before pushing.
+          git pull --rebase origin main
           git push origin HEAD:main
