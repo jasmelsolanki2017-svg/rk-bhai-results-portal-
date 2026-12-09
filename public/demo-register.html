@@ -14,7 +14,7 @@ body{background:#090909;color:#fff}.register-wrap{max-width:560px;margin:26px au
 <main class="register-wrap">
 <section class="register-panel">
 <h1>📝 Demo Registration</h1>
-<p>अपना नाम, मोबाइल नंबर और Password भरकर Registration करें। Username आपका मोबाइल नंबर ही रहेगा। Email वैकल्पिक है। Registration के बाद Admin approval जरूरी होगा।</p>
+<p>अपना नाम, मोबाइल नंबर और Password भरकर Registration करें। Username आपका मोबाइल नंबर ही रहेगा। Email वैकल्पिक है। Registration के बाद आपका Demo Account अपने-आप Activate हो जाएगा। आप तुरंत Login कर सकते हैं।</p>
 <form id="demoRegisterForm">
 <input name="name" minlength="2" maxlength="80" placeholder="पूरा नाम" required>
 <input name="mobile" type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10 अंकों का मोबाइल नंबर" required>
@@ -37,7 +37,7 @@ form.addEventListener("submit",async e=>{
   const response=await fetch(API+"/api/demo/register",{method:"POST",mode:"cors",credentials:"omit",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:data.get("name"),mobile:data.get("mobile"),email:data.get("email"),password:data.get("password")})});
   const result=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(result.error||"Registration नहीं हो पाया।");
-  form.reset();message.textContent=(result.message||"Registration सफल।")+" अब Admin approval के बाद Login करें।";
+  form.reset();message.textContent=result.message||"Registration सफल। आपका Account Activate हो गया है। अब Login करें।";
  }catch(error){message.textContent=error.message;}
  finally{button.disabled=false;}
 });
