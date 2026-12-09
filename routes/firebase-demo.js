@@ -111,7 +111,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       const reserved = await indexRef.transaction(current => current === null ? uid : undefined);
       if (!reserved.committed) return res.status(409).json({ error: "इस मोबाइल नंबर से Demo account पहले से बना है।" });
       const timestamp = now();
-      const account = { name, mobile, email, passwordHash, status: "pending", walletPoints: 500, createdAt: timestamp, approvedAt: null };
+      const account = { name, mobile, email, passwordHash, status: "approved", walletPoints: 500, createdAt: timestamp, approvedAt: timestamp };
       try {
         await usersRef().child(uid).set(account);
         await writeTx(uid, "CREDIT", 500, "नया Demo Wallet शुरू किया");
@@ -120,7 +120,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
         await usersRef().child(uid).remove().catch(() => {});
         throw e;
       }
-      return res.status(201).json({ ok: true, status: "pending", message: "Registration सफल। Admin approval के बाद आप login कर सकेंगे।" });
+      return res.status(201).json({ ok: true, status: "approved", message: "Registration सफल। आपका Demo account अपने-आप सक्रिय हो गया है। अब Login करें।" });
     } catch (e) { console.error("Firebase Demo registration:", e.message); return res.status(503).json({ error: "Firebase पर Registration पूरा नहीं हो पाया। Retry करें।" }); }
   });
 
