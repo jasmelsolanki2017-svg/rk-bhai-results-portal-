@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-12-09T19:09:53.925Z",
-  "syncCheckedAt": "2026-12-09T19:08:52.077Z",
+  "generatedAt": "2026-12-09T19:11:05.369Z",
+  "syncCheckedAt": "2026-12-09T19:10:33.401Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -25,11 +25,11 @@
         "galidisawer.com",
         "satta-king-fast.com",
         "1xsatta.today",
+        "www.faridabadlucky.com",
         "www.realsattaking.com",
         "www.delhilucky.com",
-        "www.faridabadlucky.com",
-        "satta-fast.com",
         "sattaking.live",
+        "satta-fast.com",
         "satta.live"
       ],
       "parserObservations": [
@@ -63,6 +63,13 @@
         },
         {
           "value": "98",
+          "host": "www.faridabadlucky.com",
+          "url": "https://www.faridabadlucky.com/chart/new-disawar/2026-12",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "98",
           "host": "www.realsattaking.com",
           "url": "https://www.realsattaking.com/",
           "parser": "exact_date_monthly_chart",
@@ -77,9 +84,9 @@
         },
         {
           "value": "98",
-          "host": "www.faridabadlucky.com",
-          "url": "https://www.faridabadlucky.com/chart/new-disawar/2026-12",
-          "parser": "exact_date_monthly_chart",
+          "host": "sattaking.live",
+          "url": "https://sattaking.live/game/gali/2026-12/",
+          "parser": "sattaking_live_exact_dated_gali_archive",
           "pass": "first_check"
         },
         {
@@ -87,13 +94,6 @@
           "host": "satta-fast.com",
           "url": "https://satta-fast.com/satta-king-chart-december-2026",
           "parser": "satta_fast_exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "98",
-          "host": "sattaking.live",
-          "url": "https://sattaking.live/game/gali/2026-12/",
-          "parser": "sattaking_live_exact_dated_gali_archive",
           "pass": "first_check"
         },
         {
