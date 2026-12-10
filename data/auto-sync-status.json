@@ -1,7 +1,7 @@
 {
   "app": "rk-bhai-results-portal",
-  "status": "success",
-  "message": "इस चक्र की सामान्य Automatic Result Sync जाँच पूरी हुई। तीन स्वतंत्र वेबसाइटों पर समान Parser रिजल्ट मिलने पर तुरंत publish किया गया; लगातार समान नंबर पर अतिरिक्त recheck लागू है।",
+  "status": "failed",
+  "message": "Sync status write failed: HTTP 500 ",
   "sourceUrl": "https://kingsofsatta.com/",
   "sourceDiagnostics": [
     {
@@ -365,5 +365,5 @@
   },
   "attempts": 20,
   "httpStatus": 200,
-  "checkedAt": "2026-12-10T17:04:08.099Z"
+  "checkedAt": "2026-12-10T17:04:15.848Z"
 }
