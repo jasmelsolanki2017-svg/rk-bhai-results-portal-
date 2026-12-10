@@ -1,47 +1,17 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-12-10T18:36:38.846Z",
-  "syncCheckedAt": "2026-12-10T18:35:44.875Z",
+  "generatedAt": "2026-12-10T18:37:58.563Z",
+  "syncCheckedAt": "2026-12-10T18:37:18.276Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
-    "marketsCompared": 1,
+    "marketsCompared": 0,
     "matches": 0,
     "conflicts": 0,
     "aiOnly": 0,
-    "parserOnly": 1,
+    "parserOnly": 0,
     "noData": 0
   },
-  "markets": [
-    {
-      "market": "Gali",
-      "verdict": "PARSER_ONLY",
-      "parserValues": [
-        "23"
-      ],
-      "parserDomains": [
-        "www.delhilucky.com",
-        "www.faridabadlucky.com"
-      ],
-      "parserObservations": [
-        {
-          "value": "23",
-          "host": "www.delhilucky.com",
-          "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "23",
-          "host": "www.faridabadlucky.com",
-          "url": "https://www.faridabadlucky.com/chart/new-disawar/2026-12",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        }
-      ],
-      "aiValues": [],
-      "aiObservations": []
-    }
-  ]
+  "markets": []
 }
