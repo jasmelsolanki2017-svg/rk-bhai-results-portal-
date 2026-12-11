@@ -28,7 +28,7 @@
     <aside id="moreToolsMenu" class="side-tools-menu" role="dialog" aria-modal="true" aria-label="वेबसाइट विकल्प" hidden>
       <div class="side-tools-heading"><div><small>SATTA KING</small><h2>त्वरित विकल्प</h2></div><button type="button" id="closeMoreTools" aria-label="मेन्यू बंद करें">×</button></div>
       <button type="button" id="installApp" class="more-tools-item" hidden><span>＋</span>ऐप इंस्टॉल करें</button>
-      <a href="./demo-play.html" class="more-tools-item"><span>🎮</span>Demo Login / Registration</a>
+      <a href="./demo-game.html" id="demoAccountMenuLink" class="more-tools-item"><span>🎮</span><span id="demoAccountMenuLabel">Demo Login / Registration</span></a>
       
       <button type="button" id="enableNotifications" class="more-tools-item"><span>♧</span>रिजल्ट नोटिफिकेशन चालू करें</button>
       <button type="button" id="themeToggle" class="more-tools-item"><span>◐</span><span id="themeToggleLabel">लाइट मोड चालू करें</span></button>
@@ -75,6 +75,20 @@
   <footer class="site-footer"><div class="site-footer-inner"><div class="site-footer-brand"><strong>👑 Satta king 👑</strong><p>प्रकाशित परिणाम और पुराने रिकॉर्ड — एक ही जगह।</p></div><nav class="footer-policy-links" aria-label="महत्वपूर्ण लिंक"><a href="#about">About Us</a><a href="#faq">FAQ</a><a href="./disclaimer.html">Disclaimer</a><a href="./advertise.html">विज्ञापन दें</a></nav><p class="footer-warning">यह वेबसाइट केवल जानकारी के लिए है। यहाँ दांव, भुगतान या भागीदारी की सुविधा उपलब्ध नहीं है। सट्टा और जुआ आर्थिक नुकसान का कारण बन सकते हैं। लागू कानूनों का पालन करें।</p><small>© <span id="year"></span> 👑 Satta king 👑 · All Rights Reserved.</small></div></footer>
   <script src="./clock.js"></script>
   <script src="./app.js?v=20261207-robot-chat-retry"></script>
+<script>
+(()=> {
+  const token=localStorage.getItem("sattaking_demo_token")||sessionStorage.getItem("sattaking_demo_token")||"";
+  if(!token)return;
+  fetch("https://rk-bhai-results-portal.onrender.com/api/demo/me",{headers:{Authorization:"Bearer "+token},cache:"no-store"})
+    .then(response=>{if(!response.ok)throw new Error("Demo session unavailable");return response.json();})
+    .then(data=>{
+      const name=String(data?.player?.name||"").trim();
+      const label=document.getElementById("demoAccountMenuLabel");
+      const link=document.getElementById("demoAccountMenuLink");
+      if(name&&label&&link){label.textContent=name;link.href="./demo-game.html";link.setAttribute("aria-label","Demo User "+name+" का अकाउंट खोलें");}
+    }).catch(()=>{});
+})();
+</script>
   <script src="./paid-ads.js?v=20261204-3"></script>
 <script src="./refresh-button.js?v=20261119ghpagesfix1"></script>
 </body></html>
