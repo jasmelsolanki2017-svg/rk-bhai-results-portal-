@@ -2825,3 +2825,16 @@ body.user-dashboard .empty-month{padding:8px 4px!important;font-size:10px!import
 .robot-chat-page .robot-chat-form button{min-width:76px}
 .robot-chat-page .robot-chat-note{padding:0 10px 10px;background:#111827}
 @media(max-width:600px){.robot-chat-home-link{right:12px;bottom:142px}.robot-chat-page-header{padding:12px}.robot-chat-page-main{padding:12px 9px 16px}.robot-chat-page-panel{min-height:calc(100vh - 210px);max-height:none}.robot-chat-page-messages{padding:11px}.robot-chat-page .robot-chat-bubble{max-width:90%;font-size:13px}.robot-chat-page-quick{padding:9px}.robot-chat-page-quick button{font-size:11px;padding:6px 8px}}
+
+
+/* Keep the logged-in Demo User name horizontal in the quick menu. */
+.side-tools-menu #demoAccountMenuLabel{
+  flex:1 1 auto!important;
+  width:auto!important;
+  min-width:0!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  display:block!important;
+  line-height:1.35;
+}
