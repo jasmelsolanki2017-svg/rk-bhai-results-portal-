@@ -30,4 +30,4 @@ importButton.addEventListener("click",async()=>{
  }catch(error){statusBox.textContent=error.message+(error.message.includes("Login required")?" Admin Dashboard में login करके इसी पेज को फिर खोलें।":"");statusBox.className="bulk-status bulk-warning";importButton.disabled=false;}
  finally{$("#previewBulk").disabled=false;}
 });
-try{buildPreview();}catch(error){statusBox.textContent=error.message;statusBox.className="bulk-status bulk-warning";}
+
