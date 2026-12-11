@@ -81,8 +81,8 @@ $("demoNumber").addEventListener("input",()=>{
  value=parts.map(part=>{
   const hyphen=part.indexOf("-");
   if(hyphen>=0){
-   const left=part.slice(0,hyphen).replace(/-/g,"").slice(0,3);
-   const right=part.slice(hyphen+1).replace(/-/g,"").slice(0,3);
+   const left=part.slice(0,hyphen).replace(/-/g,"").slice(0,2);
+   const right=part.slice(hyphen+1).replace(/-/g,"").slice(0,2);
    return left+"-"+right;
   }
   const digits=part.slice(0,3);
