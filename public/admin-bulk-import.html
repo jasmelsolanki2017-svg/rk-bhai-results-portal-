@@ -16,10 +16,10 @@
 <div class="section-kicker">ADMIN · HISTORICAL RECORDS</div>
 <h1>📥 Bulk Result Import</h1>
 <p class="bulk-help">कई तारीखों के रिजल्ट एक साथ जोड़ें। हर नंबर दो अंकों में लिखें; जैसे 05। पहले Preview देखें, फिर Import करें। पहले से मौजूद तारीखों के रिकॉर्ड अपने-आप Skip होंगे, पुराने रिकॉर्ड overwrite नहीं होंगे।</p>
-<label for="bulkTitle">शहर / मार्केट</label><input id="bulkTitle" maxlength="100" value="Ganganagar City">
-<label for="bulkMonth">महीना</label><input id="bulkMonth" type="month" value="2026-11">
+<label for="bulkTitle">शहर / मार्केट चुनें</label><select id="bulkTitle" required><option value="">शहर / मार्केट चुनें</option><option>Chandigarh City</option><option>Metro City</option><option>Ganganagar City</option><option>Disawar</option><option>Delhi Bazar</option><option>Shree Ganesh</option><option>Faridabad</option><option>Ghaziabad</option><option>Gali</option></select>
+<label for="bulkMonth">महीना</label><input id="bulkMonth" type="month">
 <label for="bulkNumbers">दिन 1 से महीने के आखिरी दिन तक नंबर (comma, space या नई लाइन से अलग करें)</label>
-<textarea id="bulkNumbers" spellcheck="false">47, 12, 83, 05, 69, 31, 92, 18, 56, 74, 23, 61, 09, 88, 35, 77, 14, 53, 96, 28, 41, 67, 03, 81, 49, 20, 39, 72, 55, 21</textarea>
+<textarea id="bulkNumbers" spellcheck="false" placeholder="यहाँ हर तारीख का एक रिजल्ट लिखें..."></textarea>
 <label><input id="bulkPublished" type="checkbox" checked style="width:auto;vertical-align:middle"> रिकॉर्ड Public Monthly Chart में प्रकाशित करें</label>
 <div class="bulk-actions"><button type="button" id="previewBulk">Preview देखें</button><button type="button" id="importBulk" disabled>सभी रिकॉर्ड Import करें</button></div>
 <div id="bulkPreview" class="bulk-preview"></div>
