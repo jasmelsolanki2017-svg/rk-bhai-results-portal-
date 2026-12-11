@@ -86,7 +86,11 @@ $("demoNumber").addEventListener("input",()=>{
    const right=part.slice(hyphen+1).replace(/-/g,"").slice(0,3);
    return left+"-"+right;
   }
-  return part.slice(0,3);
+  const digits=part.slice(0,3);
+  // A three-digit entry is allowed only when all three digits match.
+  // If the third digit makes a mixed number (e.g. 953), keep only
+  // the first two digits so the invalid three-digit value cannot be typed.
+  return digits.length===3&&!/^(\\d)\\1{2}$/.test(digits)?digits.slice(0,2):digits;
  }).join(",");
  if(field.value!==value)field.value=value;
 });
