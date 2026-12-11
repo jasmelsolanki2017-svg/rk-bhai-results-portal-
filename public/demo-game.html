@@ -38,7 +38,8 @@ import { auth, database, ref, get, query, orderByChild, equalTo, limitToLast, si
 const API="https://rk-bhai-results-portal.onrender.com";
 const $=id=>document.getElementById(id);
 const tokenKey="sattaking_demo_token";
-let token=sessionStorage.getItem(tokenKey)||"";
+let token=localStorage.getItem(tokenKey)||sessionStorage.getItem(tokenKey)||"";
+if(token&&!localStorage.getItem(tokenKey))localStorage.setItem(tokenKey,token);
 let player=null;
 let state={balance:0,plays:[]};
 const request=async(path,opts={})=>{
@@ -46,7 +47,7 @@ const request=async(path,opts={})=>{
  if(token)headers.Authorization="Bearer "+token;
  const r=await fetch(API+path,{...opts,headers,mode:"cors",credentials:"omit",cache:"no-store"});
  const d=await r.json().catch(()=>({}));
- if(!r.ok)throw new Error(d.error||"Request failed");
+ if(!r.ok){const error=new Error(d.error||"Request failed");error.status=r.status;throw error;}
  return d;
 };
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -162,7 +163,7 @@ async function checkResults(){
  }catch(e){
   $("demoMessage").textContent="GitHub Result लोड नहीं हुआ: "+e.message;
   console.warn("GitHub result snapshot unavailable:",e);
-  if(/approved|session|login/i.test(e.message)){token="";sessionStorage.removeItem(tokenKey);location.replace("./demo-play.html?expired=1");}
+  if(e.status===401||e.status===403){token="";localStorage.removeItem(tokenKey);sessionStorage.removeItem(tokenKey);await signOut(auth).catch(()=>{});location.replace("./demo-play.html?expired=1");}
  }
 }
 $("demoPlayButton").addEventListener("click",async()=>{
@@ -193,7 +194,7 @@ $("demoPlayButton").addEventListener("click",async()=>{
  finally{button.disabled=false;}
 });
 $("demoRefreshButton").addEventListener("click",checkResults);
-const logout=$("demoLogout");if(logout)logout.addEventListener("click",async()=>{sessionStorage.removeItem(tokenKey);await signOut(auth).catch(()=>{});location.replace("./demo-play.html");});
+const logout=$("demoLogout");if(logout)logout.addEventListener("click",async()=>{localStorage.removeItem(tokenKey);sessionStorage.removeItem(tokenKey);await signOut(auth).catch(()=>{});location.replace("./demo-play.html");});
 if(!token){location.replace("./demo-play.html?login=required");return;}
 enterGame();
 })();
