@@ -93,6 +93,17 @@ $("demoNumber").addEventListener("input",()=>{
  }).join(",");
  if(field.value!==value)field.value=value;
 });
+// If a range is entered in descending order, normalize it when the user
+// leaves the field: 65-36 becomes 36-65 (without disrupting typing).
+$("demoNumber").addEventListener("blur",()=>{
+ const field=$("demoNumber");
+ field.value=field.value.split(",").map(part=>{
+  const match=part.trim().match(/^(\\d{1,2})-(\\d{1,2})$/);
+  if(!match)return part.trim();
+  const first=Number(match[1]),second=Number(match[2]);
+  return first<=second?first+"-"+second:second+"-"+first;
+ }).join(",");
+});
 const dateInput=$("demoPlayDate");if(dateInput){dateInput.value=localDateKey(Date.now());dateInput.addEventListener("change",render);$("demoPlayToday").addEventListener("click",()=>{dateInput.value=localDateKey(Date.now());render();});}
 const GITHUB_DATA_BASE="https://raw.githubusercontent.com/jasmelsolanki2017-svg/rk-bhai-results-portal-/public-data/data/";
 const marketKey=value=>String(value||"").trim().toLocaleLowerCase("en").replace(/\s+city$/i,"").replace(/\s+/g," ");
