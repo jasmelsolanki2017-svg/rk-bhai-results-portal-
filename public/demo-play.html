@@ -38,7 +38,8 @@
 const API="https://rk-bhai-results-portal.onrender.com";
 const $=id=>document.getElementById(id);
 const tokenKey="sattaking_demo_token";
-let token=sessionStorage.getItem(tokenKey)||"";
+let token=localStorage.getItem(tokenKey)||sessionStorage.getItem(tokenKey)||"";
+if(token&&!localStorage.getItem(tokenKey))localStorage.setItem(tokenKey,token);
 let player=null;
 let state={balance:0,plays:[]};
 const request=async(path,opts={})=>{
@@ -75,8 +76,8 @@ async function enterGame(){
 }
 $("demoLoginForm").addEventListener("submit",async e=>{
  e.preventDefault();const f=new FormData(e.target);$("demoAuthMessage").textContent="Login हो रहा है…";
- try{const d=await request("/api/demo/login",{method:"POST",body:JSON.stringify({mobile:f.get("mobile"),password:f.get("password")})});token=d.token;sessionStorage.setItem(tokenKey,token);location.href="./demo-game.html";}
- catch(err){token="";sessionStorage.removeItem(tokenKey);showAuth(err.message);}
+ try{const d=await request("/api/demo/login",{method:"POST",body:JSON.stringify({mobile:f.get("mobile"),password:f.get("password")})});token=d.token;localStorage.setItem(tokenKey,token);sessionStorage.setItem(tokenKey,token);location.replace("./demo-game.html");}
+ catch(err){token="";localStorage.removeItem(tokenKey);sessionStorage.removeItem(tokenKey);showAuth(err.message);}
 });
 async function checkResults(){
  $("demoMessage").textContent="प्रकाशित रिजल्ट चेक हो रहे हैं…";
