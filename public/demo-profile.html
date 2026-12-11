@@ -45,8 +45,9 @@
 </main><script type="module">
 import { auth, database, ref, get, query, orderByChild, equalTo, limitToLast, signInDemoWithServerToken, signOut, FIREBASE_ROOT } from "./firebase-demo-client.js?v=20261203-profilefix2";
 (()=>{"use strict";
-const API="https://rk-bhai-results-portal.onrender.com",key="sattaking_demo_token",token=sessionStorage.getItem(key)||"", $=id=>document.getElementById(id);
-const req=async(path,opts={})=>{const r=await fetch(API+path,{...opts,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(opts.headers||{})},mode:"cors",credentials:"omit",cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Request failed");return d;};
+const API="https://rk-bhai-results-portal.onrender.com",key="sattaking_demo_token",token=localStorage.getItem(key)||sessionStorage.getItem(key)||"", $=id=>document.getElementById(id);
+if(token&&!localStorage.getItem(key))localStorage.setItem(key,token);
+const req=async(path,opts={})=>{const r=await fetch(API+path,{...opts,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token,...(opts.headers||{})},mode:"cors",credentials:"omit",cache:"no-store"});const d=await r.json().catch(()=>({}));if(!r.ok){const error=new Error(d.error||"Request failed");error.status=r.status;throw error;}return d;};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=v=>Number(v||0).toLocaleString("en-IN");
 const rowsFromSnapshot=snapshot=>Object.entries(snapshot.val()||{}).map(([id,value])=>({...value,_id:id}));
@@ -99,7 +100,7 @@ async function load(){
   $("transactions").innerHTML='<p class="empty">डेटा लोड नहीं हुआ: '+esc(detail)+'</p>';
   $("message").textContent="Firebase Profile Error: "+detail;
   console.error("Demo profile load failed:",e);
-  if(/approved|session|login|permission/i.test(detail)){sessionStorage.removeItem(key);await signOut(auth).catch(()=>{});location.replace("./demo-play.html?expired=1");}
+  if(e.status===401||e.status===403){localStorage.removeItem(key);sessionStorage.removeItem(key);await signOut(auth).catch(()=>{});location.replace("./demo-play.html?expired=1");}
  }
 }
 document.querySelectorAll(".profile-tab").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".profile-tab").forEach(x=>x.classList.toggle("active",x===btn));document.querySelectorAll(".tab-panel").forEach(x=>x.classList.toggle("active",x.id==="tab-"+btn.dataset.tab));}));
@@ -221,6 +222,6 @@ function renderPlayHistory(){
   }).join("");
   return '<details class="panel" style="padding:10px;margin-bottom:8px"><summary style="color:#f4d58b;font-weight:900;cursor:pointer;padding:5px">📁 '+esc(market)+' <span class="pill">'+playCount+' Plays · '+fmt(points)+' Points</span></summary><div class="history" style="margin-top:10px">'+cards+'</div></details>';
  }).join("");
-}const today=localDateKey(Date.now());$("playDate").value=today;$("walletDate").value="";["walletDate","walletSearch","walletPeriod"].forEach(id=>$(id).addEventListener(id==="walletDate"?"change":"input",()=>{$("transactions").innerHTML=renderWalletTransactions(window.demoTransactions||[]);}));$("walletPeriod").addEventListener("change",()=>{$("transactions").innerHTML=renderWalletTransactions(window.demoTransactions||[]);});$("walletToday").addEventListener("click",()=>{$("walletDate").value=localDateKey(Date.now());$("transactions").innerHTML=renderWalletTransactions(window.demoTransactions||[]);});$("walletClear").addEventListener("click",()=>{$("walletDate").value="";$("walletSearch").value="";$("transactions").innerHTML=renderWalletTransactions(window.demoTransactions||[]);});$("playDate").addEventListener("change",renderPlayHistory);$("clearPlayDate").addEventListener("click",()=>{$("playDate").value=localDateKey(Date.now());renderPlayHistory();});$("exportCsv").addEventListener("click",exportWalletCsv);$("exportPrint").addEventListener("click",printWallet);$("refresh").addEventListener("click",load);$("logout").addEventListener("click",()=>{sessionStorage.removeItem(key);signOut(auth).finally(()=>location.replace("./demo-play.html"));});load();
+}const today=localDateKey(Date.now());$("playDate").value=today;$("walletDate").value="";["walletDate","walletSearch","walletPeriod"].forEach(id=>$(id).addEventListener(id==="walletDate"?"change":"input",()=>{$("transactions").innerHTML=renderWalletTransactions(window.demoTransactions||[]);}));$("walletPeriod").addEventListener("change",()=>{$("transactions").innerHTML=renderWalletTransactions(window.demoTransactions||[]);});$("walletToday").addEventListener("click",()=>{$("walletDate").value=localDateKey(Date.now());$("transactions").innerHTML=renderWalletTransactions(window.demoTransactions||[]);});$("walletClear").addEventListener("click",()=>{$("walletDate").value="";$("walletSearch").value="";$("transactions").innerHTML=renderWalletTransactions(window.demoTransactions||[]);});$("playDate").addEventListener("change",renderPlayHistory);$("clearPlayDate").addEventListener("click",()=>{$("playDate").value=localDateKey(Date.now());renderPlayHistory();});$("exportCsv").addEventListener("click",exportWalletCsv);$("exportPrint").addEventListener("click",printWallet);$("refresh").addEventListener("click",load);$("logout").addEventListener("click",()=>{localStorage.removeItem(key);sessionStorage.removeItem(key);signOut(auth).finally(()=>location.replace("./demo-play.html"));});load();
 })();
 </script></body></html>
