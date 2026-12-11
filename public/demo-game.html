@@ -55,7 +55,14 @@ function localDateKey(value){const d=new Date(value);if(Number.isNaN(d.getTime()
 function render(){
  $("demoBalance").textContent=Number(state.balance||0).toLocaleString("en-IN");
  const date=$("demoPlayDate").value||localDateKey(Date.now());
- const rows=(state.plays||[]).filter(p=>localDateKey(p.createdAt)===date);
+ const seenSelections=new Set();
+ const rows=(state.plays||[]).filter(p=>localDateKey(p.createdAt)===date).filter(p=>{
+  // One submitted batch has one entry per Number/Line. Ignore accidental duplicate
+  // selection rows inside that same Firebase group, but keep separate submissions.
+  const key=[p.groupId||p._groupId||p._id||"",p.playType||"NUMBER",String(p.number??""),String(p.lineDigit??"")].join("|");
+  if(seenSelections.has(key))return false;
+  seenSelections.add(key);return true;
+ });
  const batches=new Map();
  [...rows].sort((a,b)=>new Date(a.createdAt)-new Date(b.createdAt)).forEach(p=>{
   const key=[p.groupId||"",p.market,p.status,p.groupId?"GROUP":(p.playType||"NUMBER"),localDateKey(p.createdAt)].join("|");
