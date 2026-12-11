@@ -1,16 +1,16 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-12-11T08:51:14.972Z",
-  "syncCheckedAt": "2026-12-11T08:50:02.912Z",
+  "generatedAt": "2026-12-11T08:53:17.608Z",
+  "syncCheckedAt": "2026-12-11T08:52:07.232Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
-    "marketsCompared": 3,
+    "marketsCompared": 2,
     "matches": 0,
     "conflicts": 0,
     "aiOnly": 0,
-    "parserOnly": 3,
+    "parserOnly": 2,
     "noData": 0
   },
   "markets": [
@@ -21,13 +21,19 @@
         "59"
       ],
       "parserDomains": [
+        "sattafree.com",
         "kingsofsatta.com",
         "galidisawer.com",
-        "sattafree.com",
-        "sattaking.live",
-        "1xsatta.today"
+        "satta-king-fast.com"
       ],
       "parserObservations": [
+        {
+          "value": "59",
+          "host": "sattafree.com",
+          "url": "https://sattafree.com/",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
         {
           "value": "59",
           "host": "kingsofsatta.com",
@@ -44,43 +50,8 @@
         },
         {
           "value": "59",
-          "host": "sattafree.com",
-          "url": "https://sattafree.com/",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "59",
-          "host": "sattaking.live",
-          "url": "https://sattaking.live/",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "59",
-          "host": "1xsatta.today",
-          "url": "https://1xsatta.today/record-chart/disawar/",
-          "parser": "dedicated_yearly_month_grid",
-          "pass": "first_check"
-        }
-      ],
-      "aiValues": [],
-      "aiObservations": []
-    },
-    {
-      "market": "Faridabad",
-      "verdict": "PARSER_ONLY",
-      "parserValues": [
-        "59"
-      ],
-      "parserDomains": [
-        "sattaking.live"
-      ],
-      "parserObservations": [
-        {
-          "value": "59",
-          "host": "sattaking.live",
-          "url": "https://sattaking.live/",
+          "host": "satta-king-fast.com",
+          "url": "https://satta-king-fast.com/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         }
@@ -95,13 +66,19 @@
         "19"
       ],
       "parserDomains": [
+        "sattafree.com",
         "kingsofsatta.com",
         "galidisawer.com",
-        "sattafree.com",
-        "1xsatta.today",
-        "sattaking.live"
+        "satta-king-fast.com"
       ],
       "parserObservations": [
+        {
+          "value": "19",
+          "host": "sattafree.com",
+          "url": "https://sattafree.com/",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
         {
           "value": "19",
           "host": "kingsofsatta.com",
@@ -118,30 +95,9 @@
         },
         {
           "value": "19",
-          "host": "sattafree.com",
-          "url": "https://sattafree.com/",
+          "host": "satta-king-fast.com",
+          "url": "https://satta-king-fast.com/",
           "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "19",
-          "host": "1xsatta.today",
-          "url": "https://1xsatta.today/",
-          "parser": "same_row_explicit_today_yesterday_table",
-          "pass": "first_check"
-        },
-        {
-          "value": "19",
-          "host": "sattaking.live",
-          "url": "https://sattaking.live/game/gali/2026-12/",
-          "parser": "sattaking_live_exact_dated_gali_archive",
-          "pass": "first_check"
-        },
-        {
-          "value": "19",
-          "host": "1xsatta.today",
-          "url": "https://1xsatta.today/record-chart/gali/",
-          "parser": "dedicated_yearly_month_grid",
           "pass": "first_check"
         }
       ],
