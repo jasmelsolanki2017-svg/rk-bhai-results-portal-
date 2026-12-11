@@ -78,7 +78,6 @@ $("demoNumber").addEventListener("input",()=>{
  const field=$("demoNumber");
  let value=field.value.replace(/[^0-9,-]/g,"");
  let parts=value.split(",");
- if(parts.length>3)parts=parts.slice(0,3);
  value=parts.map(part=>{
   const hyphen=part.indexOf("-");
   if(hyphen>=0){
@@ -192,7 +191,6 @@ $("demoPlayButton").addEventListener("click",async()=>{
  let numbers=[],lines=[];
  const parts=rawNumber.split(",").map(x=>x.trim());
  if(!rawNumber||parts.some(x=>!x))return $("demoMessage").textContent="अधिकतम 3 एंट्री लिखें, जैसे 999,888,666 या 22-36।";
- if(parts.length>3)return $("demoMessage").textContent="एक बार में अधिकतम 3 एंट्री ही लिख सकते हैं।";
  for(const part of parts){
   if(/^(\d)\1{2}$/.test(part)){lines.push(Number(part[0]));continue;}
   const range=part.match(/^(\d{1,2})-(\d{1,2})$/);
