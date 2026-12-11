@@ -98,7 +98,7 @@ $("demoNumber").addEventListener("input",()=>{
 $("demoNumber").addEventListener("blur",()=>{
  const field=$("demoNumber");
  field.value=field.value.split(",").map(part=>{
-  const match=part.trim().match(/^(\\d{1,2})-(\\d{1,2})$/);
+  const match=part.trim().match(/^(\d{1,2})-(\d{1,2})$/);
   if(!match)return part.trim();
   const first=Number(match[1]),second=Number(match[2]);
   return first<=second?first+"-"+second:second+"-"+first;
