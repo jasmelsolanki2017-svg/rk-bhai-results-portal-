@@ -568,7 +568,7 @@ const qrOpen = document.getElementById("qrOpen");
 const showQrButton = document.getElementById("showQr");
 const closeQrButton = document.getElementById("closeQr");
 if (showQrButton && qrDialog && qrImage && qrOpen) showQrButton.addEventListener("click", () => {
-  const target = location.origin + "/";
+  const target = new URL("./", location.href).href;
   const imageUrl = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&format=png&data=" + encodeURIComponent(target);
   qrImage.src = imageUrl;
   qrOpen.href = imageUrl;
