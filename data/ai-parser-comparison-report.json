@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-12-12T17:51:10.893Z",
-  "syncCheckedAt": "2026-12-12T17:50:34.518Z",
+  "generatedAt": "2026-12-12T17:52:56.992Z",
+  "syncCheckedAt": "2026-12-12T17:52:01.284Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -251,6 +251,7 @@
       "parserDomains": [
         "kingsofsatta.com",
         "sattafree.com",
+        "galidisawer.com",
         "satta-king-fast.com",
         "www.realsattaking.com",
         "satta-fast.com",
@@ -268,6 +269,13 @@
           "value": "81",
           "host": "sattafree.com",
           "url": "https://sattafree.com/",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "81",
+          "host": "galidisawer.com",
+          "url": "https://galidisawer.com/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
@@ -310,8 +318,8 @@
         "93"
       ],
       "parserDomains": [
-        "kingsofsatta.com",
         "sattafree.com",
+        "kingsofsatta.com",
         "galidisawer.com",
         "sattaking.live",
         "www.delhilucky.com",
@@ -320,6 +328,13 @@
         "1xsatta.today"
       ],
       "parserObservations": [
+        {
+          "value": "93",
+          "host": "sattafree.com",
+          "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
+          "parser": "date_result_history_table",
+          "pass": "first_check"
+        },
         {
           "value": "93",
           "host": "kingsofsatta.com",
@@ -339,13 +354,6 @@
           "host": "galidisawer.com",
           "url": "https://galidisawer.com/",
           "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "93",
-          "host": "sattafree.com",
-          "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
-          "parser": "date_result_history_table",
           "pass": "first_check"
         },
         {
