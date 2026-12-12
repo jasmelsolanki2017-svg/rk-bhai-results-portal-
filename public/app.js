@@ -368,11 +368,18 @@ async function loadResults({notify=false}={}){
   }catch(e){if(topResultCards)topResultCards.innerHTML='<p class="muted">अभी परिणाम लोड नहीं हो पाए। कृपया बाद में प्रयास करें।</p>';}
 }
 async function checkForNewResults(){
-  // Refresh the static GitHub snapshot in the background; Render is not required.
-  publicJsonPromises.clear();
+  // Refresh only the small live files. Keep the already-loaded monthly chart cached.
+  const previousKeys=JSON.stringify(recentRows.map(resultKey).sort());
+  publicJsonPromises.delete("data/recent-results.json");
+  publicJsonPromises.delete("data/public-cities.json");
   try{
     await loadResults({notify:true});
-    await loadMonth();
+    const currentKeys=JSON.stringify(recentRows.map(resultKey).sort());
+    // Refresh the visible current-month chart only when published results actually change.
+    if(currentKeys!==previousKeys&&monthKey(selectedMonth)===monthKey(new Date())){
+      publicJsonPromises.delete("data/monthly/"+monthKey(selectedMonth)+".json");
+      await loadMonth({silent:true});
+    }
   }catch(error){console.warn("Background result refresh failed:",error);}
 }
 const notificationButton=document.getElementById("enableNotifications");
@@ -407,28 +414,27 @@ function populateCityFilter(cities,rows){
   chartCity.innerHTML='<option value="">सभी शहर / मार्केट</option>'+names.map(name=>'<option value="'+escapeHtml(name)+'">'+escapeHtml(name)+'</option>').join("");
   if(names.includes(chartMarketLabel(current)))chartCity.value=chartMarketLabel(current);
 }
-async function loadMonth(){
+let monthLoadSequence=0;
+async function loadMonth({silent=false}={}){
+  const requestId=++monthLoadSequence;
   const key=monthKey(selectedMonth);
   monthLabel.textContent=selectedMonth.toLocaleDateString("hi-IN",{month:"long",year:"numeric"});
   prevButton.disabled=false;
   nextButton.disabled=monthKey(selectedMonth)>=monthKey(new Date());
-  chartHost.innerHTML='<p class="muted">रिकॉर्ड लोड हो रहे हैं…</p>';
+  if(!silent)chartHost.innerHTML='<p class="muted">रिकॉर्ड लोड हो रहे हैं…</p>';
   try{
     let rows,cities;
     if(typeof API_BASE!=="undefined"){
-      const snapshotRoot="https://raw.githubusercontent.com/jasmelsolanki2017-svg/rk-bhai-results-portal-/public-data/data/";
-      const [monthResponse,citiesResponse]=await Promise.all([
-        fetch(snapshotRoot+"monthly/"+encodeURIComponent(key)+".json",{cache:"no-store"}),
-        fetch(snapshotRoot+"public-cities.json",{cache:"no-store"})
+      const [monthSnapshot,citySnapshot]=await Promise.all([
+        loadPublicJson("data/monthly/"+encodeURIComponent(key)+".json"),
+        loadPublicJson("data/public-cities.json")
       ]);
-      if(!monthResponse.ok)throw new Error("Monthly GitHub snapshot unavailable: "+monthResponse.status);
-      if(!citiesResponse.ok)throw new Error("Public city snapshot unavailable: "+citiesResponse.status);
-      const [monthSnapshot,citySnapshot]=await Promise.all([monthResponse.json(),citiesResponse.json()]);
       rows=Array.isArray(monthSnapshot.results)?monthSnapshot.results:[];
       cities=Array.isArray(citySnapshot.cities)?citySnapshot.cities:[];
     }else{
       [rows,cities]=await Promise.all([getJson("/api/results?month="+encodeURIComponent(key)),getJson("/api/public/cities")]);
     }
+    if(requestId!==monthLoadSequence||key!==monthKey(selectedMonth))return;
     monthRows=rows;monthCities=cities;
     const monthStat=document.getElementById("statMonth"),cityStat=document.getElementById("statCities");
     if(monthStat)monthStat.textContent=rows.length;
@@ -436,7 +442,11 @@ async function loadMonth(){
     populateCityFilter(cities,rows);
 
     renderMonthTable();
-  }catch(e){chartHost.innerHTML='<p class="muted">मासिक रिकॉर्ड लोड नहीं हो पाए।</p>';}
+  }catch(e){
+    if(requestId!==monthLoadSequence)return;
+    console.warn("Monthly chart load failed:",e);
+    if(!silent)chartHost.innerHTML='<p class="muted">मासिक रिकॉर्ड लोड नहीं हो पाए।</p>';
+  }
 }
 function renderMonthTable(){
   let rows=monthRows;
