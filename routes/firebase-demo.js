@@ -31,6 +31,58 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   const txRef = () => db().child("demoTransactions");
   const redeemRef = () => db().child("demoRedeemRequests");
   const settingsRef = () => db().child("demoGameSettings/global");
+  const AUTO_APPROVAL_DELAY_MS = 5000;
+  const autoApprovalTimers = new Map();
+  async function autoApprovalSettings() { return await read(settingsRef()) || {}; }
+  async function approvePendingPlay(playId) {
+    const ref = playsRef().child(playId);
+    const result = await ref.transaction(current => {
+      if (!current || clean(current.status).toUpperCase() !== "PENDING" || clean(current.adminReviewStatus).toUpperCase() === "NOT OK") return current;
+      if (clean(current.adminReviewStatus).toUpperCase() === "OK") return current;
+      return { ...current, adminReviewStatus: "OK", adminReviewedAt: now(), adminReviewSource: "AUTO" };
+    });
+    const saved = result.snapshot.val();
+    return !!saved && clean(saved.status).toUpperCase() === "PENDING" && clean(saved.adminReviewStatus).toUpperCase() === "OK";
+  }
+  function scheduleAutoApproval(playId, delayMs = AUTO_APPROVAL_DELAY_MS) {
+    const existing = autoApprovalTimers.get(playId);
+    if (existing) clearTimeout(existing);
+    const timer = setTimeout(async () => {
+      autoApprovalTimers.delete(playId);
+      try {
+        const settings = await autoApprovalSettings();
+        if (settings.autoApprovalEnabled !== true) return;
+        const play = await read(playsRef().child(playId));
+        if (!play || clean(play.status).toUpperCase() !== "PENDING") return;
+        const dueAt = Date.parse(play.autoApprovalAt || "");
+        if (Number.isFinite(dueAt) && dueAt > Date.now()) return scheduleAutoApproval(playId, dueAt - Date.now());
+        await approvePendingPlay(playId);
+      } catch (error) {
+        console.error("Demo auto approval timer failed:", playId, error?.message || error);
+      }
+    }, Math.max(0, delayMs));
+    if (timer.unref) timer.unref();
+    autoApprovalTimers.set(playId, timer);
+  }
+  async function processAutoApprovalsOnStartup() {
+    const settings = await autoApprovalSettings();
+    if (settings.autoApprovalEnabled !== true) return { approved: 0, scheduled: 0 };
+    const cutoff = Date.parse(settings.autoApprovalEnabledAt || "");
+    const rows = list(await read(playsRef())).filter(play => clean(play.status).toUpperCase() === "PENDING");
+    let approved = 0, scheduled = 0;
+    for (const play of rows) {
+      const createdAt = Date.parse(play.createdAt || "");
+      const isOldPlay = !Number.isFinite(cutoff) || !Number.isFinite(createdAt) || createdAt <= cutoff;
+      const dueAt = Date.parse(play.autoApprovalAt || "");
+      if (isOldPlay || !Number.isFinite(dueAt) || dueAt <= Date.now()) {
+        if (await approvePendingPlay(play._id)) approved++;
+      } else {
+        scheduleAutoApproval(play._id, dueAt - Date.now());
+        scheduled++;
+      }
+    }
+    return { approved, scheduled };
+  }
   // Nine markets split into six Main Cities and approved Superuser Cities.
   const allDemoMarkets = ["Disawar","Delhi Bazar","Shree Ganesh","Faridabad","Chandigarh City","Ghaziabad","Gali","Ganganagar City","Metro City"];
   async function approvedSuperCities() {
@@ -236,13 +288,15 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     }
     const key=playsRef().push().key,stamp=now();
     const labels=selections.map(x=>x.playType==="LINE"?"Line "+x.lineDigit:x.number);
-    const group={playerId:req.demoPlayer.id,market,playType:"GROUP",number:selections[0].number,lineDigit:null,selections,selectionCount:selections.length,points:total,totalPoints:total,status:"PENDING",playDate:date,playDateKey:date,...dateIndexFields(req.demoPlayer.id,date),result:"",createdAt:stamp,resolvedAt:null};
+    const autoApprovalAt = setting.autoApprovalEnabled === true ? new Date(Date.now() + AUTO_APPROVAL_DELAY_MS).toISOString() : null;
+    const group={playerId:req.demoPlayer.id,market,playType:"GROUP",number:selections[0].number,lineDigit:null,selections,selectionCount:selections.length,points:total,totalPoints:total,status:"PENDING",playDate:date,playDateKey:date,...dateIndexFields(req.demoPlayer.id,date),result:"",createdAt:stamp,resolvedAt:null,...(autoApprovalAt?{autoApprovalAt}:{})};
     try{
       await db().update({
         ["demoPlays/"+key]:group,
         ["demoTransactions/"+txRef().push().key]:{playerId:req.demoPlayer.id,type:"DEBIT",amount:total,reason:"Demo Play · "+market+" · "+labels.join(", ")+" · Group",createdAt:stamp,...timestampIndexFields(req.demoPlayer.id,stamp)}
       });
     }catch(e){await pRef.transaction(p=>p?{...p,walletPoints:Number(p.walletPoints||0)+total}:p);throw e;}
+    if (autoApprovalAt) scheduleAutoApproval(key, AUTO_APPROVAL_DELAY_MS);
     res.status(201).json({ok:true,walletPoints:Number(debit.snapshot.val().walletPoints),count:selections.length,totalPoints:total,groupId:key});
   });
 
@@ -263,7 +317,17 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   function indiaDateFor(value){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value));}
   async function settleOne(key,p,result){
     const stamp=now(),pRef=usersRef().child(p.playerId),playRef=playsRef().child(key);
-    // A play must be explicitly accepted by Admin before it can enter result settlement.
+    const approvalSettings=await autoApprovalSettings();
+    if(approvalSettings.autoApprovalEnabled===true&&clean(p.status).toUpperCase()==="PENDING"){
+      const dueAt=Date.parse(p.autoApprovalAt||"");
+      if(Number.isFinite(dueAt)&&dueAt>Date.now())await new Promise(resolve=>setTimeout(resolve,dueAt-Date.now()));
+      const latestSettings=await autoApprovalSettings();
+      if(latestSettings.autoApprovalEnabled===true){
+        await approvePendingPlay(key);
+        p=await read(playRef)||p;
+      }
+    }
+    // Manual mode keeps the existing Admin-review-before-settlement behavior.
     // Unreviewed / pending review plays are automatically rejected and refunded.
     if(p.adminReviewStatus!=="OK"){
       const walletBefore=await read(pRef);
@@ -326,9 +390,28 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     for(const name of names)marketTimes[name]=await getMarketTime(name);
     res.setHeader("Cache-Control","no-store").json({...settings,marketTimes});
   });
+  adminRouter.get("/demo-auto-approval",adminOnly,async(req,res)=>{
+    const settings=await autoApprovalSettings();
+    res.setHeader("Cache-Control","no-store").json({enabled:settings.autoApprovalEnabled===true});
+  });
+  adminRouter.patch("/demo-auto-approval",adminOnly,async(req,res)=>{
+    if(typeof req.body?.enabled!=="boolean")return res.status(400).json({error:"Auto Approval का ON/OFF विकल्प सही नहीं है।"});
+    const enabled=req.body.enabled,stamp=now();
+    await settingsRef().update({autoApprovalEnabled:enabled,autoApprovalEnabledAt:enabled?stamp:null,autoApprovalUpdatedAt:stamp});
+    if(!enabled){
+      return res.setHeader("Cache-Control","no-store").json({ok:true,enabled:false,approved:0,message:"Auto Approval बंद है। अब नई Plays पहले की तरह Manual Approval में रहेंगी।"});
+    }
+    try{
+      const result=await processAutoApprovalsOnStartup();
+      return res.setHeader("Cache-Control","no-store").json({ok:true,enabled:true,...result,message:"Auto Approval चालू है। पुराने Pending Plays OK किए जा रहे हैं और नई Plays 5 सेकंड बाद OK होंगी।"});
+    }catch(error){
+      console.error("Enable Demo Auto Approval failed:",error?.message||error);
+      return res.status(503).json({error:"Auto Approval चालू सेव हो गया, लेकिन पुराने Pending Plays का Approval पूरा नहीं हुआ। दोबारा ON करके Retry करें।"});
+    }
+  });
   adminRouter.patch("/demo-game-settings",adminOnly,async(req,res)=>{
     const old=await read(settingsRef())||{};
-    const next={enabled:typeof req.body?.enabled==="boolean"?req.body.enabled:old.enabled!==false,minPoints:Number(req.body?.minPoints??old.minPoints??1),maxPoints:Number(req.body?.maxPoints??old.maxPoints??1000000),marketTimes:req.body?.marketTimes||old.marketTimes||{},updatedAt:now()};
+    const next={enabled:typeof req.body?.enabled==="boolean"?req.body.enabled:old.enabled!==false,minPoints:Number(req.body?.minPoints??old.minPoints??1),maxPoints:Number(req.body?.maxPoints??old.maxPoints??1000000),marketTimes:req.body?.marketTimes||old.marketTimes||{},autoApprovalEnabled:old.autoApprovalEnabled===true,autoApprovalEnabledAt:old.autoApprovalEnabledAt||null,updatedAt:now()};
     if(!Number.isSafeInteger(next.minPoints)||!Number.isSafeInteger(next.maxPoints)||next.minPoints<1||next.minPoints>next.maxPoints||next.maxPoints>1000000) return res.status(400).json({error:"Points सीमा सही रखें।"});
     await settingsRef().set(next);res.json(next);
   });
@@ -910,6 +993,6 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     }
     return out;
   }
-  return { router, adminRouter, userRouter, settleResult, settlePendingResults };
+  return { router, adminRouter, userRouter, settleResult, settlePendingResults, processAutoApprovalsOnStartup };
 }
 module.exports = { createFirebaseDemoRoutes };
