@@ -37,12 +37,13 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import json
+          import hashlib
 
           source = Path("public")
           output = Path("_site")
           output.mkdir(exist_ok=True)
           # Copy only public-facing assets. Admin and user panel files stay on Render.
-          for name in ("style.css", "clock.js", "help.html", "robot-chat-page.js", "icon.svg", "brand-crown.svg", "disclaimer.html", "refresh-button.js", "demo-play.html", "demo-register.html", "demo-game.html", "demo-profile.html", "firebase-demo-client.js", "paid-ads.js", "paid-ads.css", "advertise.html", "advertiser.js"):
+          for name in ("style.css", "clock.js", "help.html", "robot-chat-page.js", "icon.svg", "brand-crown.svg", "disclaimer.html", "refresh-button.js", "demo-play.html", "demo-register.html", "demo-game.html", "demo-profile.html", "firebase-demo-client.js", "paid-ads.js", "paid-ads.css", "robot-chat-mobile-fix.css", "file_000000002868821193b330551a07ab79.png", "advertise.html", "advertiser.js"):
               (output / name).write_bytes((source / name).read_bytes())
 
           html = (source / "index.html").read_text(encoding="utf-8")
@@ -70,9 +71,18 @@ jobs:
               icon["src"] = "./icon.svg"
           (output / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
 
-          sw = """const CACHE_NAME = "satta-king-pages-shell-v5";
+          # Generate a cache version from the actual deployed public files.
+          digest = hashlib.sha256()
+          for asset in sorted(p for p in output.rglob("*") if p.is_file()):
+              if asset.name == "sw.js":
+                  continue
+              digest.update(asset.relative_to(output).as_posix().encode("utf-8"))
+              digest.update(asset.read_bytes())
+          cache_name = "satta-king-pages-shell-" + digest.hexdigest()[:12]
+
+          sw = """const CACHE_NAME = "__CACHE_NAME__";
           const BASE_URL = new URL("./", self.location.href);
-          const APP_SHELL = ["./", "./index.html", "./style.css", "./app.js", "./clock.js", "./manifest.json", "./icon.svg", "./brand-crown.svg", "./disclaimer.html"].map(path => new URL(path, BASE_URL).href);
+          const APP_SHELL = ["./", "./index.html", "./style.css", "./app.js", "./clock.js", "./manifest.json", "./icon.svg", "./brand-crown.svg", "./disclaimer.html", "./robot-chat-mobile-fix.css", "./paid-ads.css", "./paid-ads.js", "./refresh-button.js"].map(path => new URL(path, BASE_URL).href);
 
           self.addEventListener("install", event => {
             event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
@@ -86,20 +96,23 @@ jobs:
             const url = new URL(request.url);
             if (url.origin !== self.location.origin) return;
             if (request.mode === "navigate") {
+              const home = new URL("./", BASE_URL).href;
               event.respondWith(fetch(request).then(response => {
-                if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put(new URL("./", BASE_URL).href, response.clone()));
+                if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put(home, response.clone()));
                 return response;
-              }).catch(() => caches.match(new URL("./", BASE_URL).href)));
+              }).catch(() => caches.match(home)));
               return;
             }
-            if (APP_SHELL.includes(request.url)) {
+            url.search = "";
+            const cacheKey = url.href;
+            if (APP_SHELL.includes(cacheKey)) {
               event.respondWith(fetch(request).then(response => {
-                if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put(request, response.clone()));
+                if (response.ok) caches.open(CACHE_NAME).then(cache => cache.put(cacheKey, response.clone()));
                 return response;
-              }).catch(() => caches.match(request)));
+              }).catch(() => caches.match(cacheKey)));
             }
           });
-          """
+          """.replace("__CACHE_NAME__", cache_name)
           (output / "sw.js").write_text(sw, encoding="utf-8")
           PY
 
