@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-12-12T17:52:56.992Z",
-  "syncCheckedAt": "2026-12-12T17:52:01.284Z",
+  "generatedAt": "2026-12-12T17:54:30.527Z",
+  "syncCheckedAt": "2026-12-12T17:53:46.615Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -63,8 +63,8 @@
         "galidisawer.com",
         "satta-king-fast.com",
         "1xsatta.today",
-        "sattaking.live",
         "www.realsattaking.com",
+        "sattaking.live",
         "www.delhilucky.com",
         "www.faridabadlucky.com",
         "satta.live"
@@ -107,15 +107,15 @@
         },
         {
           "value": "83",
-          "host": "sattaking.live",
-          "url": "https://sattaking.live/",
+          "host": "www.realsattaking.com",
+          "url": "https://www.realsattaking.com/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
         {
           "value": "83",
-          "host": "www.realsattaking.com",
-          "url": "https://www.realsattaking.com/",
+          "host": "sattaking.live",
+          "url": "https://sattaking.live/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
@@ -254,8 +254,8 @@
         "galidisawer.com",
         "satta-king-fast.com",
         "www.realsattaking.com",
-        "satta-fast.com",
-        "1xsatta.today"
+        "1xsatta.today",
+        "satta-fast.com"
       ],
       "parserObservations": [
         {
@@ -295,16 +295,16 @@
         },
         {
           "value": "81",
-          "host": "satta-fast.com",
-          "url": "https://satta-fast.com/satta-king-chart-december-2026",
-          "parser": "satta_fast_exact_date_monthly_chart",
+          "host": "1xsatta.today",
+          "url": "https://1xsatta.today/record-chart/ghaziabad/",
+          "parser": "dedicated_yearly_month_grid",
           "pass": "first_check"
         },
         {
           "value": "81",
-          "host": "1xsatta.today",
-          "url": "https://1xsatta.today/record-chart/ghaziabad/",
-          "parser": "dedicated_yearly_month_grid",
+          "host": "satta-fast.com",
+          "url": "https://satta-fast.com/satta-king-chart-december-2026",
+          "parser": "satta_fast_exact_date_monthly_chart",
           "pass": "first_check"
         }
       ],
@@ -318,8 +318,8 @@
         "93"
       ],
       "parserDomains": [
-        "sattafree.com",
         "kingsofsatta.com",
+        "sattafree.com",
         "galidisawer.com",
         "sattaking.live",
         "www.delhilucky.com",
@@ -328,13 +328,6 @@
         "1xsatta.today"
       ],
       "parserObservations": [
-        {
-          "value": "93",
-          "host": "sattafree.com",
-          "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
-          "parser": "date_result_history_table",
-          "pass": "first_check"
-        },
         {
           "value": "93",
           "host": "kingsofsatta.com",
@@ -347,6 +340,13 @@
           "host": "sattafree.com",
           "url": "https://sattafree.com/",
           "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "93",
+          "host": "sattafree.com",
+          "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
+          "parser": "date_result_history_table",
           "pass": "first_check"
         },
         {
