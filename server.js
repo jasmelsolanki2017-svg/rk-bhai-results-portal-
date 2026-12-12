@@ -2423,12 +2423,22 @@ const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`RK portal running on ${port}`));
 
 let databaseStartupTasksDone = false;
+let autoApprovalRecoveryDone = false;
 // Firebase Demo plays are settled only when their matching result is published.
  // Avoid background polling and startup-wide Firebase reads to keep Render/Firebase traffic low.
 async function connectDatabaseWithRetry() {
   try {
     await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
     console.log("MongoDB connected");
+    if (!autoApprovalRecoveryDone) {
+      try {
+        const recovered = await firebaseDemoRoutes.processAutoApprovalsOnStartup();
+        autoApprovalRecoveryDone = true;
+        if (recovered.approved || recovered.scheduled) console.log("Demo Auto Approval recovery:", recovered);
+      } catch (autoApprovalError) {
+        console.error("Demo Auto Approval startup recovery failed:", autoApprovalError.message);
+      }
+    }
     // Metro City daily result generation is handled by GitHub Actions.
     // The legacy Render 30-second polling scheduler is intentionally disabled.
     if (!databaseStartupTasksDone && process.env.SKIP_STARTUP_MAINTENANCE !== "true") {
