@@ -32,6 +32,23 @@
     },
     {
       "pass": "first_check",
+      "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Shree Ganesh"
+      ],
+      "marketValues": {
+        "Shree Ganesh": "93"
+      },
+      "marketParsers": {
+        "Shree Ganesh": "date_result_history_table"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
       "url": "https://sattafree.com/",
       "status": 200,
       "result": "dated_values_found",
@@ -52,23 +69,6 @@
         "Gali": "exact_date_monthly_chart",
         "Delhi Bazar": "exact_date_monthly_chart",
         "Shree Ganesh": "exact_date_monthly_chart"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Shree Ganesh"
-      ],
-      "marketValues": {
-        "Shree Ganesh": "93"
-      },
-      "marketParsers": {
-        "Shree Ganesh": "date_result_history_table"
       },
       "ambiguousValues": [],
       "parser": "exact_date_monthly_chart_or_same_row_dated_table"
@@ -107,17 +107,20 @@
       "marketsFound": [
         "Disawar",
         "Gali",
-        "Delhi Bazar"
+        "Delhi Bazar",
+        "Shree Ganesh"
       ],
       "marketValues": {
         "Disawar": "83",
         "Gali": "32",
-        "Delhi Bazar": "49"
+        "Delhi Bazar": "49",
+        "Shree Ganesh": "93"
       },
       "marketParsers": {
         "Disawar": "same_row_explicit_today_yesterday_table",
         "Gali": "same_row_explicit_today_yesterday_table",
-        "Delhi Bazar": "same_row_explicit_today_yesterday_table"
+        "Delhi Bazar": "same_row_explicit_today_yesterday_table",
+        "Shree Ganesh": "same_row_explicit_today_yesterday_table"
       },
       "ambiguousValues": [],
       "parser": "exact_date_monthly_chart_or_same_row_dated_table"
@@ -305,6 +308,43 @@
     },
     {
       "pass": "first_check",
+      "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Disawar",
+        "Gali"
+      ],
+      "marketValues": {
+        "Disawar": "83",
+        "Gali": "32"
+      },
+      "marketParsers": {
+        "Disawar": "exact_date_monthly_chart",
+        "Gali": "exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/gali/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Gali"
+      ],
+      "marketValues": {
+        "Gali": "32"
+      },
+      "marketParsers": {
+        "Gali": "dedicated_yearly_month_grid"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
       "url": "https://1xsatta.today/record-chart/faridabad/",
       "status": 200,
       "result": "no_values",
@@ -313,6 +353,40 @@
       "marketParsers": {},
       "ambiguousValues": [],
       "parser": "no_exact_date_market_cell_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/ghaziabad/",
+      "status": 200,
+      "result": "no_values",
+      "marketsFound": [],
+      "marketValues": {},
+      "marketParsers": {},
+      "ambiguousValues": [],
+      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://satta.live/record_chart/gali_record_chart.php",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Disawar",
+        "Gali",
+        "Shree Ganesh"
+      ],
+      "marketValues": {
+        "Disawar": "83",
+        "Gali": "32",
+        "Shree Ganesh": "93"
+      },
+      "marketParsers": {
+        "Disawar": "exact_date_monthly_chart",
+        "Gali": "exact_date_monthly_chart",
+        "Shree Ganesh": "exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
@@ -435,19 +509,19 @@
       "result": "satta_superfast_parser_trace",
       "market": "Shree Ganesh",
       "targetDate": "2026-12-12",
-      "parsedValue": null,
+      "parsedValue": "93",
       "trace": [
         {
           "market": "SHRI GANESH",
           "targetDate": "2026-12-12",
           "selectedColumn": "TODAY",
-          "selectedValue": null,
+          "selectedValue": "93",
           "rowCells": [
             "SHRI GANESH",
             "04 30 PM",
             "RECORD CHART",
             "09",
-            ""
+            "93"
           ]
         }
       ]
@@ -460,88 +534,20 @@
       "marketsFound": [
         "Disawar",
         "Gali",
-        "Delhi Bazar"
-      ],
-      "marketValues": {
-        "Disawar": "83",
-        "Gali": "32",
-        "Delhi Bazar": "49"
-      },
-      "marketParsers": {
-        "Disawar": "satta_superfast_exact_market_today_yesterday_table",
-        "Gali": "satta_superfast_exact_market_today_yesterday_table",
-        "Delhi Bazar": "satta_superfast_exact_market_today_yesterday_table"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Disawar",
-        "Gali"
-      ],
-      "marketValues": {
-        "Disawar": "83",
-        "Gali": "32"
-      },
-      "marketParsers": {
-        "Disawar": "exact_date_monthly_chart",
-        "Gali": "exact_date_monthly_chart"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://satta.live/record_chart/gali_record_chart.php",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Disawar",
-        "Gali",
+        "Delhi Bazar",
         "Shree Ganesh"
       ],
       "marketValues": {
         "Disawar": "83",
         "Gali": "32",
+        "Delhi Bazar": "49",
         "Shree Ganesh": "93"
       },
       "marketParsers": {
-        "Disawar": "exact_date_monthly_chart",
-        "Gali": "exact_date_monthly_chart",
-        "Shree Ganesh": "exact_date_monthly_chart"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/ghaziabad/",
-      "status": 200,
-      "result": "no_values",
-      "marketsFound": [],
-      "marketValues": {},
-      "marketParsers": {},
-      "ambiguousValues": [],
-      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/gali/",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Gali"
-      ],
-      "marketValues": {
-        "Gali": "32"
-      },
-      "marketParsers": {
-        "Gali": "dedicated_yearly_month_grid"
+        "Disawar": "satta_superfast_exact_market_today_yesterday_table",
+        "Gali": "satta_superfast_exact_market_today_yesterday_table",
+        "Delhi Bazar": "satta_superfast_exact_market_today_yesterday_table",
+        "Shree Ganesh": "satta_superfast_exact_market_today_yesterday_table"
       },
       "ambiguousValues": [],
       "parser": "exact_date_monthly_chart_or_same_row_dated_table"
@@ -597,10 +603,27 @@
         "https://galidisawer.com/",
         "https://satta-superfast.com/"
       ]
+    },
+    {
+      "result": "already_matches",
+      "market": "Shree Ganesh",
+      "existingValue": "93",
+      "incomingValue": "93",
+      "publicStatus": "published",
+      "candidateSources": [
+        "https://kingsofsatta.com/",
+        "https://satta-king-gali.com/",
+        "https://sattafree.com/",
+        "https://galidisawer.com/",
+        "https://satta-superfast.com/",
+        "https://sattaking.live/",
+        "https://satta.live/record_chart/gali_record_chart.php",
+        "https://1xsatta.today/record-chart/shri-ganesh/"
+      ]
     }
   ],
   "aiSavedResults": {},
   "attempts": 20,
   "httpStatus": 200,
-  "checkedAt": "2026-12-12T11:17:59.866Z"
+  "checkedAt": "2026-12-12T11:19:40.411Z"
 }
