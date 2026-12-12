@@ -400,6 +400,14 @@ const firebaseDemoRoutes = createFirebaseDemoRoutes({ adminOnly, userOnly, demoR
 app.use("/api/demo", firebaseDemoRoutes.router);
 app.use("/api/admin", firebaseDemoRoutes.adminRouter);
 app.use("/api/user", firebaseDemoRoutes.userRouter);
+// Recover any due Demo auto approvals without waiting for MongoDB startup.
+setTimeout(() => {
+  firebaseDemoRoutes.processAutoApprovalsOnStartup()
+    .then(recovered => {
+      if (recovered.approved || recovered.scheduled) console.log("Demo Auto Approval recovery:", recovered);
+    })
+    .catch(error => console.error("Demo Auto Approval startup recovery failed:", error.message));
+}, 0);
 
 // A staging instance may share production MongoDB for read-only City/Result lookups.
 // Block every non-Demo write so Super User, published results, and other Mongo data stay untouched.
@@ -2423,22 +2431,12 @@ const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`RK portal running on ${port}`));
 
 let databaseStartupTasksDone = false;
-let autoApprovalRecoveryDone = false;
 // Firebase Demo plays are settled only when their matching result is published.
  // Avoid background polling and startup-wide Firebase reads to keep Render/Firebase traffic low.
 async function connectDatabaseWithRetry() {
   try {
     await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
     console.log("MongoDB connected");
-    if (!autoApprovalRecoveryDone) {
-      try {
-        const recovered = await firebaseDemoRoutes.processAutoApprovalsOnStartup();
-        autoApprovalRecoveryDone = true;
-        if (recovered.approved || recovered.scheduled) console.log("Demo Auto Approval recovery:", recovered);
-      } catch (autoApprovalError) {
-        console.error("Demo Auto Approval startup recovery failed:", autoApprovalError.message);
-      }
-    }
     // Metro City daily result generation is handled by GitHub Actions.
     // The legacy Render 30-second polling scheduler is intentionally disabled.
     if (!databaseStartupTasksDone && process.env.SKIP_STARTUP_MAINTENANCE !== "true") {
