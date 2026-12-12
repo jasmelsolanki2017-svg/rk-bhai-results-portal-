@@ -59,6 +59,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
         await approvePendingPlay(playId);
       } catch (error) {
         console.error("Demo auto approval timer failed:", playId, error?.message || error);
+        try { if ((await autoApprovalSettings()).autoApprovalEnabled === true) scheduleAutoApproval(playId, AUTO_APPROVAL_DELAY_MS); } catch (_) {}
       }
     }, Math.max(0, delayMs));
     if (timer.unref) timer.unref();
@@ -72,7 +73,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     let approved = 0, scheduled = 0;
     for (const play of rows) {
       const createdAt = Date.parse(play.createdAt || "");
-      const isOldPlay = !Number.isFinite(cutoff) || !Number.isFinite(createdAt) || createdAt <= cutoff;
+      const isOldPlay = !Number.isFinite(cutoff) || !Number.isFinite(createdAt) || createdAt < cutoff;
       const dueAt = Date.parse(play.autoApprovalAt || "");
       if (isOldPlay || !Number.isFinite(dueAt) || dueAt <= Date.now()) {
         if (await approvePendingPlay(play._id)) approved++;
