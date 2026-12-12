@@ -93,6 +93,17 @@ async function loadDemoLedger(){
  }catch(e){msg.textContent=e.message;}
 }
 function indiaToday(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
+async function refreshDemoAutoApproval(){
+ const button=$("#demoAutoApprovalToggle"),msg=$("#demoAutoApprovalMsg");
+ if(!button)return;
+ try{
+  const data=await api("/api/admin/demo-auto-approval");
+  button.dataset.enabled=String(data.enabled===true);
+  button.textContent=data.enabled===true?"🟢 Auto Approval ON · बंद करें":"⚪ Auto Approval OFF · चालू करें";
+  button.setAttribute("aria-pressed",String(data.enabled===true));
+  if(msg)msg.textContent=data.enabled===true?"Auto Approval चालू है: पुराने Pending Plays OK और नई Plays 5 सेकंड बाद OK होंगी।":"Auto Approval बंद है: नई Plays पहले की तरह Admin के Manual OK का इंतजार करेंगी।";
+ }catch(error){if(msg)msg.textContent="Approval Mode लोड नहीं हुआ: "+error.message;}
+}
 async function refreshDemoManagement(){
  const state=window.demoUsersPageState||{page:1,search:"",status:"ALL"};
  const params=new URLSearchParams({page:String(state.page||1),search:String(state.search||""),status:String(state.status||"ALL")});
@@ -125,6 +136,7 @@ async function refreshDemoManagement(){
  state.page=data.page||1;
  window.demoUsersPageState=state;
  if(typeof window.updateDemoUsersPager==="function")window.updateDemoUsersPager(data);
+ await refreshDemoAutoApproval();
 }
 async function refresh(){
  const demoContext=location.pathname.startsWith("/admin-demo-")||location.hash==="#demo-users";
@@ -179,10 +191,21 @@ $("#assignSelectedCity").addEventListener("click",async()=>{
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();try{const f=new FormData(e.target);await api("/api/admin/login",{method:"POST",body:JSON.stringify({username:f.get("username"),password:f.get("password")})});show(true);clearManagementLoadNotice();try{await refresh();}catch(err){show(true);showManagementLoadNotice(err);}}catch(err){$("#loginMsg").textContent=err.message;}});
 $("#createUserForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.target);try{await api("/api/admin/users",{method:"POST",body:JSON.stringify({name:f.get("name"),username:f.get("username"),mobile:f.get("mobile"),email:f.get("email"),expiresInDays:Number(f.get("expiresInDays"))})});e.target.reset();$("#userMsg").textContent="User बन गया। चुनी गई अवधि के बाद account अपने आप बंद हो जाएगा। Login Password: userlogin (पहली Login पर बदलना जरूरी)।";await refresh();}catch(err){$("#userMsg").textContent=err.message;}});
 document.addEventListener("click",async e=>{
+ const autoApprovalToggle=e.target.closest("#demoAutoApprovalToggle");
  const settleAll=e.target.closest("#settleAllDemoPlays");
  const playOk=e.target.closest("[data-playok]"),playNotOk=e.target.closest("[data-playnotok]"),playNotOkGroup=e.target.closest("[data-playnotok-group]"),demoRates=e.target.closest("[data-demorates]"),demoPoints=e.target.closest("[data-demopoints]"),demoDeduct=e.target.closest("[data-demodeduct]"),demoPlayer=e.target.closest("[data-demoplayer]"),demoDelete=e.target.closest("[data-demodelete]"),demoCityPermissions=e.target.closest("[data-democitypermissions]"),assignany=e.target.closest("[data-assignanychartcity]"),city=e.target.closest("[data-city]"),editcity=e.target.closest("[data-editcity]"),returncity=e.target.closest("[data-returncity]"),hidecity=e.target.closest("[data-hidecity]"),deletecity=e.target.closest("[data-deletecity]"),toggle=e.target.closest("[data-toggle]"),del=e.target.closest("[data-delete]"),reset=e.target.closest("[data-reset]"),setdays=e.target.closest("[data-setdays]"),setdate=e.target.closest("[data-setdate]");
- if(!settleAll&&!playOk&&!playNotOk&&!playNotOkGroup&&!demoRates&&!demoPoints&&!demoDeduct&&!demoPlayer&&!demoDelete&&!demoCityPermissions&&!assignany&&!city&&!editcity&&!returncity&&!hidecity&&!deletecity&&!toggle&&!del&&!reset&&!setdays&&!setdate)return;
+ if(!autoApprovalToggle&&!settleAll&&!playOk&&!playNotOk&&!playNotOkGroup&&!demoRates&&!demoPoints&&!demoDeduct&&!demoPlayer&&!demoDelete&&!demoCityPermissions&&!assignany&&!city&&!editcity&&!returncity&&!hidecity&&!deletecity&&!toggle&&!del&&!reset&&!setdays&&!setdate)return;
  try{
+  if(autoApprovalToggle){
+   const enabled=autoApprovalToggle.dataset.enabled!=="true";
+   if(enabled&&!confirm("Auto Approval चालू करें? सभी पुराने Pending Plays तुरंत OK होंगे और नई Plays 5 सेकंड बाद OK होंगी।"))return;
+   autoApprovalToggle.disabled=true;
+   try{
+    const result=await api("/api/admin/demo-auto-approval",{method:"PATCH",body:JSON.stringify({enabled})});
+    alert(result.message||(enabled?"Auto Approval चालू हो गया।":"Auto Approval बंद हो गया।"));
+    await refreshDemoAutoApproval();
+   }finally{autoApprovalToggle.disabled=false;}
+  }
   if(settleAll){
    if(!confirm("सभी Demo Users की Pending Plays को उपलब्ध प्रकाशित Results से मिलाकर Wallet हिसाब Settle करना है? जिन Market/तारीख का Result प्रकाशित नहीं है, वे Pending रहेंगी।"))return;
    const msg=$("#settleAllDemoMsg");settleAll.disabled=true;if(msg)msg.textContent="सभी Users की Pending Plays का मिलान हो रहा है… कृपया प्रतीक्षा करें।";
