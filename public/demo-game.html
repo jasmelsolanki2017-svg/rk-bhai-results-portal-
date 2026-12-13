@@ -23,7 +23,7 @@
 <div class="demo-field"><label for="demoStake">हर नंबर / लाइन के Virtual Points</label><input id="demoStake" type="number" inputmode="numeric" min="1" max="1000000" step="1" placeholder="हर नंबर / लाइन के Points भरें" autocomplete="off"></div>
 <div class="demo-field"><label>आपका Demo Rate</label><input id="demoRateSummary" value="नंबर: 97x · लाइन: 9.7x" readonly></div>
 </div>
-<div class="demo-actions"><button id="demoPlayButton" type="button">🎮 Demo Play करें</button><button id="demoRefreshButton" class="secondary" type="button">↻ रिजल्ट चेक करें</button></div>
+<div class="demo-actions"><button id="demoPlayButton" type="button">🎮 Demo Play करें</button><button id="demoRefreshButton" class="secondary" type="button">↻ रिजल्ट चेक करें</button><button id="demoReceiptButton" class="secondary" type="button" hidden>⬇ PDF डाउनलोड / प्रिंट</button></div>
 <p id="demoMessage" class="demo-message" role="status" aria-live="polite"></p>
 <p class="demo-note">नंबर के लिए 27, 45, 78 या 1-12 लिखें। पूरी लाइन के लिए 111, 222, 333… लिखें। जैसे 111 = 01,11,21,31,41,51,61,71,81,91। हर नंबर या लाइन पर भरे Points एक बार ही कटेंगे। आपका लागू Rate ऊपर दिखेगा।</p>
 </section>
@@ -51,6 +51,25 @@ const request=async(path,opts={})=>{
  return d;
 };
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+let latestPlayReceipt=null;
+function downloadPlayReceipt(){
+ if(!latestPlayReceipt)return;
+ const receipt=latestPlayReceipt;
+ const w=window.open("","_blank");
+ if(!w){$("demoMessage").textContent="PDF खोलने के लिए Browser में Pop-up अनुमति दें और फिर बटन दबाएँ।";return;}
+ const selections=[
+  ...receipt.numbers.map(number=>({label:number,kind:"Number"})),
+  ...receipt.lines.map(line=>({label:"Line "+line,kind:"Line"}))
+ ];
+ const rows=selections.map((item,index)=>'<tr><td>'+(index+1)+'</td><td>'+esc(item.kind)+'</td><td>'+esc(item.label)+'</td><td>'+Number(receipt.points).toLocaleString("en-IN")+'</td></tr>').join("");
+ const generatedAt=new Date(receipt.createdAt).toLocaleString("en-IN");
+ const receiptId="RKD-"+String(receipt.createdAt).replace(/\D/g,"").slice(-12);
+ const html='<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+receiptId+' Demo Play Receipt</title><style>*{box-sizing:border-box}body{font-family:Arial,"Noto Sans Devanagari",sans-serif;color:#171717;margin:0;padding:22px;background:#fff}.receipt{max-width:760px;margin:auto;border:2px solid #333;padding:20px}.head{text-align:center;border-bottom:2px solid #333;padding-bottom:12px}.head h1{font-size:22px;margin:0 0 5px}.head p{margin:4px}.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0}.meta div{border:1px solid #bbb;padding:9px}.meta b{display:block;font-size:12px;color:#555;margin-bottom:4px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #777;padding:9px;text-align:left;font-size:13px}th{background:#eee}.total{margin-top:15px;border:2px solid #333;padding:12px;text-align:right;font-size:18px;font-weight:bold}.note{font-size:11px;color:#555;margin-top:16px;line-height:1.5}.print{display:block;margin:18px auto 0;padding:11px 20px;background:#171717;color:#fff;border:0;border-radius:6px;font-weight:bold}@media print{body{padding:0}.receipt{border:1px solid #333}.print{display:none}}</style></head><body><main class="receipt"><header class="head"><h1>SATTA KING · DEMO PLAY RECEIPT</h1><p>Virtual Demo Points की रसीद</p></header><section class="meta"><div><b>Receipt No.</b>'+receiptId+'</div><div><b>तारीख और समय</b>'+esc(generatedAt)+'</div><div><b>Demo User</b>'+esc(player?.name||"Demo User")+'</div><div><b>मोबाइल</b>'+esc(player?.mobile||"—")+'</div><div><b>मार्केट</b>'+esc(receipt.market)+'</div><div><b>स्थिति</b>Pending · Result / Review के अधीन</div></section><table><thead><tr><th>क्रम</th><th>प्रकार</th><th>चयन</th><th>Points</th></tr></thead><tbody>'+rows+'</tbody></table><div class="total">कुल चयन: '+selections.length+'<br>प्रति चयन: '+Number(receipt.points).toLocaleString("en-IN")+' Points<br>कुल कटे Points: '+Number(receipt.total).toLocaleString("en-IN")+'</div><p class="note">यह केवल Demo Play का रिकॉर्ड है। Demo Points की कोई नकद कीमत नहीं है। यह रसीद जीत या भुगतान की गारंटी नहीं है। सर्वर पर सेव की गई Play और Wallet History ही अंतिम रिकॉर्ड हैं।</p><button class="print" onclick="window.print()">PDF सेव करें / प्रिंट करें</button></main></body></html>';
+ w.document.open();w.document.write(html);w.document.close();
+ w.onload=()=>{try{w.focus();w.print();}catch(error){}};
+}
+
 function localDateKey(value){const d=new Date(value);if(Number.isNaN(d.getTime()))return "";return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function render(){
  $("demoBalance").textContent=Number(state.balance||0).toLocaleString("en-IN");
@@ -224,10 +243,13 @@ $("demoPlayButton").addEventListener("click",async()=>{
  try{
   await ensureApproved();
   const saved=await request("/api/demo/plays",{method:"POST",body:JSON.stringify({market,numbers,lines,points})});
-  await syncWallet();$("demoNumber").value="";$("demoMessage").textContent=selections+" नंबर/लाइन सेव हुए। कुल "+total+" Points कटे।"+(saved.mergedCount?" "+saved.mergedCount+" पुराने Pending नंबरों में Points जोड़े गए।":"");
+  latestPlayReceipt={market,numbers:[...numbers],lines:[...lines],points,total,createdAt:Date.now()};
+  $("demoReceiptButton").hidden=false;
+  await syncWallet();$("demoNumber").value="";$("demoMessage").textContent=selections+" नंबर/लाइन सेव हुए। कुल "+total+" Points कटे। अब PDF डाउनलोड कर सकते हैं।"+(saved.mergedCount?" "+saved.mergedCount+" पुराने Pending नंबरों में Points जोड़े गए।":"");
  }catch(e){$("demoMessage").textContent=e.message;}
  finally{button.disabled=false;}
 });
+$("demoReceiptButton").addEventListener("click",downloadPlayReceipt);
 $("demoRefreshButton").addEventListener("click",checkResults);
 const logout=$("demoLogout");if(logout)logout.addEventListener("click",async()=>{localStorage.removeItem(tokenKey);sessionStorage.removeItem(tokenKey);await signOut(auth).catch(()=>{});location.replace("./demo-play.html");});
 if(!token){location.replace("./demo-play.html?login=required");return;}
