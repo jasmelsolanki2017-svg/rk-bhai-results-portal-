@@ -84,18 +84,35 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     }
     return { approved, scheduled };
   }
-  // Nine markets split into six Main Cities and approved Superuser Cities.
-  const allDemoMarkets = ["Disawar","Delhi Bazar","Shree Ganesh","Faridabad","Chandigarh City","Ghaziabad","Gali","Ganganagar City","Metro City"];
+  // Fixed nine-market configuration: six public Main City markets and
+  // three Superuser-owned markets. A missing/unapproved Superuser City must
+  // never accidentally become available as a Main City market.
+  const MAIN_DEMO_MARKETS = [
+    "Disawar", "Delhi Bazar", "Shree Ganesh",
+    "Faridabad", "Ghaziabad", "Gali"
+  ];
+  const SUPERUSER_DEMO_MARKETS = [
+    "Chandigarh City", "Metro City", "Ganganagar City"
+  ];
+  const DEMO_MARKETS = [...MAIN_DEMO_MARKETS, ...SUPERUSER_DEMO_MARKETS];
+
   async function approvedSuperCities() {
     const rows = await City.find({ status: "approved" }).select("cityName").lean();
-    return [...new Set(rows.map(x => clean(x.cityName)).filter(Boolean))];
+    const approvedKeys = new Set(rows.map(row => canonicalMarketKey(row.cityName)).filter(Boolean));
+    // Return only the three configured Superuser markets, using canonical
+    // display names. This also maps the former Mirzapur City record to
+    // Ganganagar City without creating a tenth market.
+    return SUPERUSER_DEMO_MARKETS.filter(name => approvedKeys.has(canonicalMarketKey(name)));
   }
+
   async function allowedDemoMarkets(account) {
     const superCities = await approvedSuperCities();
-    const superKeys = new Set(superCities.map(c => canonicalMarketKey(c)));
-    const mainCities = allDemoMarkets.filter(c => !superKeys.has(canonicalMarketKey(c)));
     const permitted = Array.isArray(account?.allowedSuperCities) ? account.allowedSuperCities : [];
-    return [...mainCities, ...superCities.filter(c => permitted.some(p => canonicalMarketKey(p) === canonicalMarketKey(c)))];
+    const permittedKeys = new Set(permitted.map(canonicalMarketKey));
+    return [
+      ...MAIN_DEMO_MARKETS,
+      ...superCities.filter(name => permittedKeys.has(canonicalMarketKey(name)))
+    ];
   }
   const mobileKey = mobile => mobile;
   const read = async ref => (await ref.once("value")).val();
