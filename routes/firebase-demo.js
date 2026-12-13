@@ -94,8 +94,6 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   const SUPERUSER_DEMO_MARKETS = [
     "Chandigarh City", "Metro City", "Ganganagar City"
   ];
-  const DEMO_MARKETS = [...MAIN_DEMO_MARKETS, ...SUPERUSER_DEMO_MARKETS];
-
   async function approvedSuperCities() {
     const rows = await City.find({ status: "approved" }).select("cityName").lean();
     const approvedKeys = new Set(rows.map(row => canonicalMarketKey(row.cityName)).filter(Boolean));
