@@ -2838,3 +2838,8 @@ body.user-dashboard .empty-month{padding:8px 4px!important;font-size:10px!import
   display:block!important;
   line-height:1.35;
 }
+
+
+/* Remove the result flag from the happy robot; keep its raised hand. */
+.published-result-highlight .happy-robot-scene .robot-arm-right:before,
+.published-result-highlight .happy-robot-scene .robot-arm-right .result-flag{display:none!important}
