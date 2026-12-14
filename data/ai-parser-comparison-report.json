@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-12-14T02:00:48.135Z",
-  "syncCheckedAt": "2026-12-14T02:00:05.858Z",
+  "generatedAt": "2026-12-14T02:02:24.211Z",
+  "syncCheckedAt": "2026-12-14T02:01:39.292Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -24,8 +24,9 @@
         "kingsofsatta.com",
         "sattafree.com",
         "galidisawer.com",
-        "sattaking.live",
-        "1xsatta.today"
+        "satta-king-fast.com",
+        "1xsatta.today",
+        "sattaking.live"
       ],
       "parserObservations": [
         {
@@ -51,8 +52,8 @@
         },
         {
           "value": "18",
-          "host": "sattaking.live",
-          "url": "https://sattaking.live/",
+          "host": "satta-king-fast.com",
+          "url": "https://satta-king-fast.com/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
@@ -61,6 +62,13 @@
           "host": "1xsatta.today",
           "url": "https://1xsatta.today/record-chart/disawar/",
           "parser": "dedicated_yearly_month_grid",
+          "pass": "first_check"
+        },
+        {
+          "value": "18",
+          "host": "sattaking.live",
+          "url": "https://sattaking.live/",
+          "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         }
       ],
@@ -98,6 +106,7 @@
         "kingsofsatta.com",
         "sattafree.com",
         "galidisawer.com",
+        "satta-king-fast.com",
         "1xsatta.today",
         "sattaking.live"
       ],
@@ -120,6 +129,13 @@
           "value": "29",
           "host": "galidisawer.com",
           "url": "https://galidisawer.com/",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "29",
+          "host": "satta-king-fast.com",
+          "url": "https://satta-king-fast.com/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
