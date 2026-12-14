@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-12-14T18:42:32.416Z",
-  "syncCheckedAt": "2026-12-14T18:41:37.294Z",
+  "generatedAt": "2026-12-14T18:43:55.251Z",
+  "syncCheckedAt": "2026-12-14T18:43:19.080Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -25,8 +25,9 @@
         "satta-king-fast.com",
         "1xsatta.today",
         "sattaking.live",
-        "www.delhilucky.com",
+        "www.realsattaking.com",
         "www.faridabadlucky.com",
+        "www.delhilucky.com",
         "satta-fast.com",
         "satta.live"
       ],
@@ -61,8 +62,8 @@
         },
         {
           "value": "36",
-          "host": "www.delhilucky.com",
-          "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
+          "host": "www.realsattaking.com",
+          "url": "https://www.realsattaking.com/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
@@ -75,6 +76,13 @@
         },
         {
           "value": "36",
+          "host": "www.delhilucky.com",
+          "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "36",
           "host": "satta-fast.com",
           "url": "https://satta-fast.com/satta-king-chart-december-2026",
           "parser": "satta_fast_exact_date_monthly_chart",
@@ -82,16 +90,16 @@
         },
         {
           "value": "36",
-          "host": "satta.live",
-          "url": "https://satta.live/record_chart/gali_record_chart.php",
-          "parser": "exact_date_monthly_chart",
+          "host": "1xsatta.today",
+          "url": "https://1xsatta.today/record-chart/gali/",
+          "parser": "dedicated_yearly_month_grid",
           "pass": "first_check"
         },
         {
           "value": "36",
-          "host": "1xsatta.today",
-          "url": "https://1xsatta.today/record-chart/gali/",
-          "parser": "dedicated_yearly_month_grid",
+          "host": "satta.live",
+          "url": "https://satta.live/record_chart/gali_record_chart.php",
+          "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         }
       ],
