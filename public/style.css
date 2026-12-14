@@ -2843,3 +2843,19 @@ body.user-dashboard .empty-month{padding:8px 4px!important;font-size:10px!import
 /* Remove the result flag from the happy robot; keep its raised hand. */
 .published-result-highlight .happy-robot-scene .robot-arm-right:before,
 .published-result-highlight .happy-robot-scene .robot-arm-right .result-flag{display:none!important}
+
+
+/* 2026-12-14: hard-remove every remaining flag/pole pseudo-element from the published robot. */
+.published-result-highlight .happy-robot-scene .robot-arm-right:before,
+.published-result-highlight .happy-robot-scene .robot-arm-right:after,
+.published-result-highlight .happy-robot-scene .robot-arm-right .result-flag,
+.published-result-highlight .happy-robot-scene .robot-arm-right .result-flag:before,
+.published-result-highlight .happy-robot-scene .robot-arm-right .result-flag:after {
+  content:none!important;
+  display:none!important;
+  width:0!important;
+  height:0!important;
+  border:0!important;
+  background:none!important;
+  box-shadow:none!important;
+}
