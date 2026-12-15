@@ -437,7 +437,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       const status=String(req.query.status||"ALL").toLowerCase();
       if(status!=="all"&&!allowedStatuses.includes(status))return res.status(400).json({error:"Status filter सही नहीं है।"});
       const search=clean(req.query.search).slice(0,80).toLocaleLowerCase("en");
-      const pageSize=5,requestedPage=Math.max(1,Math.min(1000000,Number.parseInt(req.query.page,10)||1));
+      const pageSize=10,requestedPage=Math.max(1,Math.min(1000000,Number.parseInt(req.query.page,10)||1));
       const rows=list(await read(usersRef())).filter(p=>(status==="all"||p.status===status)&&(!search||[p.name,p.mobile,p.email].some(v=>String(v||"").toLocaleLowerCase("en").includes(search)))).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
       const total=rows.length,pages=Math.max(1,Math.ceil(total/pageSize)),page=Math.min(requestedPage,pages);
       const superCities = await approvedSuperCities();
