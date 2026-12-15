@@ -151,6 +151,18 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   const player = playerAuth;
   const noCache = (req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); };
   const marketFallback = { "disawar":"05:00", "desawar":"05:00", "ganganagar city":"20:20", "ganganagar":"20:20", "delhi bazar":"15:15", "shree ganesh":"16:45", "shri ganesh":"16:45", "faridabad":"18:20", "chandigarh city":"20:30", "chandigarh":"20:30", "ghaziabad":"22:05", "gali":"00:05", "metro":"19:00", "metro city":"19:00" };
+  async function isPlayEligibleForResult(play, result) {
+    // A play belongs to the result scheduled for that market/day only when it
+    // was placed before that day's scheduled result time (India timezone).
+    // Plays entered after the result cutoff remain pending for the next day.
+    const resultDay = indiaDateFor(result?.resultDate);
+    const marketTime = await getMarketTime(play?.market || result?.title);
+    if (!/^\\d{2}:\\d{2}$/.test(marketTime) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(resultDay)) return false;
+    const cutoff = Date.parse(resultDay + "T" + marketTime + ":00+05:30");
+    const playedAt = Date.parse(play?.createdAt || "");
+    return Number.isFinite(cutoff) && Number.isFinite(playedAt) && playedAt < cutoff;
+  }
+
   async function getMarketTime(market) {
     const key = clean(market).toLowerCase();
     if (key === "ganganagar city" || key === "ganganagar") return "20:20";
@@ -982,6 +994,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       const result=results.find(row=>isSameMarket(row.title, group.market));
       if(!result){unmatched+=group.plays.length;continue;}
       for(const p of group.plays){
+        if (!(await isPlayEligibleForResult(p, result))) { unmatched++; continue; }
         try{
           await settleOne(p._id,p,result);
           const row=await read(playsRef().child(p._id));
@@ -997,7 +1010,10 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     if (!result || result.published !== true || result.deleted === true) return { settled: 0, wins: 0, losses: 0 };
     const market = clean(result.title), date = indiaDateFor(result.resultDate);
     const rows = list(await playsRef().orderByChild("playDate").equalTo(date));
-    const pending = rows.filter(x => clean(x.market).toLowerCase() === market.toLowerCase() && x.status === "PENDING");
+    const pending = [];
+    for (const play of rows) {
+      if (isSameMarket(play.market, market) && play.status === "PENDING" && await isPlayEligibleForResult(play, result)) pending.push(play);
+    }
     const out = { settled: 0, wins: 0, losses: 0 };
     for (const p of pending) {
       await settleOne(p._id, p, result);
