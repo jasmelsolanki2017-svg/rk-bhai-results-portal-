@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-12-15T06:29:34.621Z",
-  "syncCheckedAt": "2026-12-15T06:28:31.069Z",
+  "generatedAt": "2026-12-15T06:31:09.789Z",
+  "syncCheckedAt": "2026-12-15T06:30:20.079Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -27,11 +27,11 @@
         "galidisawer.com",
         "satta-king-fast.com",
         "1xsatta.today",
-        "satta-superfast.com",
         "www.realsattaking.com",
+        "sattaking.live",
         "www.delhilucky.com",
         "www.faridabadlucky.com",
-        "sattaking.live",
+        "satta-superfast.com",
         "satta.live"
       ],
       "parserObservations": [
@@ -79,15 +79,15 @@
         },
         {
           "value": "76",
-          "host": "satta-superfast.com",
-          "url": "https://satta-superfast.com/",
-          "parser": "satta_superfast_exact_market_today_yesterday_table",
+          "host": "www.realsattaking.com",
+          "url": "https://www.realsattaking.com/",
+          "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
         {
           "value": "76",
-          "host": "www.realsattaking.com",
-          "url": "https://www.realsattaking.com/",
+          "host": "sattaking.live",
+          "url": "https://sattaking.live/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
@@ -107,9 +107,9 @@
         },
         {
           "value": "76",
-          "host": "sattaking.live",
-          "url": "https://sattaking.live/",
-          "parser": "exact_date_monthly_chart",
+          "host": "satta-superfast.com",
+          "url": "https://satta-superfast.com/",
+          "parser": "satta_superfast_exact_market_today_yesterday_table",
           "pass": "first_check"
         },
         {
@@ -158,10 +158,10 @@
         "satta-king-fast.com",
         "1xsatta.today",
         "sattaking.live",
-        "satta-superfast.com",
         "www.realsattaking.com",
         "www.delhilucky.com",
         "www.faridabadlucky.com",
+        "satta-superfast.com",
         "satta-fast.com",
         "satta.live"
       ],
@@ -217,13 +217,6 @@
         },
         {
           "value": "36",
-          "host": "satta-superfast.com",
-          "url": "https://satta-superfast.com/",
-          "parser": "satta_superfast_exact_market_today_yesterday_table",
-          "pass": "first_check"
-        },
-        {
-          "value": "36",
           "host": "www.realsattaking.com",
           "url": "https://www.realsattaking.com/",
           "parser": "exact_date_monthly_chart",
@@ -245,6 +238,13 @@
         },
         {
           "value": "36",
+          "host": "satta-superfast.com",
+          "url": "https://satta-superfast.com/",
+          "parser": "satta_superfast_exact_market_today_yesterday_table",
+          "pass": "first_check"
+        },
+        {
+          "value": "36",
           "host": "satta-fast.com",
           "url": "https://satta-fast.com/satta-king-chart-december-2026",
           "parser": "satta_fast_exact_date_monthly_chart",
@@ -252,16 +252,16 @@
         },
         {
           "value": "36",
-          "host": "satta.live",
-          "url": "https://satta.live/record_chart/gali_record_chart.php",
-          "parser": "exact_date_monthly_chart",
+          "host": "1xsatta.today",
+          "url": "https://1xsatta.today/record-chart/gali/",
+          "parser": "dedicated_yearly_month_grid",
           "pass": "first_check"
         },
         {
           "value": "36",
-          "host": "1xsatta.today",
-          "url": "https://1xsatta.today/record-chart/gali/",
-          "parser": "dedicated_yearly_month_grid",
+          "host": "satta.live",
+          "url": "https://satta.live/record_chart/gali_record_chart.php",
+          "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         }
       ],
