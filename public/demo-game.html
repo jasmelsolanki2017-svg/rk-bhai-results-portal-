@@ -139,7 +139,11 @@ async function loadGitHubSnapshot(file){
 }
 async function loadMarkets(){
  try{
-  const snapshot=await loadGitHubSnapshot("public-cities.json");
+  const cacheKey="rk_demo_public_markets_v1",cacheMaxAge=15*60*1000;
+  let snapshot=null;
+  try{const cached=JSON.parse(localStorage.getItem(cacheKey)||"null");if(cached&&Date.now()-cached.savedAt<cacheMaxAge&&cached.data)snapshot=cached.data;}catch(error){}
+  if(!snapshot){snapshot=await loadGitHubSnapshot("public-cities.json");try{localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),data:snapshot}));}catch(error){}}
+
   const rows=Array.isArray(snapshot.cities)?snapshot.cities:[];
   if(!rows.length)throw new Error("GitHub city list is empty");
   const unique=new Map();
@@ -157,6 +161,20 @@ async function loadMarkets(){
   console.warn("GitHub market snapshot unavailable:",error);
  }
 }
+const demoCacheKey=uid=>"rk_demo_cache_v1_"+uid;
+function loadCachedDemoData(){
+ const uid=auth.currentUser?.uid;if(!uid)return false;
+ try{
+  const cached=JSON.parse(localStorage.getItem(demoCacheKey(uid))||"null");
+  if(!cached||!Array.isArray(cached.plays))return false;
+  state.balance=Number(cached.balance||0);state.plays=cached.plays;
+  render();$("demoMessage").textContent="पिछला सेव डेटा दिखाया जा रहा है; नए Status और Points अपडेट हो रहे हैं…";
+  return true;
+ }catch(error){return false;}
+}
+function saveCachedDemoData(uid){
+ try{localStorage.setItem(demoCacheKey(uid),JSON.stringify({balance:state.balance,plays:state.plays,savedAt:Date.now()}));}catch(error){console.warn("Demo cache save failed:",error);}
+}
 async function syncWallet(){
  const uid=auth.currentUser?.uid;
  if(!uid)throw new Error("Firebase Login नहीं हुआ। दोबारा Login करें।");
@@ -169,7 +187,7 @@ async function syncWallet(){
   const items=Array.isArray(value.selections)&&value.selections.length?value.selections:null;
   return items?items.map((item,index)=>({...value,...item,_id:key+"_"+index,_groupId:key,groupId:key,groupStatus:value.status,selectionStatus:item.status||value.status,points:Number(item.points||0),status:value.status,playType:item.playType||"NUMBER"})):[{...value,_id:key,groupId:key}];
  }).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
- render();return {walletPoints:state.balance,plays:state.plays};
+ saveCachedDemoData(uid);render();return {walletPoints:state.balance,plays:state.plays};
 }
 async function ensureApproved(){
  if(!token)throw new Error("पहले Demo account में login करें।");
@@ -185,7 +203,7 @@ async function enterGame(){
  // wallet/profile problem cannot leave the market selector stuck on "loading".
  const marketsTask=loadMarkets();
  try{
-  await withLoadTimeout((async()=>{await ensureApproved();await syncWallet();})(),"Firebase Wallet/Profile लोड",15000);
+  await withLoadTimeout((async()=>{await ensureApproved();loadCachedDemoData();await syncWallet();})(),"Firebase Wallet/Profile लोड",15000);
   await marketsTask;
   await checkResults();
  }catch(error){
