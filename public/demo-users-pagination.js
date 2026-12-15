@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const PAGE_SIZE = 5;
+  const PAGE_SIZE = 10;
   let list, searchInput, statusSelect, pageInfo, prevButton, nextButton, searchTimer;
   const state = window.demoUsersPageState || { page: 1, search: "", status: "ALL" };
   window.demoUsersPageState = state;
