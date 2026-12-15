@@ -59,7 +59,7 @@ function downloadPlayReceipt(){
  const w=window.open("","_blank");
  if(!w){$("demoMessage").textContent="PDF खोलने के लिए Browser में Pop-up अनुमति दें और फिर बटन दबाएँ।";return;}
  const selections=[
-  ...receipt.numbers.map(number=>({label:number,kind:"Number"})),
+  ...receipt.numbers.map(number=>({label:String(Number(number)),kind:"Number"})),
   ...receipt.lines.map(line=>({label:"Line "+line,kind:"Line"}))
  ];
  const rows=selections.map((item,index)=>'<tr><td>'+(index+1)+'</td><td>'+esc(item.kind)+'</td><td>'+esc(item.label)+'</td><td>'+Number(receipt.points).toLocaleString("en-IN")+'</td></tr>').join("");
