@@ -25,9 +25,9 @@
 </div>
 <div class="demo-actions"><button id="demoPlayButton" type="button">🎮 Demo Play करें</button><button id="demoRefreshButton" class="secondary" type="button">↻ रिजल्ट चेक करें</button><button id="demoReceiptButton" class="secondary" type="button" hidden>⬇ PDF डाउनलोड / प्रिंट</button></div>
 <p id="demoMessage" class="demo-message" role="status" aria-live="polite"></p>
-<p class="demo-note">नंबर के लिए 27, 45, 78 या 1-12 लिखें। पूरी लाइन के लिए 111, 222, 333… लिखें। जैसे 111 = 01,11,21,31,41,51,61,71,81,91। हर नंबर या लाइन पर भरे Points एक बार ही कटेंगे। आपका लागू Rate ऊपर दिखेगा।</p>
+<p class="demo-note">एक बार में अधिकतम 3 एंट्री लिखें। नंबर के लिए 27, 45 या 78 लिखें। रेंज के लिए 1-12 या 23-45 लिखें। पूरी लाइन के लिए 111, 222, 333… लिखें। जैसे 111 = 01,11,21,31,41,51,61,71,81,91। रेंज के हर नंबर पर Points लगेंगे; हर नंबर/लाइन के Points एक बार ही कटेंगे। नीचे History में चुनी गई तारीख के सभी मार्केट के पुराने Plays दिखते हैं।</p>
 </section>
-<section class="demo-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0;color:#f4d58b">📋 मेरी Demo Plays</h2><small id="demoPlayCount" style="color:#bdb29b">0 Plays</small></div><div class="demo-history-filter"><label for="demoPlayDate">📅 तारीख चुनें</label><input id="demoPlayDate" type="date" aria-label="Demo Plays की तारीख चुनें"><button id="demoPlayToday" type="button">आज</button></div><div id="demoStats" class="demo-history" style="margin:12px 0"></div><div id="demoHistory" class="demo-history" style="margin-top:12px"><p class="demo-empty">अभी कोई Demo Play नहीं है।</p></div></section>
+<section class="demo-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0;color:#f4d58b">📋 मेरी Demo Plays · सभी मार्केट</h2><small id="demoPlayCount" style="color:#bdb29b">0 Plays</small></div><div class="demo-history-filter"><label for="demoPlayDate">📅 तारीख चुनें</label><input id="demoPlayDate" type="date" aria-label="Demo Plays की तारीख चुनें"><button id="demoPlayToday" type="button">आज</button></div><div id="demoStats" class="demo-history" style="margin:12px 0"></div><div id="demoHistory" class="demo-history" style="margin-top:12px"><p class="demo-empty">अभी कोई Demo Play नहीं है।</p></div></section>
 <div class="demo-disclaimer">⚠️ Demo Points की कोई नकद कीमत नहीं है। इन्हें खरीदा, बेचा, ट्रांसफर या कैश में बदला नहीं जा सकता। यह पेज केवल मनोरंजन/अभ्यास के लिए है।</div>
 </div>
 </main>
@@ -122,7 +122,7 @@ $("demoNumber").addEventListener("input",()=>{
 // leaves the field: 65-36 becomes 36-65 (without disrupting typing).
 $("demoNumber").addEventListener("blur",()=>{
  const field=$("demoNumber");
- field.value=field.value.split(",").map(part=>{
+ field.value=field.value.replace(/,+\\s*$/,"").split(",").map(part=>{
   const match=part.trim().match(/^(\d{1,2})-(\d{1,2})$/);
   if(!match)return part.trim();
   const first=Number(match[1]),second=Number(match[2]);
@@ -222,11 +222,12 @@ async function checkResults(){
 }
 $("demoPlayButton").addEventListener("click",async()=>{
  const button=$("demoPlayButton");if(button.disabled)return;
- const market=$("demoMarket").value,rawNumber=$("demoNumber").value.trim(),points=Number($("demoStake").value);
+ const market=$("demoMarket").value,rawNumber=$("demoNumber").value.trim().replace(/,+\\s*$/,""),points=Number($("demoStake").value);
  if(!market)return $("demoMessage").textContent="पहले मार्केट चुनें।";
  let numbers=[],lines=[];
  const parts=rawNumber.split(",").map(x=>x.trim());
- if(!rawNumber||parts.some(x=>!x))return $("demoMessage").textContent="अधिकतम 3 एंट्री लिखें, जैसे 999,888,666 या 22-36।";
+ if(!rawNumber||parts.some(x=>!x))return $("demoMessage").textContent="एंट्री सही लिखें। उदाहरण: 999,888,666 या 22-36।";
+ if(parts.length>3)return $("demoMessage").textContent="एक बार में अधिकतम 3 एंट्री लिखें। उदाहरण: 90,23-45,65-85।";
  for(const part of parts){
   if(/^(\d)\1{2}$/.test(part)){lines.push(Number(part[0]));continue;}
   const range=part.match(/^(\d{1,2})-(\d{1,2})$/);
