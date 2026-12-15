@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-12-15T03:02:53.136Z",
-  "syncCheckedAt": "2026-12-15T03:01:58.685Z",
+  "generatedAt": "2026-12-15T03:04:24.786Z",
+  "syncCheckedAt": "2026-12-15T03:03:37.715Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -21,19 +21,26 @@
         "76"
       ],
       "parserDomains": [
+        "kingsofsatta.com",
         "sattafree.com",
         "satta-king-gali.com",
-        "kingsofsatta.com",
         "galidisawer.com",
         "satta-king-fast.com",
         "1xsatta.today",
-        "www.faridabadlucky.com",
-        "satta-superfast.com",
-        "www.delhilucky.com",
         "sattaking.live",
+        "www.faridabadlucky.com",
+        "www.delhilucky.com",
+        "satta-superfast.com",
         "satta.live"
       ],
       "parserObservations": [
+        {
+          "value": "76",
+          "host": "kingsofsatta.com",
+          "url": "https://kingsofsatta.com/",
+          "parser": "same_row_explicit_today_yesterday_table",
+          "pass": "first_check"
+        },
         {
           "value": "76",
           "host": "sattafree.com",
@@ -45,13 +52,6 @@
           "value": "76",
           "host": "satta-king-gali.com",
           "url": "https://satta-king-gali.com/",
-          "parser": "same_row_explicit_today_yesterday_table",
-          "pass": "first_check"
-        },
-        {
-          "value": "76",
-          "host": "kingsofsatta.com",
-          "url": "https://kingsofsatta.com/",
           "parser": "same_row_explicit_today_yesterday_table",
           "pass": "first_check"
         },
@@ -78,16 +78,16 @@
         },
         {
           "value": "76",
-          "host": "www.faridabadlucky.com",
-          "url": "https://www.faridabadlucky.com/chart/new-disawar/2026-12",
+          "host": "sattaking.live",
+          "url": "https://sattaking.live/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
         {
           "value": "76",
-          "host": "satta-superfast.com",
-          "url": "https://satta-superfast.com/",
-          "parser": "satta_superfast_exact_market_today_yesterday_table",
+          "host": "www.faridabadlucky.com",
+          "url": "https://www.faridabadlucky.com/chart/new-disawar/2026-12",
+          "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
         {
@@ -99,9 +99,9 @@
         },
         {
           "value": "76",
-          "host": "sattaking.live",
-          "url": "https://sattaking.live/",
-          "parser": "exact_date_monthly_chart",
+          "host": "satta-superfast.com",
+          "url": "https://satta-superfast.com/",
+          "parser": "satta_superfast_exact_market_today_yesterday_table",
           "pass": "first_check"
         },
         {
@@ -143,21 +143,28 @@
         "36"
       ],
       "parserDomains": [
+        "kingsofsatta.com",
         "sattafree.com",
         "satta-king-gali.com",
-        "kingsofsatta.com",
         "galidisawer.com",
         "satta-king-fast.com",
         "1xsatta.today",
-        "www.realsattaking.com",
         "sattaking.live",
+        "www.realsattaking.com",
         "www.faridabadlucky.com",
-        "satta-superfast.com",
         "www.delhilucky.com",
         "satta-fast.com",
+        "satta-superfast.com",
         "satta.live"
       ],
       "parserObservations": [
+        {
+          "value": "36",
+          "host": "kingsofsatta.com",
+          "url": "https://kingsofsatta.com/",
+          "parser": "same_row_explicit_today_yesterday_table",
+          "pass": "first_check"
+        },
         {
           "value": "36",
           "host": "sattafree.com",
@@ -169,13 +176,6 @@
           "value": "36",
           "host": "satta-king-gali.com",
           "url": "https://satta-king-gali.com/",
-          "parser": "same_row_explicit_today_yesterday_table",
-          "pass": "first_check"
-        },
-        {
-          "value": "36",
-          "host": "kingsofsatta.com",
-          "url": "https://kingsofsatta.com/",
           "parser": "same_row_explicit_today_yesterday_table",
           "pass": "first_check"
         },
@@ -202,13 +202,6 @@
         },
         {
           "value": "36",
-          "host": "www.realsattaking.com",
-          "url": "https://www.realsattaking.com/",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "36",
           "host": "sattaking.live",
           "url": "https://sattaking.live/game/gali/2026-12/",
           "parser": "sattaking_live_exact_dated_gali_archive",
@@ -216,16 +209,16 @@
         },
         {
           "value": "36",
-          "host": "www.faridabadlucky.com",
-          "url": "https://www.faridabadlucky.com/chart/new-disawar/2026-12",
+          "host": "www.realsattaking.com",
+          "url": "https://www.realsattaking.com/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
         {
           "value": "36",
-          "host": "satta-superfast.com",
-          "url": "https://satta-superfast.com/",
-          "parser": "satta_superfast_exact_market_today_yesterday_table",
+          "host": "www.faridabadlucky.com",
+          "url": "https://www.faridabadlucky.com/chart/new-disawar/2026-12",
+          "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
         {
@@ -240,6 +233,13 @@
           "host": "satta-fast.com",
           "url": "https://satta-fast.com/satta-king-chart-december-2026",
           "parser": "satta_fast_exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "36",
+          "host": "satta-superfast.com",
+          "url": "https://satta-superfast.com/",
+          "parser": "satta_superfast_exact_market_today_yesterday_table",
           "pass": "first_check"
         },
         {
