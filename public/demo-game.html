@@ -27,7 +27,7 @@
 <p id="demoMessage" class="demo-message" role="status" aria-live="polite"></p>
 <p class="demo-note">आप जितनी चाहें उतनी एंट्री comma (,) से अलग करके लिख सकते हैं। नंबर के लिए 27, 45 या 78 लिखें। रेंज के लिए 1-12 या 23-45 लिखें। पूरी लाइन के लिए 111, 222, 333… लिखें। जैसे 111 = 01,11,21,31,41,51,61,71,81,91। रेंज के हर नंबर पर Points लगेंगे; हर नंबर/लाइन के Points एक बार ही कटेंगे। एक Play में कुल अधिकतम 100 अलग-अलग नंबर/लाइन चुने जा सकते हैं। नीचे History में चुनी गई तारीख के सभी मार्केट के पुराने Plays दिखते हैं।</p>
 </section>
-<section class="demo-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0;color:#f4d58b">📋 मेरी Demo Plays · सभी मार्केट</h2><small id="demoPlayCount" style="color:#bdb29b">0 Plays</small></div><div class="demo-history-filter"><label for="demoPlayDate">📅 तारीख चुनें</label><input id="demoPlayDate" type="date" aria-label="Demo Plays की तारीख चुनें"><button id="demoPlayToday" type="button">आज</button></div><div id="demoStats" class="demo-history" style="margin:12px 0"></div><div id="demoHistory" class="demo-history" style="margin-top:12px"><p class="demo-empty">अभी कोई Demo Play नहीं है।</p></div></section>
+<section class="demo-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0;color:#f4d58b">📋 मेरी Demo Plays · सभी मार्केट</h2><small id="demoPlayCount" style="color:#bdb29b">लोड हो रहा है…</small></div><div class="demo-history-filter"><label for="demoPlayDate">📅 तारीख चुनें</label><input id="demoPlayDate" type="date" aria-label="Demo Plays की तारीख चुनें"><button id="demoPlayToday" type="button">आज</button></div><div id="demoStats" class="demo-history" style="margin:12px 0"><p class="demo-empty">आपके Points और हिसाब लोड हो रहे हैं…</p></div><div id="demoHistory" class="demo-history" style="margin-top:12px"><p class="demo-empty">आपकी Demo Plays लोड हो रही हैं…</p></div></section>
 <div class="demo-disclaimer">⚠️ Demo Points की कोई नकद कीमत नहीं है। इन्हें खरीदा, बेचा, ट्रांसफर या कैश में बदला नहीं जा सकता। यह पेज केवल मनोरंजन/अभ्यास के लिए है।</div>
 </div>
 </main>
@@ -191,6 +191,9 @@ async function enterGame(){
  }catch(error){
   await marketsTask;
   $("demoBalance").textContent="लोड नहीं हुआ";
+  $("demoPlayCount").textContent="लोड विफल";
+  $("demoStats").innerHTML='<p class="demo-empty">Points का हिसाब लोड नहीं हो पाया। Refresh करके दोबारा कोशिश करें।</p>';
+  $("demoHistory").innerHTML='<p class="demo-empty">Demo Plays लोड नहीं हो पाईं। Refresh करके दोबारा कोशिश करें।</p>';
   $("demoMessage").textContent="Firebase Wallet/Profile लोड नहीं हुआ: "+error.message;
   console.warn("Demo game initial load failed:",error);
  }
