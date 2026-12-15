@@ -288,13 +288,15 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const selections=[...numbers.map(number=>({number,playType:"NUMBER",lineDigit:null,points,status:"PENDING",numberRate,lineRate})),...lines.map(lineDigit=>({number:String(lineDigit).padStart(2,"0"),playType:"LINE",lineDigit,points,status:"PENDING",numberRate,lineRate}))];
     const total=points*selections.length;
     if (!Number.isSafeInteger(total)||total>100000000) return res.status(400).json({error:"कुल Points सीमा से अधिक हैं।"});
-    const date=indiaDate(), resultTime=await getMarketTime(market);
+    const today=indiaDate(); let date=today; const resultTime=await getMarketTime(market);
     if (/^([01]\d|2[0-3]):[0-5]\d$/.test(resultTime)) {
       const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date()).split(":").map(Number);
       const current=parts[0]*60+parts[1],[rh,rm]=resultTime.split(":").map(Number),closeAt=rh*60+rm-30;
       const [yy,mm,dd]=date.split("-").map(Number),dayStart=new Date(Date.UTC(yy,mm-1,dd)-330*60000);
       const special=".+*?^$()[]{}|"+String.fromCharCode(92); const escaped=[...market].map(ch=>special.includes(ch)?String.fromCharCode(92)+ch:ch).join("");
       const published=await Result.exists({title:new RegExp("^"+escaped+"$","i"),published:true,deleted:{$ne:true},resultDate:{$gte:dayStart,$lt:new Date(dayStart.getTime()+86400000)}});
+      // After today's result is published, new plays target the next result day.
+      if(published) date=indiaDateFor(new Date(dayStart.getTime()+86400000));
       const locked=!published&&(closeAt>=0?current>=closeAt:current>=1440+closeAt||current<rh*60+rm);
       if(locked)return res.status(403).json({error:market+" का रिजल्ट आने से 30 मिनट पहले Play बंद है। रिजल्ट प्रकाशित होते ही यह Market फिर खुल जाएगा।"});
     }
