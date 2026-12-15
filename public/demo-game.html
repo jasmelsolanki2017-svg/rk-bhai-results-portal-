@@ -233,7 +233,7 @@ async function checkResults(){
    await syncWallet();
    $("demoMessage").textContent="GitHub Result मिला। Settlement Render से सुरक्षित रूप से हुआ और Wallet Firebase से अपडेट हुआ।";
   }else{
-   $("demoMessage").textContent="Market और Result GitHub से पढ़े गए। अभी किसी Pending Play का matching Result नहीं मिला।";
+   $("demoMessage").textContent="";
   }
  }catch(e){
   $("demoMessage").textContent="GitHub Result लोड नहीं हुआ: "+e.message;
