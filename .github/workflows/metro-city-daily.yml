@@ -2,8 +2,9 @@ name: Metro City Daily Result
 
 on:
   schedule:
-    # 7:00 PM India time (13:30 UTC)
-    - cron: "30 13 * * *"
+    # First attempt at 7:00 PM IST, then retry every 15 minutes until late night.
+    - cron: "30,45 13 * * *"
+    - cron: "*/15 14-18 * * *"
   workflow_dispatch:
 
 permissions:
