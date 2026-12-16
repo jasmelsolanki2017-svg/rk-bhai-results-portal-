@@ -3,6 +3,7 @@ const msg=$("#msg");
 let allRows=[];
 let adminSummary={recentRows:[],cityStats:[]};
 let cityNames=[];
+let superuserCityNames=new Set();
 let hiddenCityNames=new Set();
 let selectedMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
 
@@ -213,6 +214,8 @@ async function refresh(){
   // never block the chart from appearing.
   const hiddenTask = api("/api/admin/users", {signal:AbortSignal.timeout(12000)}).then(users=>{
     hiddenCityNames = new Set((users||[]).flatMap(user=>user.cities||[]).filter(city=>city.status==="hidden").map(city=>String(city.name||"").trim()).filter(Boolean));
+    // Prioritize cities assigned to Superuser accounts in the Record Management picker.
+    superuserCityNames = new Set((users||[]).flatMap(user=>(user.cities||[]).filter(city=>city.status==="approved").map(city=>canonicalMarketName(city.name))).filter(Boolean).map(name=>name.toLocaleLowerCase("en")));
   }).catch(error=>{ console.warn("Hidden city status could not be loaded:",error.message); hiddenCityNames=new Set(); });
   const monthTask = hiddenTask.then(()=>loadMonth());
   try {
@@ -426,7 +429,7 @@ function editRecord(id){
 function renderTitleSuggestions(query=""){
  const box=$("#titleSuggestions");if(!box)return;
  const q=String(query||"").trim().toLocaleLowerCase("hi");
- const matches=cityNames.filter(name=>!q||name.toLocaleLowerCase("hi").includes(q)).slice(0,40);
+ const matches=cityNames.filter(name=>!q||name.toLocaleLowerCase("hi").includes(q)).sort((a,b)=>{const ap=superuserCityNames.has(canonicalMarketName(a).toLocaleLowerCase("en")),bp=superuserCityNames.has(canonicalMarketName(b).toLocaleLowerCase("en"));return ap!==bp?(ap?-1:1):a.localeCompare(b,"hi");}).slice(0,40);
  box.innerHTML=matches.map(name=>'<button type="button" class="city-suggestion" data-city-name="'+esc(name)+'">'+esc(name)+'</button>').join("")||'<div class="city-suggestion-empty">कोई मिलता-जुलता शहर नहीं मिला</div>';
  box.hidden=false;
 }
