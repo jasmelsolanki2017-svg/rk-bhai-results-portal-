@@ -2,9 +2,10 @@ name: Metro City Daily Result
 
 on:
   schedule:
-    # First attempt at 7:00 PM IST, then retry every 15 minutes until late night.
-    - cron: "30,45 13 * * *"
-    - cron: "*/15 14-18 * * *"
+    # First attempt at 7:00 PM IST, then retry every 10 minutes until 11:50 PM IST.
+    - cron: "30,40,50 13 * * *"
+    - cron: "*/10 14-17 * * *"
+    - cron: "0,10,20 18 * * *"
   workflow_dispatch:
 
 permissions:
