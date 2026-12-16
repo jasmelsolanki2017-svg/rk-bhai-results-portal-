@@ -30,6 +30,7 @@ function indiaParts(date = new Date()) {
 async function main() {
   if (!process.env.MONGODB_URI) throw new Error("MONGODB_URI secret is missing.");
   if (!process.env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN is missing.");
+
   const now = new Date();
   const indiaTime = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
@@ -44,30 +45,35 @@ async function main() {
     const { year, month, day } = indiaParts(now);
     const dayStart = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
     const dayEnd = new Date(dayStart.getTime() + 86400000);
-    const existing = await Result.findOne({
+    const dateFilter = {
       title: { $regex: "^\\s*metro(?:\\s+city)?\\s*$", $options: "i" },
-      resultDate: { $gte: dayStart, $lt: dayEnd }
-    }).select("_id resultText").lean();
+      resultDate: { $gte: dayStart, $lt: dayEnd },
+      deleted: { $ne: true }
+    };
 
-    if (existing) {
-      console.log("Metro City result already exists for India date", year + "-" + month + "-" + day, ":", existing.resultText);
-      return;
+    let existing = await Result.findOne(dateFilter).select("_id resultText published").lean();
+
+    if (!existing) {
+      const value = Math.floor(Math.random() * 100);
+      const resultText = String(value).padStart(2, "0");
+      existing = await Result.create({
+        title: "Metro City",
+        resultText,
+        resultDate: new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), 12)),
+        published: true,
+        deleted: false,
+        sourceUrl: "random-auto://metro-city/daily",
+        resultSource: "automatic",
+        ownerUserId: null,
+        cityId: null
+      });
+      console.log("Metro City random result created:", resultText, year + "-" + month + "-" + day);
+    } else if (!existing.published) {
+      await Result.updateOne({ _id: existing._id }, { $set: { published: true } });
+      console.log("Existing Metro City result was unpublished; published it:", existing.resultText);
+    } else {
+      console.log("Metro City result already published for India date", year + "-" + month + "-" + day, ":", existing.resultText);
     }
-
-    const value = Math.floor(Math.random() * 100) + 1;
-    const resultText = value === 100 ? "00" : String(value).padStart(2, "0");
-    const row = await Result.create({
-      title: "Metro City",
-      resultText,
-      resultDate: new Date(Date.UTC(Number(year), Number(month) - 1, Number(day), 12)),
-      published: true,
-      deleted: false,
-      sourceUrl: "random-auto://metro-city/daily",
-      resultSource: "automatic",
-      ownerUserId: null,
-      cityId: null
-    });
-    console.log("Metro City daily random result published:", resultText, year + "-" + month + "-" + day, "id:", String(row._id));
 
     const token = process.env.GITHUB_TOKEN;
     const repo = process.env.GITHUB_REPOSITORY || "jasmelsolanki2017-svg/rk-bhai-results-portal-";
