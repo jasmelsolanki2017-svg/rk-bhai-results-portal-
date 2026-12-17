@@ -157,7 +157,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     // Plays entered after the result cutoff remain pending for the next day.
     const resultDay = indiaDateFor(result?.resultDate);
     const marketTime = await getMarketTime(play?.market || result?.title);
-    if (!/^\\d{2}:\\d{2}$/.test(marketTime) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(resultDay)) return false;
+    if (!/^\d{2}:\d{2}$/.test(marketTime) || !/^\d{4}-\d{2}-\d{2}$/.test(resultDay)) return false;
     const cutoff = Date.parse(resultDay + "T" + marketTime + ":00+05:30");
     const playedAt = Date.parse(play?.createdAt || "");
     return Number.isFinite(cutoff) && Number.isFinite(playedAt) && playedAt < cutoff;
