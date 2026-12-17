@@ -162,8 +162,8 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     // have been published after the play was actually placed.
     const playDate = clean(play?.playDate || indiaDateFor(play?.createdAt));
     const resultDate = indiaDateFor(result?.resultDate);
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(playDate) ||
-        !/^\\d{4}-\\d{2}-\\d{2}$/.test(resultDate) ||
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(playDate) ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(resultDate) ||
         resultDate < playDate) return false;
     const playedAt = Date.parse(play?.createdAt || "");
     const publishedAt = resultPublishedAt(result);
