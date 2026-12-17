@@ -53,12 +53,6 @@
     },
     {
       "pass": "first_check",
-      "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
-      "status": 200,
-      "result": "date_not_recognized"
-    },
-    {
-      "pass": "first_check",
       "url": "https://sattafree.com/",
       "status": 200,
       "result": "dated_values_found",
@@ -79,6 +73,12 @@
     },
     {
       "pass": "first_check",
+      "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
+      "status": 200,
+      "result": "date_not_recognized"
+    },
+    {
+      "pass": "first_check",
       "url": "https://satta-king-fast.com/",
       "status": 403,
       "result": "fetch_failed"
@@ -91,6 +91,12 @@
     },
     {
       "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
+      "status": 200,
+      "result": "date_not_recognized"
+    },
+    {
+      "pass": "first_check",
       "url": "https://sattaking.live/",
       "status": 200,
       "result": "date_not_recognized"
@@ -98,18 +104,6 @@
     {
       "pass": "first_check",
       "url": "https://sattaking.live/game/gali/2026-12/",
-      "status": 200,
-      "result": "date_not_recognized"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
-      "status": 200,
-      "result": "date_not_recognized"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/gali/",
       "status": 200,
       "result": "date_not_recognized"
     },
@@ -162,6 +156,12 @@
     },
     {
       "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/gali/",
+      "status": 200,
+      "result": "date_not_recognized"
+    },
+    {
+      "pass": "first_check",
       "url": "https://satta.live/record_chart/gali_record_chart.php",
       "status": null,
       "result": "request_error",
@@ -189,5 +189,5 @@
   "aiSavedResults": {},
   "attempts": 20,
   "httpStatus": 200,
-  "checkedAt": "2026-12-17T04:02:47.359Z"
+  "checkedAt": "2026-12-17T04:04:25.485Z"
 }
