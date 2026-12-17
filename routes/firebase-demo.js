@@ -151,16 +151,16 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   const player = playerAuth;
   const noCache = (req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); };
   const marketFallback = { "disawar":"05:00", "desawar":"05:00", "ganganagar city":"20:20", "ganganagar":"20:20", "delhi bazar":"15:15", "shree ganesh":"16:45", "shri ganesh":"16:45", "faridabad":"18:20", "chandigarh city":"20:30", "chandigarh":"20:30", "ghaziabad":"22:05", "gali":"00:05", "metro":"19:00", "metro city":"19:00" };
+  function resultPublishedAt(result) {
+    return Date.parse(result?.publishedAt || result?.createdAt || "");
+  }
   async function isPlayEligibleForResult(play, result) {
-    // A play belongs to the result scheduled for that market/day only when it
-    // was placed before that day's scheduled result time (India timezone).
-    // Plays entered after the result cutoff remain pending for the next day.
-    const resultDay = indiaDateFor(result?.resultDate);
-    const marketTime = await getMarketTime(play?.market || result?.title);
-    if (!/^\d{2}:\d{2}$/.test(marketTime) || !/^\d{4}-\d{2}-\d{2}$/.test(resultDay)) return false;
-    const cutoff = Date.parse(resultDay + "T" + marketTime + ":00+05:30");
-    const playedAt = Date.parse(play?.createdAt || "");
-    return Number.isFinite(cutoff) && Number.isFinite(playedAt) && playedAt < cutoff;
+    // A play is settled by the first result for the same city published after
+    // the play was placed. Calendar dates and scheduled result times do not
+    // limit settlement; a next-day (or later) result is valid too.
+    const playedAt=Date.parse(play?.createdAt || "");
+    const publishedAt=resultPublishedAt(result);
+    return Number.isFinite(playedAt)&&Number.isFinite(publishedAt)&&playedAt<publishedAt;
   }
 
   async function getMarketTime(market) {
@@ -331,40 +331,29 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   });
 
   router.post("/settle", player, async (req,res) => {
-    // Gali plays are settled against the following calendar day's result.
-    const today=indiaDate(), yesterday=indiaDatePlusDays(today,-1);
-    const [todayRows,yesterdayRows]=await Promise.all([
-      read(playsRef().orderByChild("playDate").equalTo(today)),
-      read(playsRef().orderByChild("playDate").equalTo(yesterday))
+    // Check all of this player's pending plays; the result may arrive on any later date.
+    const [account,playerRows]=await Promise.all([
+      read(usersRef().child(req.demoPlayer.id)),
+      read(playsRef().orderByChild("playerId").equalTo(req.demoPlayer.id))
     ]);
-    const pending=[...list(todayRows),...list(yesterdayRows)]
-      .filter(x=>x.playerId===req.demoPlayer.id&&x.status==="PENDING"&&
-        (x.playDate===today||clean(x.market).toLowerCase()==="gali"))
-      .slice(0,200);
+    const pending=list(playerRows).filter(x=>x.status==="PENDING").slice(0,500);
     const markets=[...new Set(pending.map(x=>x.market))];
-    const results=markets.length?await Result.find({published:true,deleted:{$ne:true},title:{$in:markets}}).select("title resultText resultDate").lean():[];
+    const results=markets.length?await Result.find({published:true,deleted:{$ne:true},title:{$in:markets}}).select("title resultText resultDate createdAt publishedAt").lean():[];
     for(const play of pending){
-      const expectedDay=indiaDatePlusDays(play.playDate,clean(play.market).toLowerCase()==="gali"?1:0);
-      const result=results.find(x=>isSameMarket(x.title,play.market)&&indiaDateFor(x.resultDate)===expectedDay);
+      const result=results.filter(x=>isSameMarket(x.title,play.market)&&isPlayEligibleForResult(play,x))
+        .sort((a,b)=>resultPublishedAt(a)-resultPublishedAt(b))[0];
       if(result) await settleOne(play._id,play,result);
     }
-    const [account,currentRows]=await Promise.all([
+    const [updatedAccount,updatedRows]=await Promise.all([
       read(usersRef().child(req.demoPlayer.id)),
-      read(playsRef().orderByChild("playDate").equalTo(today))
+      read(playsRef().orderByChild("playerId").equalTo(req.demoPlayer.id))
     ]);
     res.setHeader("Cache-Control","no-store").json({
-      ok:true,walletPoints:Number(account?.walletPoints||0),
-      plays:list(currentRows).filter(x=>x.playerId===req.demoPlayer.id)
-        .sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,200)
+      ok:true,walletPoints:Number(updatedAccount?.walletPoints||0),
+      plays:list(updatedRows).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)).slice(0,200)
     });
   });
   function indiaDateFor(value){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(value));}
-  function indiaDatePlusDays(value,days){
-    const [year,month,day]=String(value||"").slice(0,10).split("-").map(Number);
-    if(!year||!month||!day)return "";
-    const date=new Date(Date.UTC(year,month-1,day+days));
-    return [date.getUTCFullYear(),String(date.getUTCMonth()+1).padStart(2,"0"),String(date.getUTCDate()).padStart(2,"0")].join("-");
-  }
   async function settleOne(key,p,result){
     const stamp=now(),pRef=usersRef().child(p.playerId),playRef=playsRef().child(key);
     const approvalSettings=await autoApprovalSettings();
@@ -1003,37 +992,34 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     res.json({ok:true,market:"Chandigarh City",date,player:{id:req.params.id,name:p.name},plays:detail,numbers:[...groups.values()],totals:{plays:plays.length,points:total,pendingPoints:pending,returnedPoints:returned,actualNet:net,settledPoints:plays.filter(x=>x.status!=="PENDING").reduce((s,x)=>s+Number(x.points||0),0)}});
   });
   async function settlePendingResults() {
-    // Full Firebase scan is performed only after an explicit Admin button click.
+    // Admin-triggered reconciliation: match each pending play with the first
+    // published result for that same market after its creation timestamp.
     const all=list(await read(playsRef()));
     const pending=all.filter(x=>x.status==="PENDING");
-    const groups=new Map();
-    for(const p of pending){const key=String(p.playDate)+"|"+String(p.market).toLowerCase();if(!groups.has(key))groups.set(key,{date:p.playDate,market:p.market,plays:[]});groups.get(key).plays.push(p);}
+    const markets=[...new Set(pending.map(x=>x.market))];
+    const results=markets.length?await Result.find({published:true,deleted:{$ne:true},title:{$in:markets}})
+      .select("title resultText resultDate createdAt publishedAt published deleted").lean():[];
     let settled=0,wins=0,losses=0,failed=0,unmatched=0;
-    for(const group of groups.values()){
-      const resultDay=indiaDatePlusDays(group.date,clean(group.market).toLowerCase()==="gali"?1:0);
-      const [year,month,day]=resultDay.split("-").map(Number);
-      const start=new Date(Date.UTC(year,month-1,day)-330*60000),end=new Date(start.getTime()+86400000);
-      const results=await Result.find({published:true,deleted:{$ne:true},resultDate:{$gte:start,$lt:end}}).select("title resultText resultDate published deleted").lean();
-      const result=results.find(row=>isSameMarket(row.title,group.market));
-      if(!result){unmatched+=group.plays.length;continue;}
-      for(const p of group.plays){
-        if (!(await isPlayEligibleForResult(p,result))) { unmatched++; continue; }
-        try{
-          await settleOne(p._id,p,result);
-          const row=await read(playsRef().child(p._id));
-          if(row&&row.status!=="PENDING"){settled++;if(row.status==="WIN")wins++;else losses++;}
-          else failed++;
-        }catch(error){failed++;console.error("Manual Demo settlement failed:",p._id,error.message);}
-      }
+    for(const p of pending){
+      const result=results.filter(row=>isSameMarket(row.title,p.market)&&isPlayEligibleForResult(p,row))
+        .sort((a,b)=>resultPublishedAt(a)-resultPublishedAt(b))[0];
+      if(!result){unmatched++;continue;}
+      try{
+        await settleOne(p._id,p,result);
+        const row=await read(playsRef().child(p._id));
+        if(row&&row.status!=="PENDING"){settled++;if(row.status==="WIN")wins++;else losses++;}
+        else failed++;
+      }catch(error){failed++;console.error("Manual Demo settlement failed:",p._id,error.message);}
     }
     return {settled,wins,losses,unmatched,failed,pendingAtStart:pending.length};
   }
 
   async function settleResult(result) {
-    if (!result || result.published !== true || result.deleted === true) return { settled: 0, wins: 0, losses: 0 };
-    const market=clean(result.title),resultDay=indiaDateFor(result.resultDate);
-    const playDay=indiaDatePlusDays(resultDay,clean(market).toLowerCase()==="gali"?-1:0);
-    const rows=list(await playsRef().orderByChild("playDate").equalTo(playDay));
+    if(!result||result.published!==true||result.deleted===true)return {settled:0,wins:0,losses:0};
+    const market=clean(result.title);
+    // Search pending plays for this market across all play dates. A play only
+    // qualifies if it was created before this result was actually published.
+    const rows=list(await read(playsRef()));
     const pending=[];
     for(const play of rows){
       if(isSameMarket(play.market,market)&&play.status==="PENDING"&&await isPlayEligibleForResult(play,result))pending.push(play);
