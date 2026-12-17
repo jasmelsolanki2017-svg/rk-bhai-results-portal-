@@ -1,11 +1,16 @@
 name: Metro City Daily Result
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/metro-city-daily.yml'
+      - 'scripts/metro-city-daily.js'
+      - 'scripts/public-snapshot.js'
   schedule:
-    # First attempt at 7:00 PM IST, then retry every 10 minutes until 11:50 PM IST.
-    - cron: "30,40,50 13 * * *"
-    - cron: "*/10 14-17 * * *"
-    - cron: "0,10,20 18 * * *"
+    # India 7:00 PM to 11:55 PM, every 5 minutes (UTC).
+    - cron: "*/5 13-17 * * *"
+    - cron: "0-25/5 18 * * *"
   workflow_dispatch:
 
 permissions:
