@@ -6,13 +6,6 @@
   "sourceDiagnostics": [
     {
       "pass": "first_check",
-      "url": "https://satta-king-gali.com/",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
-    },
-    {
-      "pass": "first_check",
       "url": "https://kingsofsatta.com/",
       "status": 200,
       "result": "dated_values_found",
@@ -50,6 +43,23 @@
       "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
       "status": 200,
       "result": "date_not_recognized"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://satta-king-gali.com/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Gali"
+      ],
+      "marketValues": {
+        "Gali": "99"
+      },
+      "marketParsers": {
+        "Gali": "same_row_explicit_today_yesterday_table"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
@@ -159,38 +169,54 @@
     },
     {
       "pass": "first_check",
-      "url": "https://satta-superfast.com/",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
-    },
-    {
-      "pass": "first_check",
       "url": "https://www.realsattaking.com/",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Gali"
+      ],
+      "marketValues": {
+        "Gali": "99"
+      },
+      "marketParsers": {
+        "Gali": "exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
       "url": "https://www.faridabadlucky.com/chart/new-disawar/2026-12",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Gali"
+      ],
+      "marketValues": {
+        "Gali": "99"
+      },
+      "marketParsers": {
+        "Gali": "exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
       "url": "https://satta-fast.com/satta-king-chart-december-2026",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Gali"
+      ],
+      "marketValues": {
+        "Gali": "99"
+      },
+      "marketParsers": {
+        "Gali": "satta_fast_exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
@@ -205,7 +231,145 @@
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/gali/",
+      "url": "https://satta-superfast.com/",
+      "result": "satta_superfast_parser_trace",
+      "market": "Disawar",
+      "targetDate": "2026-12-18",
+      "parsedValue": null,
+      "trace": [
+        {
+          "market": "DISAWAR",
+          "targetDate": "2026-12-18",
+          "selectedColumn": "TODAY",
+          "selectedValue": null,
+          "rowCells": [
+            "DISAWAR",
+            "05 05 AM",
+            "RECORD CHART",
+            "52",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "pass": "first_check",
+      "url": "https://satta-superfast.com/",
+      "result": "satta_superfast_parser_trace",
+      "market": "Faridabad",
+      "targetDate": "2026-12-18",
+      "parsedValue": null,
+      "trace": [
+        {
+          "market": "FARIDABAD",
+          "targetDate": "2026-12-18",
+          "selectedColumn": "TODAY",
+          "selectedValue": null,
+          "rowCells": [
+            "FARIDABAD",
+            "06 00 PM",
+            "RECORD CHART",
+            "92",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "pass": "first_check",
+      "url": "https://satta-superfast.com/",
+      "result": "satta_superfast_parser_trace",
+      "market": "Ghaziabad",
+      "targetDate": "2026-12-18",
+      "parsedValue": null,
+      "trace": [
+        {
+          "market": "GHAZIABAD",
+          "targetDate": "2026-12-18",
+          "selectedColumn": "TODAY",
+          "selectedValue": null,
+          "rowCells": [
+            "GHAZIABAD",
+            "08 30 PM",
+            "RECORD CHART",
+            "61",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "pass": "first_check",
+      "url": "https://satta-superfast.com/",
+      "result": "satta_superfast_parser_trace",
+      "market": "Gali",
+      "targetDate": "2026-12-17",
+      "parsedValue": "99",
+      "trace": [
+        {
+          "market": "GALI",
+          "targetDate": "2026-12-17",
+          "selectedColumn": "YESTERDAY",
+          "selectedValue": "99",
+          "rowCells": [
+            "GALI",
+            "11 30 PM",
+            "RECORD CHART",
+            "99",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "pass": "first_check",
+      "url": "https://satta-superfast.com/",
+      "result": "satta_superfast_parser_trace",
+      "market": "Delhi Bazar",
+      "targetDate": "2026-12-18",
+      "parsedValue": null,
+      "trace": [
+        {
+          "market": "DELHI BAZAR",
+          "targetDate": "2026-12-18",
+          "selectedColumn": "TODAY",
+          "selectedValue": null,
+          "rowCells": [
+            "DELHI BAZAR",
+            "03 00 PM",
+            "RECORD CHART",
+            "83",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "pass": "first_check",
+      "url": "https://satta-superfast.com/",
+      "result": "satta_superfast_parser_trace",
+      "market": "Shree Ganesh",
+      "targetDate": "2026-12-18",
+      "parsedValue": null,
+      "trace": [
+        {
+          "market": "SHRI GANESH",
+          "targetDate": "2026-12-18",
+          "selectedColumn": "TODAY",
+          "selectedValue": null,
+          "rowCells": [
+            "SHRI GANESH",
+            "04 30 PM",
+            "RECORD CHART",
+            "19",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "pass": "first_check",
+      "url": "https://satta-superfast.com/",
       "status": 200,
       "result": "dated_values_found",
       "marketsFound": [
@@ -215,7 +379,41 @@
         "Gali": "99"
       },
       "marketParsers": {
-        "Gali": "dedicated_yearly_month_grid"
+        "Gali": "satta_superfast_exact_market_today_yesterday_table"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Gali"
+      ],
+      "marketValues": {
+        "Gali": "99"
+      },
+      "marketParsers": {
+        "Gali": "exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://satta.live/record_chart/gali_record_chart.php",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Gali"
+      ],
+      "marketValues": {
+        "Gali": "99"
+      },
+      "marketParsers": {
+        "Gali": "exact_date_monthly_chart"
       },
       "ambiguousValues": [],
       "parser": "exact_date_monthly_chart_or_same_row_dated_table"
@@ -244,14 +442,24 @@
     },
     {
       "pass": "first_check",
-      "url": "https://satta.live/record_chart/gali_record_chart.php",
-      "status": null,
-      "result": "request_error",
-      "message": "The operation was aborted due to timeout"
+      "url": "https://1xsatta.today/record-chart/gali/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Gali"
+      ],
+      "marketValues": {
+        "Gali": "99"
+      },
+      "marketParsers": {
+        "Gali": "dedicated_yearly_month_grid"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
     }
   ],
   "aiSavedResults": {},
   "attempts": 20,
   "httpStatus": 200,
-  "checkedAt": "2026-12-17T21:03:39.474Z"
+  "checkedAt": "2026-12-17T21:05:04.374Z"
 }
