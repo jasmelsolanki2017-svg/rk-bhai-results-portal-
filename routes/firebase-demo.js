@@ -132,6 +132,46 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     if (before === null || before === undefined) return { committed: false, snapshot: { val: () => null } };
     return ref.transaction(current => updater(current === null ? before : current));
   };
+  // One mutually-exclusive wallet credit per Play (WIN reward OR refund).
+  // The ledger uses a stable transaction key and create-if-absent semantics.
+  async function creditPlayOnce({ playerId, playId, kind, amount, reason }) {
+    if (!["settlement", "refund"].includes(kind)) throw new Error("Invalid Demo Play credit type");
+    if (!Number.isSafeInteger(amount) || amount < 0) throw new Error("Invalid Demo Play credit amount");
+    const walletRef = usersRef().child(playerId), walletBefore = await read(walletRef);
+    if (!walletBefore) throw new Error("Demo wallet missing for Play credit");
+    const createdAt = now();
+    const credit = await walletRef.transaction(current => {
+      const account = current === null ? walletBefore : current;
+      if (!account) return;
+      const processed = account.processedPlayIds || {};
+      const existing = processed[playId];
+      if (existing) return account;
+      // Respect markers written by older versions before introducing the unified marker.
+      if (account.settledPlayIds?.[playId] || account.refundedPlayIds?.[playId]) return account;
+      return {
+        ...account,
+        walletPoints: Number(account.walletPoints || 0) + amount,
+        processedPlayIds: { ...processed, [playId]: { kind, amount, createdAt } },
+        ...(kind === "settlement" ? { settledPlayIds: { ...(account.settledPlayIds || {}), [playId]: true } } : { refundedPlayIds: { ...(account.refundedPlayIds || {}), [playId]: true } })
+      };
+    });
+    if (!credit.committed) throw new Error("Demo wallet credit transaction failed");
+    const account = credit.snapshot.val();
+    const processed = account?.processedPlayIds?.[playId];
+    const legacySameKind = kind === "settlement" ? account?.settledPlayIds?.[playId] : account?.refundedPlayIds?.[playId];
+    const legacyOtherKind = kind === "settlement" ? account?.refundedPlayIds?.[playId] : account?.settledPlayIds?.[playId];
+    if (legacyOtherKind || (processed && (processed.kind !== kind || Number(processed.amount) !== amount))) {
+      throw new Error("Demo Play already has a different wallet outcome; refusing duplicate credit");
+    }
+    const ledgerKey = (kind === "settlement" ? "settlement_" : "refund_") + playId;
+    const ledgerRef = txRef().child(ledgerKey);
+    const ledger = await ledgerRef.transaction(current => current || {
+      playerId, type: "CREDIT", amount, reason, createdAt,
+      ...timestampIndexFields(playerId, createdAt), playId, creditKind: kind
+    });
+    if (!ledger.committed || !ledger.snapshot.val()) throw new Error("Demo wallet ledger write failed");
+    return { credited: !!processed || !legacySameKind, walletPoints: Number(account?.walletPoints || 0), ledgerKey };
+  };
   async function playerAuth(req, res, next) {
     try {
       const header = String(req.get("Authorization") || "");
@@ -378,20 +418,8 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     // Manual mode keeps the existing Admin-review-before-settlement behavior.
     // Unreviewed / pending review plays are automatically rejected and refunded.
     if(p.adminReviewStatus!=="OK"){
-      const walletBefore=await read(pRef);
-      if(!walletBefore)throw new Error("Demo wallet auto-refund user missing");
       const amount=Number(p.totalPoints??p.points??(Array.isArray(p.selections)?p.selections.reduce((sum,x)=>sum+Number(x.points||0),0):0));
-      if(!Number.isSafeInteger(amount)||amount<0)throw new Error("Invalid Demo play refund amount");
-      const refund=await pRef.transaction(current=>{
-        const account=current===null?walletBefore:current;if(!account)return;
-        const refunded=account.refundedPlayIds||{};
-        if(refunded[key])return account;
-        return {...account,walletPoints:Number(account.walletPoints||0)+amount,refundedPlayIds:{...refunded,[key]:true}};
-      });
-      if(!refund.committed)throw new Error("Demo wallet auto-refund transaction failed");
-      if(!walletBefore.refundedPlayIds?.[key]&&refund.snapshot.val()?.refundedPlayIds?.[key]){
-        await txRef().child("refund_"+key).set({playerId:p.playerId,type:"CREDIT",amount,reason:"Auto NOT OK refund · Admin approval pending · "+p.market,createdAt:stamp,...timestampIndexFields(p.playerId,stamp)});
-      }
+      await creditPlayOnce({playerId:p.playerId,playId:key,kind:"refund",amount,reason:"Auto NOT OK refund · Admin approval pending · "+p.market});
       const rejectedSelections=(Array.isArray(p.selections)?p.selections:[]).map(x=>({...x,status:"NOT OK",result:String(result.resultText||"")}));
       await playRef.transaction(current=>current&&current.status==="PENDING"?{...current,selections:rejectedSelections,status:"NOT OK",adminReviewStatus:"NOT OK",adminReviewReason:"AUTO_REJECTED_NO_ADMIN_OK",result:String(result.resultText||""),refundedPoints:amount,resolvedAt:stamp}:current);
       return;
@@ -405,14 +433,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const reward=evaluated.reduce((sum,x)=>sum+Number(x.reward||0),0),stake=evaluated.reduce((sum,x)=>sum+Number(x.points||0),0);
     const allDone=evaluated.every(x=>x.status!=="PENDING"),status=allDone?(evaluated.some(x=>x.status==="WIN")?"WIN":"NO MATCH"):"PENDING";
     if(reward){
-      const walletBefore=await read(pRef);if(!walletBefore)throw new Error("Demo wallet settlement user missing");
-      const wallet=await pRef.transaction(current=>{
-        const account=current===null?walletBefore:current;if(!account)return;
-        const settled=account.settledPlayIds||{};if(settled[key])return account;
-        return {...account,walletPoints:Number(account.walletPoints||0)+reward,settledPlayIds:{...settled,[key]:true}};
-      });
-      if(!wallet.committed)throw new Error("Demo wallet settlement transaction failed");
-      await txRef().child("settlement_"+key).set({playerId:p.playerId,type:"CREDIT",amount:reward,reason:"Winning reward · "+p.market+" · "+evaluated.filter(x=>x.status==="WIN").map(x=>x.playType==="LINE"?"Line "+x.lineDigit:x.number).join(", "),createdAt:stamp,...timestampIndexFields(p.playerId,stamp)});
+      await creditPlayOnce({playerId:p.playerId,playId:key,kind:"settlement",amount:reward,reason:"Winning reward · "+p.market+" · "+evaluated.filter(x=>x.status==="WIN").map(x=>x.playType==="LINE"?"Line "+x.lineDigit:x.number).join(", ")});
     }
     await playRef.transaction(current=>current&&current.status==="PENDING"?{...current,selections:evaluated.map(({reward,...x})=>x),status,result:String(result.resultText||""),rewardPoints:reward,resolvedAt:stamp}:current);
   }
