@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-12-17T11:33:14.450Z",
-  "syncCheckedAt": "2026-12-17T11:32:32.375Z",
+  "generatedAt": "2026-12-17T11:34:56.135Z",
+  "syncCheckedAt": "2026-12-17T11:34:11.130Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -21,18 +21,11 @@
         "83"
       ],
       "parserDomains": [
-        "sattafree.com",
         "kingsofsatta.com",
-        "galidisawer.com"
+        "galidisawer.com",
+        "sattafree.com"
       ],
       "parserObservations": [
-        {
-          "value": "83",
-          "host": "sattafree.com",
-          "url": "https://sattafree.com/",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
         {
           "value": "83",
           "host": "kingsofsatta.com",
@@ -44,6 +37,13 @@
           "value": "83",
           "host": "galidisawer.com",
           "url": "https://galidisawer.com/",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "83",
+          "host": "sattafree.com",
+          "url": "https://sattafree.com/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         }
@@ -58,19 +58,11 @@
         "52"
       ],
       "parserDomains": [
-        "sattafree.com",
         "kingsofsatta.com",
         "galidisawer.com",
-        "satta-king-fast.com"
+        "sattafree.com"
       ],
       "parserObservations": [
-        {
-          "value": "52",
-          "host": "sattafree.com",
-          "url": "https://sattafree.com/",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
         {
           "value": "52",
           "host": "kingsofsatta.com",
@@ -87,8 +79,8 @@
         },
         {
           "value": "52",
-          "host": "satta-king-fast.com",
-          "url": "https://satta-king-fast.com/",
+          "host": "sattafree.com",
+          "url": "https://sattafree.com/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         }
@@ -103,19 +95,11 @@
         "35"
       ],
       "parserDomains": [
-        "sattafree.com",
         "kingsofsatta.com",
         "galidisawer.com",
-        "satta-king-fast.com"
+        "sattafree.com"
       ],
       "parserObservations": [
-        {
-          "value": "35",
-          "host": "sattafree.com",
-          "url": "https://sattafree.com/",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
         {
           "value": "35",
           "host": "kingsofsatta.com",
@@ -132,8 +116,8 @@
         },
         {
           "value": "35",
-          "host": "satta-king-fast.com",
-          "url": "https://satta-king-fast.com/",
+          "host": "sattafree.com",
+          "url": "https://sattafree.com/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         }
@@ -148,10 +132,17 @@
         "19"
       ],
       "parserDomains": [
-        "sattafree.com",
-        "kingsofsatta.com"
+        "kingsofsatta.com",
+        "sattafree.com"
       ],
       "parserObservations": [
+        {
+          "value": "19",
+          "host": "kingsofsatta.com",
+          "url": "https://kingsofsatta.com/",
+          "parser": "same_row_explicit_today_yesterday_table",
+          "pass": "first_check"
+        },
         {
           "value": "19",
           "host": "sattafree.com",
@@ -164,13 +155,6 @@
           "host": "sattafree.com",
           "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
           "parser": "date_result_history_table",
-          "pass": "first_check"
-        },
-        {
-          "value": "19",
-          "host": "kingsofsatta.com",
-          "url": "https://kingsofsatta.com/",
-          "parser": "same_row_explicit_today_yesterday_table",
           "pass": "first_check"
         }
       ],
