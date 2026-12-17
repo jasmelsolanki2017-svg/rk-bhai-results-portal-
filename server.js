@@ -263,6 +263,7 @@ const ResultSchema = new mongoose.Schema({
   resultText: { type: String, required: true, trim: true, maxlength: 300 },
   resultDate: { type: Date, required: true },
   published: { type: Boolean, default: false },
+  publishedAt: { type: Date, default: null, index: true },
   deleted: { type: Boolean, default: false },
   sourceUrl: { type: String, default: "" },
   resultSource: { type: String, enum: ["manual", "automatic"], default: "manual", index: true },
@@ -1406,7 +1407,7 @@ app.post("/api/user/results", userOnly, async (req, res) => {
   const dayEnd = new Date(dayStart.getTime() + 86400000);
   const duplicate = await Result.exists({ cityId: city._id, deleted: { $ne: true }, resultDate: { $gte: dayStart, $lt: dayEnd } });
   if (duplicate) return res.status(409).json({ error: "इस शहर की इस तारीख का परिणाम पहले से मौजूद है। पुराने रिकॉर्ड को edit करें।" });
-  const row = await Result.create({ title: city.cityName, resultText, resultDate, sourceUrl: String(req.body?.sourceUrl || "").slice(0, 500), published: true, ownerUserId: req.portalUserId, cityId: city._id });
+  const row = await Result.create({ title: city.cityName, resultText, resultDate, sourceUrl: String(req.body?.sourceUrl || "").slice(0, 500), published: true, publishedAt: new Date(), ownerUserId: req.portalUserId, cityId: city._id });
   let demoSettlement = { settled: 0, wins: 0, losses: 0 };
   try { demoSettlement = await settleDemoPlaysForResult(row); } catch (settleError) { console.error("Demo settlement after user result publish failed:", settleError.message); }
   if (row.published === true && row.deleted !== true) {
@@ -1811,7 +1812,8 @@ app.post("/api/admin/results", adminOnly, async (req, res) => {
   const ownerCity = approvedCities.find(city => String(city.cityName).trim().toLocaleLowerCase("en") === cleanTitle.toLocaleLowerCase("en"));
   const row = await Result.create({
     title: cleanTitle, resultText, resultDate,
-    published: published === true, sourceUrl: sourceUrl || "", resultSource: "manual",
+    published: published === true, publishedAt: published === true ? new Date() : null,
+    sourceUrl: sourceUrl || "", resultSource: "manual",
     ...(ownerCity ? { ownerUserId: ownerCity.userId, cityId: ownerCity._id } : {})
   });
   // Return the saved result immediately; notifications, settlement and snapshot
@@ -1867,7 +1869,7 @@ app.post("/api/admin/results/bulk-import", adminOnly, async (req, res) => {
     const ownerCity = approvedCities.find(city => String(city.cityName || "").trim().toLocaleLowerCase("en") === wantedTitle);
     const toInsert = normalized.filter(item => !existingDates.has(item.dateText)).map(item => ({
       title: cleanTitle, resultText: item.resultText, resultDate: item.resultDate,
-      published, sourceUrl: "", resultSource: "manual",
+      published, publishedAt: published ? new Date() : null, sourceUrl: "", resultSource: "manual",
       ...(ownerCity ? { ownerUserId: ownerCity.userId, cityId: ownerCity._id } : {})
     }));
     const inserted = toInsert.length ? await Result.insertMany(toInsert, { ordered: true }) : [];
@@ -1931,6 +1933,8 @@ app.patch("/api/admin/results/:id", adminOnly, async (req, res) => {
     allowed.ownerUserId = ownerCity.userId;
     allowed.cityId = ownerCity._id;
   }
+  if (allowed.published === true && existing.published !== true) allowed.publishedAt = new Date();
+  if (allowed.published === false) allowed.publishedAt = null;
   const row = await Result.findByIdAndUpdate(req.params.id, allowed, { new: true, runValidators: true });
   if (!row) return res.status(404).json({ error: "Record not found" });
   // Keep the edit response fast; run external/secondary work after responding.
@@ -2400,6 +2404,7 @@ async function generateMetroCityDailyRandomResult() {
       resultText,
       resultDate,
       published: true,
+      publishedAt: new Date(),
       deleted: false,
       sourceUrl: "random-auto://metro-city/daily",
       resultSource: "automatic",
