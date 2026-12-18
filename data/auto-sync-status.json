@@ -13,35 +13,6 @@
     },
     {
       "pass": "first_check",
-      "url": "https://kingsofsatta.com/",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Disawar",
-        "Faridabad",
-        "Ghaziabad",
-        "Delhi Bazar",
-        "Shree Ganesh"
-      ],
-      "marketValues": {
-        "Disawar": "52",
-        "Faridabad": "29",
-        "Ghaziabad": "29",
-        "Delhi Bazar": "95",
-        "Shree Ganesh": "70"
-      },
-      "marketParsers": {
-        "Disawar": "same_row_explicit_today_yesterday_table",
-        "Faridabad": "same_row_explicit_today_yesterday_table",
-        "Ghaziabad": "same_row_explicit_today_yesterday_table",
-        "Delhi Bazar": "same_row_explicit_today_yesterday_table",
-        "Shree Ganesh": "same_row_explicit_today_yesterday_table"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
       "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
       "status": 200,
       "result": "dated_values_found",
@@ -88,6 +59,35 @@
     },
     {
       "pass": "first_check",
+      "url": "https://kingsofsatta.com/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Disawar",
+        "Faridabad",
+        "Ghaziabad",
+        "Delhi Bazar",
+        "Shree Ganesh"
+      ],
+      "marketValues": {
+        "Disawar": "52",
+        "Faridabad": "29",
+        "Ghaziabad": "29",
+        "Delhi Bazar": "95",
+        "Shree Ganesh": "70"
+      },
+      "marketParsers": {
+        "Disawar": "same_row_explicit_today_yesterday_table",
+        "Faridabad": "same_row_explicit_today_yesterday_table",
+        "Ghaziabad": "same_row_explicit_today_yesterday_table",
+        "Delhi Bazar": "same_row_explicit_today_yesterday_table",
+        "Shree Ganesh": "same_row_explicit_today_yesterday_table"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
       "url": "https://galidisawer.com/",
       "status": 200,
       "result": "dated_values_found",
@@ -118,12 +118,49 @@
     {
       "pass": "first_check",
       "url": "https://satta-king-fast.com/",
-      "status": 403,
-      "result": "fetch_failed"
+      "result": "deepseek_fallback",
+      "aiProvider": "coarena",
+      "aiModel": "deepseek-v4-1-flash-1017",
+      "aiRequestedMarkets": [
+        "Gali"
+      ],
+      "aiReason": "coarena_http_503",
+      "aiMarketsFound": [],
+      "aiMarketValues": {},
+      "detail": "{\"error\":\"maintenance_mode\",\"message\":\"CoArena is in maintenance mode. Please try again later.\"}"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://satta-king-fast.com/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Disawar",
+        "Faridabad",
+        "Ghaziabad"
+      ],
+      "marketValues": {
+        "Disawar": "52",
+        "Faridabad": "29",
+        "Ghaziabad": "29"
+      },
+      "marketParsers": {
+        "Disawar": "exact_date_monthly_chart",
+        "Faridabad": "exact_date_monthly_chart",
+        "Ghaziabad": "exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
       "url": "https://1xsatta.today/",
+      "status": 200,
+      "result": "date_not_recognized"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/disawar/",
       "status": 200,
       "result": "date_not_recognized"
     },
@@ -141,9 +178,38 @@
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/disawar/",
-      "status": 200,
-      "result": "date_not_recognized"
+      "url": "https://satta-superfast.com/",
+      "status": null,
+      "result": "request_error",
+      "message": "fetch failed"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://www.faridabadlucky.com/chart/new-disawar/2026-12",
+      "status": null,
+      "result": "request_error",
+      "message": "fetch failed"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://www.realsattaking.com/",
+      "status": null,
+      "result": "request_error",
+      "message": "fetch failed"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
+      "status": null,
+      "result": "request_error",
+      "message": "fetch failed"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://satta-fast.com/satta-king-chart-december-2026",
+      "status": null,
+      "result": "request_error",
+      "message": "fetch failed"
     },
     {
       "pass": "first_check",
@@ -159,44 +225,9 @@
     },
     {
       "pass": "first_check",
-      "url": "https://satta-superfast.com/",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://www.realsattaking.com/",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://www.faridabadlucky.com/chart/new-disawar/2026-12",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://satta-fast.com/satta-king-chart-december-2026",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
-    },
-    {
-      "pass": "first_check",
       "url": "https://1xsatta.today/record-chart/faridabad/",
       "status": 200,
       "result": "date_not_recognized"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
     },
     {
       "pass": "first_check",
@@ -237,35 +268,6 @@
     },
     {
       "pass": "repeat_number_recheck",
-      "url": "https://kingsofsatta.com/",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Disawar",
-        "Faridabad",
-        "Ghaziabad",
-        "Delhi Bazar",
-        "Shree Ganesh"
-      ],
-      "marketValues": {
-        "Disawar": "52",
-        "Faridabad": "29",
-        "Ghaziabad": "29",
-        "Delhi Bazar": "95",
-        "Shree Ganesh": "70"
-      },
-      "marketParsers": {
-        "Disawar": "same_row_explicit_today_yesterday_table",
-        "Faridabad": "same_row_explicit_today_yesterday_table",
-        "Ghaziabad": "same_row_explicit_today_yesterday_table",
-        "Delhi Bazar": "same_row_explicit_today_yesterday_table",
-        "Shree Ganesh": "same_row_explicit_today_yesterday_table"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
-    },
-    {
-      "pass": "repeat_number_recheck",
       "url": "https://sattafree.com/",
       "status": 200,
       "result": "dated_values_found",
@@ -289,6 +291,35 @@
         "Ghaziabad": "exact_date_monthly_chart",
         "Delhi Bazar": "exact_date_monthly_chart",
         "Shree Ganesh": "exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "repeat_number_recheck",
+      "url": "https://kingsofsatta.com/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Disawar",
+        "Faridabad",
+        "Ghaziabad",
+        "Delhi Bazar",
+        "Shree Ganesh"
+      ],
+      "marketValues": {
+        "Disawar": "52",
+        "Faridabad": "29",
+        "Ghaziabad": "29",
+        "Delhi Bazar": "95",
+        "Shree Ganesh": "70"
+      },
+      "marketParsers": {
+        "Disawar": "same_row_explicit_today_yesterday_table",
+        "Faridabad": "same_row_explicit_today_yesterday_table",
+        "Ghaziabad": "same_row_explicit_today_yesterday_table",
+        "Delhi Bazar": "same_row_explicit_today_yesterday_table",
+        "Shree Ganesh": "same_row_explicit_today_yesterday_table"
       },
       "ambiguousValues": [],
       "parser": "exact_date_monthly_chart_or_same_row_dated_table"
@@ -325,24 +356,43 @@
     {
       "pass": "repeat_number_recheck",
       "url": "https://satta-king-fast.com/",
-      "status": 403,
-      "result": "fetch_failed"
+      "result": "deepseek_fallback",
+      "aiProvider": "coarena",
+      "aiModel": "deepseek-v4-1-flash-1017",
+      "aiRequestedMarkets": [
+        "Gali"
+      ],
+      "aiReason": "coarena_http_503",
+      "aiMarketsFound": [],
+      "aiMarketValues": {},
+      "detail": "{\"error\":\"maintenance_mode\",\"message\":\"CoArena is in maintenance mode. Please try again later.\"}"
+    },
+    {
+      "pass": "repeat_number_recheck",
+      "url": "https://satta-king-fast.com/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Disawar",
+        "Faridabad",
+        "Ghaziabad"
+      ],
+      "marketValues": {
+        "Disawar": "52",
+        "Faridabad": "29",
+        "Ghaziabad": "29"
+      },
+      "marketParsers": {
+        "Disawar": "exact_date_monthly_chart",
+        "Faridabad": "exact_date_monthly_chart",
+        "Ghaziabad": "exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
     },
     {
       "pass": "repeat_number_recheck",
       "url": "https://1xsatta.today/",
-      "status": 200,
-      "result": "date_not_recognized"
-    },
-    {
-      "pass": "repeat_number_recheck",
-      "url": "https://sattaking.live/game/gali/2026-12/",
-      "status": 200,
-      "result": "date_not_recognized"
-    },
-    {
-      "pass": "repeat_number_recheck",
-      "url": "https://sattaking.live/",
       "status": 200,
       "result": "date_not_recognized"
     },
@@ -354,14 +404,25 @@
     },
     {
       "pass": "repeat_number_recheck",
-      "url": "https://satta-superfast.com/",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
+      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
+      "status": 200,
+      "result": "date_not_recognized"
     },
     {
       "pass": "repeat_number_recheck",
-      "url": "https://www.realsattaking.com/",
+      "url": "https://sattaking.live/",
+      "status": 200,
+      "result": "date_not_recognized"
+    },
+    {
+      "pass": "repeat_number_recheck",
+      "url": "https://sattaking.live/game/gali/2026-12/",
+      "status": 200,
+      "result": "date_not_recognized"
+    },
+    {
+      "pass": "repeat_number_recheck",
+      "url": "https://satta-superfast.com/",
       "status": null,
       "result": "request_error",
       "message": "fetch failed"
@@ -382,16 +443,17 @@
     },
     {
       "pass": "repeat_number_recheck",
-      "url": "https://satta-fast.com/satta-king-chart-december-2026",
+      "url": "https://www.realsattaking.com/",
       "status": null,
       "result": "request_error",
       "message": "fetch failed"
     },
     {
       "pass": "repeat_number_recheck",
-      "url": "https://1xsatta.today/record-chart/faridabad/",
-      "status": 200,
-      "result": "date_not_recognized"
+      "url": "https://satta-fast.com/satta-king-chart-december-2026",
+      "status": null,
+      "result": "request_error",
+      "message": "fetch failed"
     },
     {
       "pass": "repeat_number_recheck",
@@ -401,7 +463,7 @@
     },
     {
       "pass": "repeat_number_recheck",
-      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
+      "url": "https://1xsatta.today/record-chart/faridabad/",
       "status": 200,
       "result": "date_not_recognized"
     },
@@ -427,7 +489,8 @@
       "candidateSources": [
         "https://kingsofsatta.com/",
         "https://sattafree.com/",
-        "https://galidisawer.com/"
+        "https://galidisawer.com/",
+        "https://satta-king-fast.com/"
       ]
     },
     {
@@ -439,7 +502,8 @@
       "candidateSources": [
         "https://kingsofsatta.com/",
         "https://sattafree.com/",
-        "https://galidisawer.com/"
+        "https://galidisawer.com/",
+        "https://satta-king-fast.com/"
       ]
     },
     {
@@ -451,7 +515,8 @@
       "candidateSources": [
         "https://kingsofsatta.com/",
         "https://sattafree.com/",
-        "https://galidisawer.com/"
+        "https://galidisawer.com/",
+        "https://satta-king-fast.com/"
       ]
     },
     {
@@ -482,5 +547,5 @@
   "aiSavedResults": {},
   "attempts": 40,
   "httpStatus": 200,
-  "checkedAt": "2026-12-18T18:24:20.958Z"
+  "checkedAt": "2026-12-18T18:26:16.759Z"
 }
