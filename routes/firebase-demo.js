@@ -145,7 +145,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       if (!account) return;
       const processed = account.processedPlayIds || {};
       const existing = processed[playId];
-      if (existing) return account;
+      if (existing && existing.kind !== "reversed") return account;
       // Respect markers written by older versions before introducing the unified marker.
       if (account.settledPlayIds?.[playId] || account.refundedPlayIds?.[playId]) return account;
       return {
