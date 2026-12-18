@@ -1110,6 +1110,44 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const detail=plays.flatMap(play=>{const items=Array.isArray(play.selections)&&play.selections.length?play.selections:[play];return items.map(x=>{const line=x.playType==="LINE",n=line?String(x.lineDigit):String(x.number),label=line?"Line "+n:"Number "+n,stake=Number(x.points??play.points??0),reward=x.status==="WIN"?stake*Number(line?(x.lineRate??play.lineRate??9.7):(x.numberRate??play.numberRate??97)):0;total+=stake;if(x.status==="PENDING")pending+=stake;returned+=reward;if(x.status==="WIN")net+=reward-stake;else if(x.status==="NO MATCH")net-=stake;const key=(line?"L":"N")+n;if(!groups.has(key))groups.set(key,{label,number:n,playType:line?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,returnPoints:0,plays:0});const g=groups.get(key);g.totalPoints+=stake;g.plays++;g.returnPoints+=stake*Number(line?(x.lineRate??play.lineRate??9.7):(x.numberRate??play.numberRate??97));if(x.status==="PENDING")g.pendingPoints+=stake;return {...play,...x,_id:play._id,label,reward,net:x.status==="PENDING"?null:reward-stake};});});
     res.json({ok:true,market:"Chandigarh City",date,player:{id:req.params.id,name:p.name},plays:detail,numbers:[...groups.values()],totals:{plays:plays.length,points:total,pendingPoints:pending,returnedPoints:returned,actualNet:net,settledPoints:plays.filter(x=>x.status!=="PENDING").reduce((s,x)=>s+Number(x.points||0),0)}});
   });
+  async function loadGitHubSnapshotResults(pending) {
+    const repo = process.env.GITHUB_REPO || "jasmelsolanki2017-svg/rk-bhai-results-portal-";
+    const base = "https://raw.githubusercontent.com/" + repo + "/public-data/data/";
+    const files = new Set(["recent-results.json"]);
+    for (const play of pending) {
+      const dateText = clean(play.playDate || indiaDateFor(play.createdAt));
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateText)) continue;
+      const date = new Date(dateText + "T12:00:00Z");
+      for (const offset of [0, 1]) {
+        const day = new Date(date.getTime() + offset * 86400000);
+        files.add("monthly/" + day.toISOString().slice(0, 7) + ".json");
+      }
+    }
+    const snapshots = [];
+    for (const file of files) {
+      try {
+        const response = await fetch(base + file, { headers: { "Accept": "application/json", "Cache-Control": "no-cache" } });
+        if (!response.ok) continue;
+        const payload = await response.json();
+        const generatedAt = Date.parse(payload?.generatedAt || "");
+        // A stale static file must never authorize a wallet settlement.
+        if (!Number.isFinite(generatedAt) || Date.now() - generatedAt > 30 * 60 * 1000 || generatedAt > Date.now() + 60 * 1000) continue;
+        if (Array.isArray(payload?.results)) snapshots.push(...payload.results);
+      } catch (error) {
+        console.warn("GitHub result snapshot read failed:", file, error?.message || error);
+      }
+    }
+    return snapshots
+      .filter(row => row && row.title && row.resultText && row.resultDate && row.publishedAt)
+      .map(row => ({
+        ...row,
+        published: true,
+        deleted: false,
+        resultDate: row.resultDate,
+        publishedAt: row.publishedAt
+      }));
+  }
+
   async function settlePendingResults() {
     // Admin-triggered reconciliation: match each pending play with the first
     // published result for that same market after its creation timestamp.
@@ -1130,8 +1168,17 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const titlePatterns=resultMarketNames.map(name=>new RegExp("^\\s*"+name+"\\s*$","i"));
     const earliestPlayDate=pending.map(play=>clean(play.playDate||indiaDateFor(play.createdAt))).filter(value=>/^\\d{4}-\\d{2}-\\d{2}$/.test(value)).sort()[0];
     const resultDateFloor=earliestPlayDate?new Date(earliestPlayDate+"T00:00:00+05:30"):new Date();
-    const results=resultMarketNames.length?await Result.find({published:true,deleted:{$ne:true},resultDate:{$gte:resultDateFloor,$lte:new Date()},$or:titlePatterns.map(pattern=>({title:pattern}))})
+    const mongoResults=resultMarketNames.length?await Result.find({published:true,deleted:{$ne:true},resultDate:{$gte:resultDateFloor,$lte:new Date()},$or:titlePatterns.map(pattern=>({title:pattern}))})
       .select("title resultText resultDate createdAt publishedAt published deleted").lean():[];
+    const githubResults=await loadGitHubSnapshotResults(pending);
+    const mergedResults=new Map();
+    for(const row of [...mongoResults,...githubResults]){
+      if(!row||!isSameMarket(row.title,markets.find(market=>isSameMarket(market,row.title))||row.title))continue;
+      const key=String(row._id||"")||[clean(row.title).toLowerCase(),indiaDateFor(row.resultDate)].join("|");
+      const previous=mergedResults.get(key);
+      if(!previous||resultPublishedAt(row)>resultPublishedAt(previous))mergedResults.set(key,row);
+    }
+    const results=[...mergedResults.values()].filter(row=>resultMarketNames.some(name=>isSameMarket(name,row.title)));
     let settled=0,wins=0,losses=0,failed=0,unmatched=0;
     for(const p of pending){
       const result=await findEligibleResultForPlay(p,results);
