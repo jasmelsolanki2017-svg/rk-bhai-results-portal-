@@ -197,17 +197,18 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     return Date.parse(result?.publishedAt || "");
   }
   async function isPlayEligibleForResult(play, result) {
-    // A play can only be settled by its own market's result for the same
-    // India calendar date, published strictly after the play was placed.
+    // A play belongs to the first result of its own market published after
+    // the play was placed. This deliberately allows the next calendar date:
+    // a game placed after today's result must wait for the next market result.
     const playDate = clean(play?.playDate || indiaDateFor(play?.createdAt));
     const resultDate = indiaDateFor(result?.resultDate);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(playDate) ||
         !/^\d{4}-\d{2}-\d{2}$/.test(resultDate) ||
-        resultDate !== playDate) return false;
+        resultDate < playDate) return false;
     const playedAt = Date.parse(play?.createdAt || "");
     const publishedAt = resultPublishedAt(result);
-    // Do not allow an early/manual/placeholder result to settle a market
-    // before that market's configured result time in India.
+    // A result must be genuinely published after this play and not before
+    // the configured result time for that result's India calendar date.
     const marketTime = await getMarketTime(play?.market || result?.title);
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(marketTime)) return false;
     const scheduledAt = Date.parse(resultDate + "T" + marketTime + ":00+05:30");
