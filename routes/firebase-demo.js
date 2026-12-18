@@ -231,16 +231,13 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       if (await isPlayEligibleForResult(play, row)) eligible.push(row);
     }
     if (!eligible.length) return null;
-    // If the earliest eligible market date has conflicting published values,
-    // stop for Admin verification instead of guessing which result is official.
+    // For a corrected result on the same market/date, the latest explicitly
+    // published version supersedes the older value. Admin edits refresh
+    // publishedAt, so an old incorrect result cannot block its correction.
     const firstDate = indiaDateFor(eligible[0].resultDate);
-    const sameDate = eligible.filter(row => indiaDateFor(row.resultDate) === firstDate);
-    const values = new Set(sameDate.map(row => String(row.resultText || "").trim()));
-    if (values.size > 1) {
-      console.error("Conflicting published Demo results; settlement held:", play.market, firstDate);
-      return null;
-    }
-    return eligible[0];
+    const sameDate = eligible.filter(row => indiaDateFor(row.resultDate) === firstDate)
+      .sort((a, b) => resultPublishedAt(b) - resultPublishedAt(a));
+    return sameDate[0] || null;
   }
 
   async function getMarketTime(market) {
