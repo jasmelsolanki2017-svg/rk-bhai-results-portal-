@@ -225,10 +225,22 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const candidates = results
       .filter(row => isSameMarket(row.title, play.market))
       .sort((a, b) => resultPublishedAt(a) - resultPublishedAt(b));
+    const eligible = [];
     for (const row of candidates) {
-      if (await isPlayEligibleForResult(play, row)) return row;
+      if (!String(row.resultText || "").match(/\d{2}/g)?.length) continue;
+      if (await isPlayEligibleForResult(play, row)) eligible.push(row);
     }
-    return null;
+    if (!eligible.length) return null;
+    // If the earliest eligible market date has conflicting published values,
+    // stop for Admin verification instead of guessing which result is official.
+    const firstDate = indiaDateFor(eligible[0].resultDate);
+    const sameDate = eligible.filter(row => indiaDateFor(row.resultDate) === firstDate);
+    const values = new Set(sameDate.map(row => String(row.resultText || "").trim()));
+    if (values.size > 1) {
+      console.error("Conflicting published Demo results; settlement held:", play.market, firstDate);
+      return null;
+    }
+    return eligible[0];
   }
 
   async function getMarketTime(market) {
@@ -450,7 +462,8 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       const amount=Number(p.totalPoints??p.points??(Array.isArray(p.selections)?p.selections.reduce((sum,x)=>sum+Number(x.points||0),0):0));
       await creditPlayOnce({playerId:p.playerId,playId:key,kind:"refund",amount,reason:"Auto NOT OK refund · Admin approval pending · "+p.market});
       const rejectedSelections=(Array.isArray(p.selections)?p.selections:[]).map(x=>({...x,status:"NOT OK",result:String(result.resultText||"")}));
-      await playRef.transaction(current=>current&&current.status==="PENDING"?{...current,selections:rejectedSelections,status:"NOT OK",adminReviewStatus:"NOT OK",adminReviewReason:"AUTO_REJECTED_NO_ADMIN_OK",result:String(result.resultText||""),refundedPoints:amount,resolvedAt:stamp}:current);
+      const settlementAudit={market:clean(result.title),resultDate:clean(result.resultDate),resultText:String(result.resultText||""),publishedAt:result.publishedAt||null,resultId:String(result._id||""),outcome:"REFUND"};
+      await playRef.transaction(current=>current&&current.status==="PENDING"?{...current,selections:rejectedSelections,status:"NOT OK",adminReviewStatus:"NOT OK",adminReviewReason:"AUTO_REJECTED_NO_ADMIN_OK",result:String(result.resultText||""),refundedPoints:amount,settlementAudit,resolvedAt:stamp}:current);
       return;
     }
     const pairs=String(result.resultText||"").match(/\d{2}/g)||[], selections=Array.isArray(p.selections)&&p.selections.length?p.selections:[{number:p.number,playType:p.playType,lineDigit:p.lineDigit,points:p.points,status:p.status}];
@@ -464,7 +477,8 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     if(reward){
       await creditPlayOnce({playerId:p.playerId,playId:key,kind:"settlement",amount:reward,reason:"Winning reward · "+p.market+" · "+evaluated.filter(x=>x.status==="WIN").map(x=>x.playType==="LINE"?"Line "+x.lineDigit:x.number).join(", ")});
     }
-    await playRef.transaction(current=>current&&current.status==="PENDING"?{...current,selections:evaluated.map(({reward,...x})=>x),status,result:String(result.resultText||""),rewardPoints:reward,resolvedAt:stamp}:current);
+    const settlementAudit={market:clean(result.title),resultDate:clean(result.resultDate),resultText:String(result.resultText||""),publishedAt:result.publishedAt||null,resultId:String(result._id||""),outcome:status};
+    await playRef.transaction(current=>current&&current.status==="PENDING"?{...current,selections:evaluated.map(({reward,...x})=>x),status,result:String(result.resultText||""),rewardPoints:reward,settlementAudit,resolvedAt:stamp}:current);
   }
 
   router.get("/notifications",player,noCache,async(req,res)=>{
