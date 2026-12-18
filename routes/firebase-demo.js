@@ -1132,7 +1132,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
         const generatedAt = Date.parse(payload?.generatedAt || "");
         // A stale static file must never authorize a wallet settlement.
         if (!Number.isFinite(generatedAt) || Date.now() - generatedAt > 30 * 60 * 1000 || generatedAt > Date.now() + 60 * 1000) continue;
-        if (Array.isArray(payload?.results)) snapshots.push(...payload.results);
+        if (Array.isArray(payload?.results)) snapshots.push(...payload.results.map(row => ({ ...row, publishedAt: row?.publishedAt || payload.generatedAt, snapshotGeneratedAt: payload.generatedAt })));
       } catch (error) {
         console.warn("GitHub result snapshot read failed:", file, error?.message || error);
       }
@@ -1173,7 +1173,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const githubResults=await loadGitHubSnapshotResults(pending);
     const mergedResults=new Map();
     for(const row of [...mongoResults,...githubResults]){
-      if(!row||!isSameMarket(row.title,markets.find(market=>isSameMarket(market,row.title))||row.title))continue;
+      if(!row||!row.title)continue;
       const key=String(row._id||"")||[clean(row.title).toLowerCase(),indiaDateFor(row.resultDate)].join("|");
       const previous=mergedResults.get(key);
       if(!previous||resultPublishedAt(row)>resultPublishedAt(previous))mergedResults.set(key,row);
