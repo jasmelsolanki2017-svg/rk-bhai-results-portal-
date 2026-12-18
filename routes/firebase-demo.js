@@ -320,9 +320,20 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
 
   router.post("/plays", player, async (req, res) => {
     const market = clean(req.body?.market);
+    const gameMode = clean(req.body?.gameMode || "SINGLE").toUpperCase();
+    if (!["SINGLE","ONLY_CROSSING","WITH_JODI_CROSSING"].includes(gameMode)) return res.status(400).json({error:"गेम का प्रकार सही चुनें।"});
+    const crossingDigits = Array.isArray(req.body?.crossingDigits) ? req.body.crossingDigits.map(clean) : [];
     const rawNumbers = Array.isArray(req.body?.numbers) ? req.body.numbers : [req.body?.number];
-    const numbers = [...new Set(rawNumbers.filter(v=>v!==undefined&&v!==null&&clean(v)).map(v=>clean(v).padStart(2,"0")))];
+    let numbers = [...new Set(rawNumbers.filter(v=>v!==undefined&&v!==null&&clean(v)).map(v=>clean(v).padStart(2,"0")))];
     const lines = [...new Set((Array.isArray(req.body?.lines)?req.body.lines:[]).map(Number))];
+    if (gameMode !== "SINGLE") {
+      if (crossingDigits.length < 2 || crossingDigits.length > 10 || crossingDigits.some(x=>!/^\\d$/.test(x)) || new Set(crossingDigits).size !== crossingDigits.length) return res.status(400).json({error:"Crossing के लिए 0 से 9 तक के 2–10 अलग-अलग अंक चुनें।"});
+      numbers = [];
+      for (const first of crossingDigits) for (const second of crossingDigits) {
+        if (gameMode === "WITH_JODI_CROSSING" || first !== second) numbers.push(first + second);
+      }
+      if (lines.length) return res.status(400).json({error:"Crossing के साथ Line एंट्री नहीं जोड़ी जा सकती।"});
+    }
     const points = Number(req.body?.points);
     const setting = await read(settingsRef()) || { enabled: true, minPoints: 1, maxPoints: 1000000 };
     if (setting.enabled === false) return res.status(403).json({ error: "Demo Game अभी Admin ने बंद किया है।" });
@@ -368,15 +379,15 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const key=playsRef().push().key,stamp=now();
     const labels=selections.map(x=>x.playType==="LINE"?"Line "+x.lineDigit:x.number);
     const autoApprovalAt = setting.autoApprovalEnabled === true ? new Date(Date.now() + AUTO_APPROVAL_DELAY_MS).toISOString() : null;
-    const group={playerId:req.demoPlayer.id,market,playType:"GROUP",number:selections[0].number,lineDigit:null,selections,selectionCount:selections.length,points:total,totalPoints:total,status:"PENDING",playDate:date,playDateKey:date,...dateIndexFields(req.demoPlayer.id,date),result:"",createdAt:stamp,resolvedAt:null,...(autoApprovalAt?{autoApprovalAt}:{})};
+    const group={playerId:req.demoPlayer.id,market,gameMode,crossingDigits:gameMode==="SINGLE"?[]:crossingDigits,playType:"GROUP",number:selections[0].number,lineDigit:null,selections,selectionCount:selections.length,points:total,totalPoints:total,status:"PENDING",playDate:date,playDateKey:date,...dateIndexFields(req.demoPlayer.id,date),result:"",createdAt:stamp,resolvedAt:null,...(autoApprovalAt?{autoApprovalAt}:{})};
     try{
       await db().update({
         ["demoPlays/"+key]:group,
-        ["demoTransactions/"+txRef().push().key]:{playerId:req.demoPlayer.id,type:"DEBIT",amount:total,reason:"Demo Play · "+market+" · "+labels.join(", ")+" · Group",createdAt:stamp,...timestampIndexFields(req.demoPlayer.id,stamp)}
+        ["demoTransactions/"+txRef().push().key]:{playerId:req.demoPlayer.id,type:"DEBIT",amount:total,reason:"Demo Play · "+market+" · "+gameMode+" · "+labels.join(", ")+" · Group",createdAt:stamp,...timestampIndexFields(req.demoPlayer.id,stamp)}
       });
     }catch(e){await pRef.transaction(p=>p?{...p,walletPoints:Number(p.walletPoints||0)+total}:p);throw e;}
     if (autoApprovalAt) scheduleAutoApproval(key, AUTO_APPROVAL_DELAY_MS);
-    res.status(201).json({ok:true,walletPoints:Number(debit.snapshot.val().walletPoints),count:selections.length,totalPoints:total,groupId:key});
+    res.status(201).json({ok:true,walletPoints:Number(debit.snapshot.val().walletPoints),count:selections.length,totalPoints:total,gameMode,groupId:key});
   });
 
   router.post("/settle", player, async (req,res) => {
