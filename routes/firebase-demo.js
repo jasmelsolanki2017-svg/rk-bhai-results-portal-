@@ -327,7 +327,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     let numbers = [...new Set(rawNumbers.filter(v=>v!==undefined&&v!==null&&clean(v)).map(v=>clean(v).padStart(2,"0")))];
     const lines = [...new Set((Array.isArray(req.body?.lines)?req.body.lines:[]).map(Number))];
     if (gameMode !== "SINGLE") {
-      if (crossingDigits.length < 2 || crossingDigits.length > 10 || crossingDigits.some(x=>!/^\\d$/.test(x)) || new Set(crossingDigits).size !== crossingDigits.length) return res.status(400).json({error:"Crossing के लिए 0 से 9 तक के 2–10 अलग-अलग अंक चुनें।"});
+      if (crossingDigits.length < 2 || crossingDigits.length > 10 || crossingDigits.some(x=>!/^\d$/.test(x)) || new Set(crossingDigits).size !== crossingDigits.length) return res.status(400).json({error:"Crossing के लिए 0 से 9 तक के 2–10 अलग-अलग अंक चुनें।"});
       numbers = [];
       for (const first of crossingDigits) for (const second of crossingDigits) {
         if (gameMode === "WITH_JODI_CROSSING" || first !== second) numbers.push(first + second);
