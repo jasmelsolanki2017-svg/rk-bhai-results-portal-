@@ -1125,7 +1125,11 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
         ? [name,"Ganganagar City","Ganganagar","Mirzapur","Mirzapur City"]
         : [name];
     }))];
-    const results=resultMarketNames.length?await Result.find({published:true,deleted:{$ne:true},title:{$in:resultMarketNames}})
+    // Match market titles case-insensitively and tolerate accidental surrounding spaces.
+    // Firebase play market names are canonicalized later by isSameMarket().
+    const titlePatterns=resultMarketNames.map(name=>new RegExp("^\\s*"+name.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\    const results=resultMarketNames.length?await Result.find({published:true,deleted:{$ne:true},title:{$in:resultMarketNames}})
+      .select("title resultText resultDate createdAt publishedAt published deleted").lean():[];")+"\\s*$","i"));
+    const results=resultMarketNames.length?await Result.find({published:true,deleted:{$ne:true},$or:titlePatterns.map(pattern=>({title:pattern}))})
       .select("title resultText resultDate createdAt publishedAt published deleted").lean():[];
     let settled=0,wins=0,losses=0,failed=0,unmatched=0;
     for(const p of pending){
