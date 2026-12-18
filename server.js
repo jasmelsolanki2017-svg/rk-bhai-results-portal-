@@ -598,7 +598,22 @@ app.post("/api/demo/plays", demoPlayerOnly, async (req, res) => {
 
 async function settleDemoPlaysForResult(result) {
   // Demo User plays and wallet settlement now live in Firebase; published Results remain in MongoDB.
-  if (firebaseDemoRoutes?.settleResult) return firebaseDemoRoutes.settleResult(result);
+  // Retry transient Firebase failures; a single failed Play is isolated by settleResult.
+  if (firebaseDemoRoutes?.settleResult) {
+    let latest = { settled: 0, wins: 0, losses: 0, failed: 0 };
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        latest = await firebaseDemoRoutes.settleResult(result);
+        if (!latest.failed) return latest;
+      } catch (error) {
+        console.error("Automatic Demo settlement attempt failed:", attempt, error?.message || error);
+        latest = { ...latest, failed: Math.max(1, Number(latest.failed || 0)) };
+      }
+      if (attempt < 3) await new Promise(resolve => setTimeout(resolve, attempt * 1500));
+    }
+    console.error("Automatic Demo settlement needs manual review after retries:", result?.title, JSON.stringify(latest));
+    return latest;
+  }
   if (!result || result.published !== true || result.deleted === true) return { settled: 0, wins: 0, losses: 0 };
   const market = String(result.title || "").trim();
   const pairs = String(result.resultText || "").match(/[0-9]{2}/g) || [];
@@ -2420,6 +2435,12 @@ async function generateMetroCityDailyRandomResult() {
       cityId: null
     });
     console.log("Metro City daily random result published:", resultText, year + "-" + month + "-" + day);
+    try {
+      const settlement = await settleDemoPlaysForResult(row);
+      console.log("Metro City Demo settlement completed:", JSON.stringify(settlement));
+    } catch (settlementError) {
+      console.error("Metro City result published, but Demo settlement failed:", settlementError.message);
+    }
     try {
       await syncPublicSnapshot();
       console.log("Metro City public snapshot updated:", String(row._id));
