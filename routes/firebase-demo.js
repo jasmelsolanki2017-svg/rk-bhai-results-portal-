@@ -1128,18 +1128,20 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     // Match market titles case-insensitively and tolerate accidental surrounding spaces.
     // Firebase play market names are canonicalized later by isSameMarket().
     const titlePatterns=resultMarketNames.map(name=>new RegExp("^\\s*"+name+"\\s*$","i"));
-    const results=resultMarketNames.length?await Result.find({published:true,deleted:{$ne:true},$or:titlePatterns.map(pattern=>({title:pattern}))})
+    const earliestPlayDate=pending.map(play=>clean(play.playDate||indiaDateFor(play.createdAt))).filter(value=>/^\\d{4}-\\d{2}-\\d{2}$/.test(value)).sort()[0];
+    const resultDateFloor=earliestPlayDate?new Date(earliestPlayDate+"T00:00:00+05:30"):new Date();
+    const results=resultMarketNames.length?await Result.find({published:true,deleted:{$ne:true},resultDate:{$gte:resultDateFloor,$lte:new Date()},$or:titlePatterns.map(pattern=>({title:pattern}))})
       .select("title resultText resultDate createdAt publishedAt published deleted").lean():[];
     let settled=0,wins=0,losses=0,failed=0,unmatched=0;
     for(const p of pending){
       const result=await findEligibleResultForPlay(p,results);
       if(!result){
         unmatched++;
-        const candidates=results.filter(row=>isSameMarket(row.title,p.market));
+        const candidates=results.filter(row=>isSameMarket(row.title,p.market)&&indiaDateFor(row.resultDate)>=clean(p.playDate||indiaDateFor(p.createdAt))).sort((a,b)=>resultPublishedAt(a)-resultPublishedAt(b)).slice(-4);
         const marketTime=await getMarketTime(p.market);
         console.warn("Automatic Demo settlement unmatched Play:",JSON.stringify({
           playId:p._id,market:p.market,playDate:p.playDate,playedAt:p.createdAt,marketTime,
-          candidates:candidates.map(row=>({title:row.title,resultText:row.resultText,resultDate:row.resultDate,publishedAt:row.publishedAt}))
+          candidates:candidates.map(row=>({title:row.title,resultText:row.resultText,resultDate:indiaDateFor(row.resultDate),publishedAt:row.publishedAt}))
         }));
         continue;
       }
