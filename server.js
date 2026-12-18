@@ -401,18 +401,13 @@ const firebaseDemoRoutes = createFirebaseDemoRoutes({ adminOnly, userOnly, demoR
 app.use("/api/demo", firebaseDemoRoutes.router);
 app.use("/api/admin", firebaseDemoRoutes.adminRouter);
 app.use("/api/user", firebaseDemoRoutes.userRouter);
-// Recover any due Demo auto approvals without waiting for MongoDB startup.
-setTimeout(async () => {
-  try {
-    const approvals = await firebaseDemoRoutes.processAutoApprovalsOnStartup();
-    if (approvals.approved || approvals.scheduled) console.log("Demo Auto Approval recovery:", approvals);
-    // Reconcile eligible published Results once after startup, so a result
-    // published while Render was restarting/offline does not need an Admin click.
-    const settlement = await firebaseDemoRoutes.settlePendingResults();
-    if (settlement.settled || settlement.failed) console.log("Demo startup settlement recovery:", settlement);
-  } catch (error) {
-    console.error("Demo startup recovery failed:", error?.message || error);
-  }
+// Recover due Demo auto approvals; settlement reconciliation starts after MongoDB connects.
+setTimeout(() => {
+  firebaseDemoRoutes.processAutoApprovalsOnStartup()
+    .then(approvals => {
+      if (approvals.approved || approvals.scheduled) console.log("Demo Auto Approval recovery:", approvals);
+    })
+    .catch(error => console.error("Demo Auto Approval startup recovery failed:", error?.message || error));
 }, 0);
 
 // A staging instance may share production MongoDB for read-only City/Result lookups.
@@ -2470,12 +2465,35 @@ const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`RK portal running on ${port}`));
 
 let databaseStartupTasksDone = false;
-// Firebase Demo plays are settled only when their matching result is published.
- // Avoid background polling and startup-wide Firebase reads to keep Render/Firebase traffic low.
+let demoSettlementReconcileStarted = false;
+let demoSettlementReconcileBusy = false;
+async function reconcilePendingDemoSettlements(source) {
+  if (demoSettlementReconcileBusy || mongoose.connection.readyState !== 1) return;
+  demoSettlementReconcileBusy = true;
+  try {
+    const summary = await firebaseDemoRoutes.settlePendingResults();
+    if (summary.pendingAtStart) {
+      console.info("Automatic Demo settlement reconciliation:", source, JSON.stringify(summary));
+    }
+  } catch (error) {
+    console.error("Automatic Demo settlement reconciliation failed:", source, error?.message || error);
+  } finally {
+    demoSettlementReconcileBusy = false;
+  }
+}
 async function connectDatabaseWithRetry() {
   try {
     await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
     console.log("MongoDB connected");
+    // Result publication can arrive through GitHub sync/import as well as the Admin UI.
+    // Reconcile after Mongo is ready, then poll every 60 seconds so no Admin click is needed.
+    if (!demoSettlementReconcileStarted) {
+      demoSettlementReconcileStarted = true;
+      await reconcilePendingDemoSettlements("startup");
+      setInterval(() => reconcilePendingDemoSettlements("scheduled").catch(error =>
+        console.error("Scheduled Demo settlement reconciliation failed:", error?.message || error)
+      ), 60 * 1000);
+    }
     // Metro City daily result generation is handled by GitHub Actions.
     // The legacy Render 30-second polling scheduler is intentionally disabled.
     if (!databaseStartupTasksDone && process.env.SKIP_STARTUP_MAINTENANCE !== "true") {
