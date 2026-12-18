@@ -1142,7 +1142,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   }
 
   async function settleResult(result) {
-    if(!result||result.published!==true||result.deleted===true)return {settled:0,wins:0,losses:0};
+    if(!result||result.published!==true||result.deleted===true)return {settled:0,wins:0,losses:0,failed:0};
     const market=clean(result.title);
     // Search pending plays for this market across all play dates. A play only
     // qualifies if it was created before this result was actually published.
@@ -1151,15 +1151,24 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     for(const play of rows){
       if(isSameMarket(play.market,market)&&play.status==="PENDING"&&await isPlayEligibleForResult(play,result))pending.push(play);
     }
-    const out = { settled: 0, wins: 0, losses: 0 };
+    const out = { settled: 0, wins: 0, losses: 0, failed: 0 };
     for (const p of pending) {
-      await settleOne(p._id, p, result);
-      const after = await read(playsRef().child(p._id));
-      if (after && after.status !== "PENDING") {
-        out.settled++;
-        if (after.status === "WIN") out.wins++; else out.losses++;
+      try {
+        await settleOne(p._id, p, result);
+        const after = await read(playsRef().child(p._id));
+        if (after && after.status !== "PENDING") {
+          out.settled++;
+          if (after.status === "WIN") out.wins++; else out.losses++;
+        } else {
+          out.failed++;
+        }
+      } catch (error) {
+        out.failed++;
+        // One damaged/transient Play must not block settlement of other users.
+        console.error("Automatic Demo settlement failed for Play:", p._id, error?.message || error);
       }
     }
+    console.info("Automatic Firebase Demo settlement:", market, result.resultDate, JSON.stringify(out));
     return out;
   }
   return { router, adminRouter, userRouter, settleResult, settlePendingResults, processAutoApprovalsOnStartup };
