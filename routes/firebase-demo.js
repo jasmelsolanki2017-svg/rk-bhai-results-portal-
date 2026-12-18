@@ -820,7 +820,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     if(!/^[A-Za-z0-9_-]{8,}$/.test(playId))return res.status(400).json({error:"Play ID सही नहीं है।"});
     const playRef=playsRef().child(playId);
     const claim=await transactionWithSnapshot(playRef,current=>{
-      if(!current||!["WIN","NO MATCH"].includes(clean(current.status).toUpperCase())||!current.settlementAudit||current.settlementReversal?.status==="COMPLETE")return;
+      if(!current||!["WIN","NO MATCH"].includes(clean(current.status).toUpperCase())||current.settlementReversal?.status==="COMPLETE")return;
       return {...current,status:"REVERSAL_PROCESSING",settlementReversal:{status:"PROCESSING",startedAt:now(),startedBy:"ADMIN"}};
     });
     if(!claim.committed)return res.status(409).json({error:"यह Play settled नहीं है, पहले से reverse हो चुकी है, या किसी दूसरी कार्रवाई में है।"});
