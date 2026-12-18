@@ -1116,16 +1116,12 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const all=list(await read(playsRef()));
     const pending=all.filter(x=>x.status==="PENDING");
     const markets=[...new Set(pending.map(x=>x.market))];
-    // MongoDB exact-title lookup must include legacy aliases too. The later
-    // isSameMarket() check already treats Mirzapur and Ganganagar as one City,
-    // but it cannot match a legacy Result that the query never fetched.
-    const resultMarketNames=[...new Set(markets.flatMap(name=>{
-      const key=canonicalMarketKey(name);
-      return key==="ganganagar city"
-        ? [name,"Ganganagar City","Ganganagar","Mirzapur","Mirzapur City"]
-        : [name];
-    }))];
-    const results=resultMarketNames.length?await Result.find({published:true,deleted:{$ne:true},title:{$in:resultMarketNames}})
+    // Do not use MongoDB exact-title matching here: legacy/case/spacing
+    // variants (for example "Ghaziabad City" vs "Ghaziabad") can otherwise
+    // hide a valid published result before isSameMarket() gets a chance to
+    // compare it. Fetch published results and let the canonical market check
+    // below decide the exact city match.
+    const results=markets.length?await Result.find({published:true,deleted:{$ne:true}})
       .select("title resultText resultDate createdAt publishedAt published deleted").lean():[];
     let settled=0,wins=0,losses=0,failed=0,unmatched=0;
     for(const p of pending){
