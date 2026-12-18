@@ -192,19 +192,18 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   const noCache = (req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); };
   const marketFallback = { "disawar":"05:00", "desawar":"05:00", "ganganagar city":"20:20", "ganganagar":"20:20", "delhi bazar":"15:15", "shree ganesh":"16:45", "shri ganesh":"16:45", "faridabad":"18:20", "chandigarh city":"20:30", "chandigarh":"20:30", "ghaziabad":"22:05", "gali":"00:05", "metro":"19:00", "metro city":"19:00" };
   function resultPublishedAt(result) {
-    // Never infer publication from an old record's creation time when an
-    // explicit publication timestamp is available.
-    return Date.parse(result?.publishedAt || result?.createdAt || "");
+    // Settlement requires an explicit publication timestamp. A record's
+    // createdAt may be its draft/import time and must never authorize payout.
+    return Date.parse(result?.publishedAt || "");
   }
   async function isPlayEligibleForResult(play, result) {
-    // A historical result must never settle a newer play. The result's
-    // calendar date (India time) must be on/after the play date, and it must
-    // have been published after the play was actually placed.
+    // A play can only be settled by its own market's result for the same
+    // India calendar date, published strictly after the play was placed.
     const playDate = clean(play?.playDate || indiaDateFor(play?.createdAt));
     const resultDate = indiaDateFor(result?.resultDate);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(playDate) ||
         !/^\d{4}-\d{2}-\d{2}$/.test(resultDate) ||
-        resultDate < playDate) return false;
+        resultDate !== playDate) return false;
     const playedAt = Date.parse(play?.createdAt || "");
     const publishedAt = resultPublishedAt(result);
     return Number.isFinite(playedAt) &&
