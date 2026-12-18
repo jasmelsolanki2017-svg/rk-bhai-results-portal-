@@ -21,7 +21,7 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
     $or: [{ ownerUserId: null }, { ownerUserId: { $exists: false } }, { cityId: { $in: approvedCityIds } }]
   };
   const rows = await Result.find(filter)
-    .select("title resultText resultDate sourceUrl verificationMeta createdAt")
+    .select("title resultText resultDate sourceUrl verificationMeta createdAt publishedAt")
     .sort({ resultDate: -1, title: 1 }).limit(20000).lean();
   const results = rows.map(row => ({
     _id: String(row._id),
@@ -30,7 +30,8 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
     resultDate: row.resultDate,
     sourceUrl: row.sourceUrl || "",
     verificationMeta: row.verificationMeta || null,
-    createdAt: row.createdAt || null
+    createdAt: row.createdAt || null,
+    publishedAt: row.publishedAt || null
   }));
 
   const cityMap = new Map();
@@ -109,7 +110,7 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
     const fileName = month + ".json";
     const status = await putJson(
       "data/monthly/" + fileName,
-      { app: "rk-bhai-results-portal", month, results: monthRows },
+      { app: "rk-bhai-results-portal", generatedAt: new Date().toISOString(), month, results: monthRows },
       "Update monthly results snapshot " + month,
       existingByName.get(fileName)?.sha || null
     );
@@ -136,13 +137,13 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
   const recentSha = await existingSha("data/recent-results.json");
   const cityStatus = await putJson(
     "data/public-cities.json",
-    { app: "rk-bhai-results-portal", cities },
+    { app: "rk-bhai-results-portal", generatedAt: new Date().toISOString(), cities },
     "Update public city list",
     citySha
   );
   const recentStatus = await putJson(
     "data/recent-results.json",
-    { app: "rk-bhai-results-portal", results: recentRows },
+    { app: "rk-bhai-results-portal", generatedAt: new Date().toISOString(), results: recentRows },
     "Update recent public results snapshot",
     recentSha
   );
