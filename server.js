@@ -1933,7 +1933,15 @@ app.patch("/api/admin/results/:id", adminOnly, async (req, res) => {
     allowed.ownerUserId = ownerCity.userId;
     allowed.cityId = ownerCity._id;
   }
-  if (allowed.published === true && existing.published !== true) allowed.publishedAt = new Date();
+  const resultValueChanged =
+    (allowed.resultText !== undefined && String(allowed.resultText).trim() !== String(existing.resultText || "").trim()) ||
+    (allowed.title !== undefined && String(allowed.title).trim() !== String(existing.title || "").trim()) ||
+    (allowed.resultDate !== undefined && new Date(allowed.resultDate).getTime() !== new Date(existing.resultDate).getTime());
+  if (allowed.published === true && (existing.published !== true || resultValueChanged)) {
+    // A corrected published result is a new publication event. This lets
+    // pending plays distinguish the correction from the older wrong value.
+    allowed.publishedAt = new Date();
+  }
   if (allowed.published === false) allowed.publishedAt = null;
   const row = await Result.findByIdAndUpdate(req.params.id, allowed, { new: true, runValidators: true });
   if (!row) return res.status(404).json({ error: "Record not found" });
