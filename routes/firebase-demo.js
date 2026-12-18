@@ -825,6 +825,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     });
     if(!claim.committed)return res.status(409).json({error:"यह Play settled नहीं है, पहले से reverse हो चुकी है, या किसी दूसरी कार्रवाई में है।"});
     const current=claim.snapshot.val(),walletRef=usersRef().child(clean(current.playerId));
+    let walletReversed=false;
     try{
       const walletBefore=await read(walletRef);
       if(!walletBefore)throw new Error("Demo User Wallet नहीं मिला।");
@@ -846,6 +847,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
         });
         if(!debit.committed)throw new Error("Wallet में credited winning amount verify नहीं हुआ या balance पर्याप्त नहीं है।");
       }
+      walletReversed=true;
       await reversalRef.update({status:"COMPLETE",completedAt:now()});
       const updated=await playRef.transaction(row=>row&&row.status==="REVERSAL_PROCESSING"?{
         ...row,status:"PENDING",result:"",rewardPoints:0,resolvedAt:null,
@@ -857,7 +859,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       const account=await read(walletRef);
       res.setHeader("Cache-Control","no-store").json({ok:true,reversed:expected,player:{name:account?.name||"Demo User",walletPoints:Number(account?.walletPoints||0)},message:"गलत Settlement reverse हुआ। Play अब Pending है; अगला eligible प्रकाशित Result इसे settle करेगा।"});
     }catch(error){
-      await playRef.transaction(row=>row&&row.status==="REVERSAL_PROCESSING"?{...row,status:current.status,settlementReversal:{...(row.settlementReversal||{}),status:"FAILED",error:String(error.message||"").slice(0,240),failedAt:now()}}:row);
+      await playRef.transaction(row=>row&&row.status==="REVERSAL_PROCESSING"?{...row,status:walletReversed?"REVERSAL_REPAIR_REQUIRED":current.status,settlementReversal:{...(row.settlementReversal||{}),status:walletReversed?"REPAIR_REQUIRED":"FAILED",error:String(error.message||"").slice(0,240),failedAt:now()}}:row);
       res.status(409).json({error:error.message||"Settlement reversal पूरा नहीं हो पाया।"});
     }
   });
