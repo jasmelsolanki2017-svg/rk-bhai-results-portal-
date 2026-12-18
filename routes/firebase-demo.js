@@ -206,8 +206,17 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
         resultDate !== playDate) return false;
     const playedAt = Date.parse(play?.createdAt || "");
     const publishedAt = resultPublishedAt(result);
+    // Do not allow an early/manual/placeholder result to settle a market
+    // before that market's configured result time in India.
+    const marketTime = await getMarketTime(play?.market || result?.title);
+    if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(marketTime)) return false;
+    const scheduledAt = Date.parse(resultDate + "T" + marketTime + ":00+05:30");
     return Number.isFinite(playedAt) &&
       Number.isFinite(publishedAt) &&
+      Number.isFinite(scheduledAt) &&
+      Date.now() >= scheduledAt &&
+      publishedAt >= scheduledAt &&
+      publishedAt <= Date.now() &&
       publishedAt > playedAt;
   }
 
