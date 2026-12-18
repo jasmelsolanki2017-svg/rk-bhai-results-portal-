@@ -814,6 +814,53 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     await ref.transaction(current=>current&&current.status==="PENDING"?{...current,status:"NOT OK",adminReviewStatus:"NOT OK",adminReviewedAt:now(),selections:Array.isArray(current.selections)?current.selections.map(x=>({...x,status:"NOT OK"})):current.selections,resolvedAt:now()}:current);
     const account=credit.snapshot.val();res.json({ok:true,refunded:didRefund?amount:0,player:{name:account?.name||"Demo User",walletPoints:Number(account?.walletPoints||0)}});
   });
+  // Audited reversal for an incorrect Demo Play settlement.
+  adminRouter.post("/demo-plays/:id/undo-settlement",adminOnly,async(req,res)=>{
+    const playId=clean(req.params.id);
+    if(!/^[A-Za-z0-9_-]{8,}$/.test(playId))return res.status(400).json({error:"Play ID सही नहीं है।"});
+    const playRef=playsRef().child(playId);
+    const claim=await transactionWithSnapshot(playRef,current=>{
+      if(!current||!["WIN","NO MATCH"].includes(clean(current.status).toUpperCase())||!current.settlementAudit||current.settlementReversal?.status==="COMPLETE")return;
+      return {...current,status:"REVERSAL_PROCESSING",settlementReversal:{status:"PROCESSING",startedAt:now(),startedBy:"ADMIN"}};
+    });
+    if(!claim.committed)return res.status(409).json({error:"यह Play settled नहीं है, पहले से reverse हो चुकी है, या किसी दूसरी कार्रवाई में है।"});
+    const current=claim.snapshot.val(),walletRef=usersRef().child(clean(current.playerId));
+    try{
+      const walletBefore=await read(walletRef);
+      if(!walletBefore)throw new Error("Demo User Wallet नहीं मिला।");
+      const expected=Number(current.rewardPoints||0),marker=walletBefore.processedPlayIds?.[playId];
+      if(!Number.isSafeInteger(expected)||expected<0)throw new Error("Play का reward amount verify नहीं हो पाया।");
+      if(expected>0&&(!marker||marker.kind!=="settlement"||Number(marker.amount)!==expected))throw new Error("Wallet credit marker और Play reward में mismatch है। कोई रकम नहीं बदली गई; Manual audit जरूरी है।");
+      const reversalKey="settlement_reversal_"+playId,reversalRef=txRef().child(reversalKey),existing=await read(reversalRef);
+      if(existing?.status==="COMPLETE")throw new Error("इस Play का Wallet reversal पहले ही हो चुका है।");
+      const createdAt=now();
+      await reversalRef.transaction(value=>value||{playerId:current.playerId,playId,type:"DEBIT",amount:expected,reason:"Admin correction · Wrong settlement reversed · "+clean(current.market),createdAt,...timestampIndexFields(current.playerId,createdAt),status:"PROCESSING"});
+      if(expected>0){
+        const debit=await transactionWithSnapshot(walletRef,account=>{
+          if(!account)return;
+          const processed=account.processedPlayIds||{},entry=processed[playId],balance=Number(account.walletPoints||0);
+          if(!entry||entry.kind!=="settlement"||Number(entry.amount)!==expected||!Number.isSafeInteger(balance)||balance<expected)return;
+          const next={...account,walletPoints:balance-expected,processedPlayIds:{...processed,[playId]:{...entry,kind:"reversed",reversedAt:createdAt,reversedAmount:expected}}};
+          if(account.settledPlayIds?.[playId])next.settledPlayIds={...account.settledPlayIds,[playId]:false};
+          return next;
+        });
+        if(!debit.committed)throw new Error("Wallet में credited winning amount verify नहीं हुआ या balance पर्याप्त नहीं है।");
+      }
+      await reversalRef.update({status:"COMPLETE",completedAt:now()});
+      const updated=await playRef.transaction(row=>row&&row.status==="REVERSAL_PROCESSING"?{
+        ...row,status:"PENDING",result:"",rewardPoints:0,resolvedAt:null,
+        selections:Array.isArray(row.selections)?row.selections.map(item=>({...item,status:"PENDING",result:"",reward:0})):row.selections,
+        settlementReversal:{status:"COMPLETE",amount:expected,completedAt:now(),previousSettlement:row.settlementAudit||null},
+        settlementCorrectionHistory:[...(Array.isArray(row.settlementCorrectionHistory)?row.settlementCorrectionHistory:[]),{action:"UNDO_SETTLEMENT",previousStatus:row.status,previousResult:row.result||"",previousAudit:row.settlementAudit||null,amount:expected,createdAt}]
+      }:row);
+      if(!updated.committed||updated.snapshot.val()?.status!=="PENDING")throw new Error("Wallet reversal हो गया, लेकिन Play status update verify नहीं हुआ। Admin audit जरूरी है।");
+      const account=await read(walletRef);
+      res.setHeader("Cache-Control","no-store").json({ok:true,reversed:expected,player:{name:account?.name||"Demo User",walletPoints:Number(account?.walletPoints||0)},message:"गलत Settlement reverse हुआ। Play अब Pending है; अगला eligible प्रकाशित Result इसे settle करेगा।"});
+    }catch(error){
+      await playRef.transaction(row=>row&&row.status==="REVERSAL_PROCESSING"?{...row,status:current.status,settlementReversal:{...(row.settlementReversal||{}),status:"FAILED",error:String(error.message||"").slice(0,240),failedAt:now()}}:row);
+      res.status(409).json({error:error.message||"Settlement reversal पूरा नहीं हो पाया।"});
+    }
+  });
   adminRouter.get("/demo-redeem-requests",adminOnly,async(req,res)=>{
     const status=clean(req.query.status||"ALL").toUpperCase();
     const rows=list(await read(redeemRef())).filter(x=>status==="ALL"||x.status===status).sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
