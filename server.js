@@ -402,12 +402,17 @@ app.use("/api/demo", firebaseDemoRoutes.router);
 app.use("/api/admin", firebaseDemoRoutes.adminRouter);
 app.use("/api/user", firebaseDemoRoutes.userRouter);
 // Recover any due Demo auto approvals without waiting for MongoDB startup.
-setTimeout(() => {
-  firebaseDemoRoutes.processAutoApprovalsOnStartup()
-    .then(recovered => {
-      if (recovered.approved || recovered.scheduled) console.log("Demo Auto Approval recovery:", recovered);
-    })
-    .catch(error => console.error("Demo Auto Approval startup recovery failed:", error.message));
+setTimeout(async () => {
+  try {
+    const approvals = await firebaseDemoRoutes.processAutoApprovalsOnStartup();
+    if (approvals.approved || approvals.scheduled) console.log("Demo Auto Approval recovery:", approvals);
+    // Reconcile eligible published Results once after startup, so a result
+    // published while Render was restarting/offline does not need an Admin click.
+    const settlement = await firebaseDemoRoutes.settlePendingResults();
+    if (settlement.settled || settlement.failed) console.log("Demo startup settlement recovery:", settlement);
+  } catch (error) {
+    console.error("Demo startup recovery failed:", error?.message || error);
+  }
 }, 0);
 
 // A staging instance may share production MongoDB for read-only City/Result lookups.
