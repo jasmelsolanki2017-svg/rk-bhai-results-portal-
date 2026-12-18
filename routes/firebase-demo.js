@@ -209,7 +209,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     // Do not allow an early/manual/placeholder result to settle a market
     // before that market's configured result time in India.
     const marketTime = await getMarketTime(play?.market || result?.title);
-    if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(marketTime)) return false;
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(marketTime)) return false;
     const scheduledAt = Date.parse(resultDate + "T" + marketTime + ":00+05:30");
     return Number.isFinite(playedAt) &&
       Number.isFinite(publishedAt) &&
@@ -218,6 +218,16 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       publishedAt >= scheduledAt &&
       publishedAt <= Date.now() &&
       publishedAt > playedAt;
+  }
+
+  async function findEligibleResultForPlay(play, results) {
+    const candidates = results
+      .filter(row => isSameMarket(row.title, play.market))
+      .sort((a, b) => resultPublishedAt(a) - resultPublishedAt(b));
+    for (const row of candidates) {
+      if (await isPlayEligibleForResult(play, row)) return row;
+    }
+    return null;
   }
 
   async function getMarketTime(market) {
@@ -408,8 +418,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     const markets=[...new Set(pending.map(x=>x.market))];
     const results=markets.length?await Result.find({published:true,deleted:{$ne:true},title:{$in:markets}}).select("title resultText resultDate createdAt publishedAt").lean():[];
     for(const play of pending){
-      const result=results.filter(x=>isSameMarket(x.title,play.market)&&isPlayEligibleForResult(play,x))
-        .sort((a,b)=>resultPublishedAt(a)-resultPublishedAt(b))[0];
+      const result=await findEligibleResultForPlay(play,results);
       if(result) await settleOne(play._id,play,result);
     }
     const [updatedAccount,updatedRows]=await Promise.all([
@@ -1050,8 +1059,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       .select("title resultText resultDate createdAt publishedAt published deleted").lean():[];
     let settled=0,wins=0,losses=0,failed=0,unmatched=0;
     for(const p of pending){
-      const result=results.filter(row=>isSameMarket(row.title,p.market)&&isPlayEligibleForResult(p,row))
-        .sort((a,b)=>resultPublishedAt(a)-resultPublishedAt(b))[0];
+      const result=await findEligibleResultForPlay(p,results);
       if(!result){unmatched++;continue;}
       try{
         await settleOne(p._id,p,result);
