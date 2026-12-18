@@ -1133,7 +1133,16 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     let settled=0,wins=0,losses=0,failed=0,unmatched=0;
     for(const p of pending){
       const result=await findEligibleResultForPlay(p,results);
-      if(!result){unmatched++;continue;}
+      if(!result){
+        unmatched++;
+        const candidates=results.filter(row=>isSameMarket(row.title,p.market));
+        const marketTime=await getMarketTime(p.market);
+        console.warn("Automatic Demo settlement unmatched Play:",JSON.stringify({
+          playId:p._id,market:p.market,playDate:p.playDate,playedAt:p.createdAt,marketTime,
+          candidates:candidates.map(row=>({title:row.title,resultText:row.resultText,resultDate:row.resultDate,publishedAt:row.publishedAt}))
+        }));
+        continue;
+      }
       try{
         await settleOne(p._id,p,result);
         const row=await read(playsRef().child(p._id));
