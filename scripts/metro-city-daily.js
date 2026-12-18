@@ -35,14 +35,25 @@ async function main() {
   const indiaTime = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
   }).format(now);
-  if (indiaTime < "19:00") {
-    console.log("India time is before 19:00; no Metro City result will be generated.");
+  const isScheduledRun = process.env.GITHUB_EVENT_NAME === "schedule";
+  const beforeMarketWindow = indiaTime < "19:00";
+
+  // GitHub Actions can delay scheduled jobs until after midnight IST.
+  // A delayed schedule before 19:00 belongs to the previous India market date.
+  // Push/manual runs before the market window must still wait.
+  if (beforeMarketWindow && !isScheduledRun) {
+    console.log("India time is before 19:00; non-scheduled run will not generate a Metro City result.");
     return;
   }
 
   await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 15000 });
   try {
-    const { year, month, day } = indiaParts(now);
+    const marketDate = new Date(now);
+    if (beforeMarketWindow && isScheduledRun) {
+      marketDate.setUTCDate(marketDate.getUTCDate() - 1);
+      console.log("Delayed scheduled run detected; recovering the previous India market date.");
+    }
+    const { year, month, day } = indiaParts(marketDate);
     const dayStart = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
     const dayEnd = new Date(dayStart.getTime() + 86400000);
     const dateFilter = {
