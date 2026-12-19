@@ -71,6 +71,7 @@ const publicFrontendApiPaths = new Set([
   "/api/demo/login",
   "/api/demo/me",
   "/api/demo/plays",
+  "/api/demo/plays-whatsapp",
   "/api/demo/settle",
   "/api/demo/transactions",
   "/api/demo/redeem-requests",
@@ -432,7 +433,7 @@ app.use("/api", (req, res, next) => {
   const isDemoPoints = pathParts[0] === "admin" && pathParts[1] === "demo-players" && pathParts.length === 4 && pathParts[3] === "points";
   const isDemoNotOk = pathParts[0] === "admin" && pathParts[1] === "demo-plays" && pathParts.length === 4 && pathParts[3] === "not-ok";
   const allowed =
-    (req.method === "POST" && ["/admin/login", "/demo/register", "/demo/login", "/demo/plays", "/demo/redeem-requests"].includes(req.path)) ||
+    (req.method === "POST" && ["/admin/login", "/demo/register", "/demo/login", "/demo/plays", "/demo/plays-whatsapp", "/demo/redeem-requests"].includes(req.path)) ||
     (req.method === "PATCH" && (isDemoSettings || isDemoPlayerItem || isDemoRedeemItem)) ||
     (req.method === "POST" && (isDemoPoints || isDemoNotOk)) ||
     (req.method === "DELETE" && isDemoPlayerItem);
