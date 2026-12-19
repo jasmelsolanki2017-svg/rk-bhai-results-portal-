@@ -60,6 +60,12 @@ function parseMessage(raw){
   const intoAfter=line.match(/(?:into|intoo|nto|intu)\s*[:.,]?\s*\(?\s*(\d+)\s*\)?/i);
   // Group rate written before into: (GB 30 into), =(15) intu.
   const intoBefore=line.match(/(?:=\s*|\(\s*)\(?\s*(\d+)\s*\)?\s*(?:into|intoo|nto|intu)\b/i);
+  // Compact underscore stake lines: 55_30 means number 55 at 30 points.
+  const underscorePairs=[...line.matchAll(/\b(\d{1,2})\s*_\s*(\d+)\b/g)];
+  if(underscorePairs.length){
+   for(const m of underscorePairs){const number=m[1].padStart(2,"0"),points=Number(m[2]);if(points>0&&Number.isSafeInteger(points))add([number],points);else warnings.push("Underscore format में Points गलत हैं: "+m[0]);}
+   continue;
+  }
   const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-._]?\s*(?:\(\s*(\d+)\s*\)|=\s*(\d+))/g)];
   // Digit-crossing format: 012768into5wj => 6 x 6 ordered jodis at 5 each.
   // Supports attached/separate WJ and explicit "crossing" labels.
