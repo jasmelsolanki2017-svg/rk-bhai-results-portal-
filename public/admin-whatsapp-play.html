@@ -42,7 +42,7 @@ function parseMessage(raw){
   line=line.replace(/\bP\s*\d+\b/ig," ");
   // "palat 25" adds each reverse number at the stated palat rate.
   // Remove the marker before number extraction so 25 is not parsed as a game number.
-  const palatMatch=line.match(/\bpalat\s*\(?\s*(\d+)\s*\)?/i);
+  const palatMatch=line.match(/\b(?:(?:with|wth|wt)\s*)?(?:palat|plat|plt)\s*\(?\s*(\d+)\s*\)?/i);
   const palatPoints=palatMatch?Number(palatMatch[1]):0;
   if(palatMatch)line=line.replace(palatMatch[0]," ");
   if(!line.replace(/[^0-9]/g,""))continue;
