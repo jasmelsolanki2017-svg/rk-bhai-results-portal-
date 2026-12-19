@@ -61,6 +61,22 @@ function parseMessage(raw){
   // Group rate written before into: (GB 30 into), =(15) intu.
   const intoBefore=line.match(/(?:=\s*|\(\s*)\(?\s*(\d+)\s*\)?\s*(?:into|intoo|nto|intu)\b/i);
   const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-.]?\s*(?:\(\s*(\d+)\s*\)|=\s*(\d+))/g)];
+  // Digit-crossing format: 012768into5wj => 6 x 6 ordered jodis at 5 each.
+  // Supports attached/separate WJ and explicit "crossing" labels.
+  const crossingMarker=/(?:\bwj\b|wj\s*$|\bcross(?:ing)?\b)/i.test(line);
+  if(crossingMarker&&intoAfter){
+   const cleanLine=line
+    .replace(/\b(?:into|intoo|nto|intu)\s*[:.,]?\s*\(?\s*\d+\s*\)?/ig," ")
+    .replace(/wj|cross(?:ing)?/ig," ");
+   const digits=(cleanLine.match(/\d+/g)||[]).join("").split("");
+   const amount=Number(intoAfter[1]);
+   if(digits.length>=2&&amount>0&&Number.isSafeInteger(amount)){
+    const crossed=[];
+    for(const a of digits)for(const b of digits)crossed.push(a+b);
+    add(crossed,amount);
+   }else warnings.push("Crossing के लिए कम से कम 2 अंक और Into Points चाहिए।");
+   continue;
+  }
   if(intoAfter||intoBefore){
    const amount=Number((intoAfter||intoBefore)[1]);
    let cleanLine=line;
