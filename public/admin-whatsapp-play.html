@@ -57,9 +57,9 @@ function parseMessage(raw){
   if(!line.replace(/[^0-9]/g,""))continue;
 
   // Group rate after into/nto/intu: 98/89 into 20, 91,19nto5, 05/into(40).
-  const intoAfter=line.match(/(?:into|intoo|nto|intu)\s*[:.,]?\s*\(?\s*(\d+)\s*\)?/i);
+  const intoAfter=line.match(/(?:into|intoo|nto|intu|eto)\s*[:.,]?\s*\(?\s*(\d+)\s*\)?/i);
   // Group rate written before into: (GB 30 into), =(15) intu.
-  const intoBefore=line.match(/(?:=\s*|\(\s*)\(?\s*(\d+)\s*\)?\s*(?:into|intoo|nto|intu)\b/i);
+  const intoBefore=line.match(/(?:=\s*|\(\s*)\(?\s*(\d+)\s*\)?\s*(?:into|intoo|nto|intu|eto)\b/i);
   // Compact underscore stake lines: 55_30 means number 55 at 30 points.
   const underscorePairs=[...line.matchAll(/\b(\d{1,2})\s*_\s*(\d+)\b/g)];
   if(underscorePairs.length){
@@ -72,7 +72,7 @@ function parseMessage(raw){
   const crossingMarker=/(?:\bwj\b|wj\s*$|\bjc\b|\bcross(?:ing)?\b)/i.test(line);
   if(crossingMarker&&intoAfter){
    const cleanLine=line
-    .replace(/(?:into|intoo|nto|intu)\s*[:.,]?\s*\(?\s*\d+\s*\)?/ig," ")
+    .replace(/(?:into|intoo|nto|intu|eto)\s*[:.,]?\s*\(?\s*\d+\s*\)?/ig," ")
     .replace(/wj|cross(?:ing)?/ig," ");
    const digits=(cleanLine.match(/\d+/g)||[]).join("").split("");
    const amount=Number(intoAfter[1]);
@@ -86,8 +86,8 @@ function parseMessage(raw){
   if(intoAfter||intoBefore){
    const amount=Number((intoAfter||intoBefore)[1]);
    let cleanLine=line;
-   if(intoAfter)cleanLine=cleanLine.replace(/\b(?:into|intoo|nto|intu)\s*[:.,]?\s*\(?\s*\d+\s*\)?/ig," ");
-   if(intoBefore)cleanLine=cleanLine.replace(/(?:=\s*|\(\s*)\(?\s*\d+\s*\)?\s*(?:into|intoo|nto|intu)\b/ig," ");
+   if(intoAfter)cleanLine=cleanLine.replace(/\b(?:into|intoo|nto|intu|eto)\s*[:.,]?\s*\(?\s*\d+\s*\)?/ig," ");
+   if(intoBefore)cleanLine=cleanLine.replace(/(?:=\s*|\(\s*)\(?\s*\d+\s*\)?\s*(?:into|intoo|nto|intu|eto)\b/ig," ");
    const nums=extractNumbers(cleanLine);
    const all=[...pending,...nums];pending=[];
    if(amount>0&&Number.isSafeInteger(amount)&&all.length){
@@ -116,10 +116,10 @@ function parseMessage(raw){
   }
 
   // A single number immediately before "into" is still a number (44into30, 33.into20).
-  const compactInto=line.match(/\d+\s*[.,-]?\s*(?:into|intoo|nto|intu)\s*\(?\s*\d+/i);
+  const compactInto=line.match(/\d+\s*[.,-]?\s*(?:into|intoo|nto|intu|eto)\s*\(?\s*\d+/i);
   if(compactInto){
-   const amountMatch=line.match(/(?:into|intoo|nto|intu)\s*\(?\s*(\d+)/i);
-   if(amountMatch){const nums=extractNumbers(line.replace(/(?:into|intoo|nto|intu)\s*\(?\s*\d+\s*\)?/ig," "));const all=[...pending,...nums];pending=[];add(all,Number(amountMatch[1]));continue;}
+   const amountMatch=line.match(/(?:into|intoo|nto|intu|eto)\s*\(?\s*(\d+)/i);
+   if(amountMatch){const nums=extractNumbers(line.replace(/(?:into|intoo|nto|intu|eto)\s*\(?\s*\d+\s*\)?/ig," "));const all=[...pending,...nums];pending=[];add(all,Number(amountMatch[1]));continue;}
   }
 
   const nums=extractNumbers(line);
