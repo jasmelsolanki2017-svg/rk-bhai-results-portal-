@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><title>WhatsApp Play Manager</title><link rel="stylesheet" href="/style.css">
+<style>
+*{box-sizing:border-box}.wa-wrap{max-width:900px;margin:14px auto;padding:0 12px 40px}.wa-card{background:#151515;border:1px solid #51452f;border-radius:12px;padding:14px;margin:10px 0}.wa-card h2{font-size:18px;margin:0 0 8px;color:#f0d18b}.wa-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.wa-field{display:grid;gap:5px}.wa-field label{font-size:12px;font-weight:700;color:#d9c69f}.wa-field input,.wa-field select,.wa-card textarea{width:100%;min-height:40px;border:1px solid #655333;border-radius:8px;background:#090909;color:#fff;padding:9px;font:inherit}.wa-card textarea{min-height:180px;resize:vertical}.wa-btn{border:0;border-radius:8px;padding:11px 14px;background:#d6ad55;color:#17120a;font-weight:900;margin:5px 5px 0 0}.wa-btn.alt{background:#302719;color:#f3d58e;border:1px solid #80663a}.wa-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.wa-stat{background:#0c0c0c;border:1px solid #41351f;border-radius:9px;padding:10px}.wa-stat b{display:block;font-size:22px;color:#f4d58b}.wa-stat small{color:#aaa}.wa-table{width:100%;border-collapse:collapse;font-size:13px}.wa-table th,.wa-table td{padding:8px;border-bottom:1px solid #38332a;text-align:left}.wa-table th{color:#d9c69f}.wa-status{margin:8px 0;font-size:13px;color:#f4d58b}.wa-error{color:#ffb3b3}.wa-good{color:#91e4a9}.wa-warning{color:#ffd27a}.wa-scroll{overflow:auto;max-height:440px}@media(max-width:560px){.wa-grid{grid-template-columns:1fr}.wa-summary{grid-template-columns:repeat(3,1fr)}.wa-stat{padding:7px}.wa-stat b{font-size:18px}}
+</style></head><body>
+<header class="pro-header"><div class="pro-brand"><div class="brand-mark">📩</div><div><div class="brand">WhatsApp Play Manager</div><p>ADMIN · DEMO USER ENTRY</p></div></div><div class="pro-header-right"><a class="pro-nav-link" href="/admin-demo-plays.html">← Demo Plays</a></div></header>
+<main class="wa-wrap">
+<section class="wa-card"><h2>1. Demo User और Market चुनें</h2><div class="wa-grid">
+<div class="wa-field"><label for="player">Demo User</label><select id="player"><option value="">Users लोड हो रहे हैं…</option></select></div>
+<div class="wa-field"><label for="market">Market / City</label><select id="market"><option value="">पहले User चुनें</option></select></div>
+<div class="wa-field"><label for="playDate">Play की तारीख</label><input id="playDate" type="date"></div>
+</div><p id="wallet" class="wa-status"></p></section>
+<section class="wa-card"><h2>2. WhatsApp का पूरा मैसेज पेस्ट करें</h2><p class="muted">कॉमा, डॉट, /, *, नंबर(Points), into 5, into(10), और अगली लाइन के Points जैसे फॉर्मेट समर्थित हैं।</p><textarea id="raw" placeholder="WhatsApp से पूरा मैसेज यहाँ पेस्ट करें…"></textarea><button class="wa-btn" id="parse">नंबर और हिसाब निकालें</button><button class="wa-btn alt" id="clear">साफ करें</button><p id="parseMsg" class="wa-status" role="status"></p></section>
+<section class="wa-card" id="preview" hidden><h2>3. जाँचें और Submit करें</h2><div class="wa-summary">
+<div class="wa-stat"><b id="count">0</b><small>कुल Entries</small></div><div class="wa-stat"><b id="total">0</b><small>कुल Points</small></div><div class="wa-stat"><b id="declared">—</b><small>WhatsApp Total</small></div>
+</div><p id="match" class="wa-status"></p><div class="wa-scroll"><table class="wa-table"><thead><tr><th>#</th><th>नंबर</th><th>Points</th><th>हटाएँ</th></tr></thead><tbody id="rows"></tbody></table></div><p id="warnings" class="wa-status wa-warning"></p><button class="wa-btn" id="submit" disabled>चुने हुए Demo User के खाते में Play चढ़ाएँ</button><p id="saveMsg" class="wa-status" role="status"></p></section>
+</main>
+<script>
+(()=>{"use strict";
+const $=id=>document.getElementById(id);let parsed=[],declaredTotal=null,players=[];
+async function api(url,opts={}){const r=await fetch(url,{credentials:"same-origin",...opts,headers:{...(opts.body?{"Content-Type":"application/json"}:{}),...(opts.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||"Request failed");e.status=r.status;throw e;}return d;}
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function today(){const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day;}
+function extractNumbers(s){return (s.match(/\d{1,2}/g)||[]).filter(x=>Number(x)<=99).map(x=>x.padStart(2,"0"));}
+function parseMessage(raw){
+ const lines=String(raw||"").split(/\r?\n/);let entries=[],pending=[],warnings=[],declared=null;
+ const add=(nums,points)=>nums.forEach(number=>entries.push({number,points}));
+ for(let rawLine of lines){
+  let line=rawLine.trim();if(!line)continue;
+  const totalMatch=line.match(/\b(?:total|totel|tt|total\s*amount)\b\s*[-:=]?\s*(\d+)/i);
+  if(totalMatch){declared=Number(totalMatch[1]);line=line.replace(totalMatch[0]," ");}
+  line=line.replace(/\b(?:chandigarh|gajiyabad|ghaziabad|ganganagar|gbd|gb|ch)\b/ig," ");
+  line=line.replace(/\bP\s*\d+\b/ig," ");
+  if(!line.replace(/[^0-9]/g,""))continue;
+  const pairMatches=[...line.matchAll(/(\d{1,2})\s*\(\s*(\d+)\s*\)/g)];
+  const intoMatches=[...line.matchAll(/\b(?:into|nto)\s*\(?\s*(\d+)\s*\)?/ig)];
+  const beforeInto=[...line.matchAll(/\b(\d+)\s*(?:into|nto)\b/ig)];
+  let amount=null,cleanLine=line;
+  if(intoMatches.length){amount=Number(intoMatches[intoMatches.length-1][1]);cleanLine=cleanLine.replace(/\b(?:into|nto)\s*\(?\s*\d+\s*\)?/ig," ");}
+  else if(beforeInto.length){amount=Number(beforeInto[beforeInto.length-1][1]);cleanLine=cleanLine.replace(/\b\d+\s*(?:into|nto)\b/ig," ");}
+  else if(pairMatches.length){amount=Number(pairMatches[pairMatches.length-1][2]);cleanLine=cleanLine.replace(/\(\s*\d+\s*\)/g," ");}
+  const nums=extractNumbers(cleanLine);
+  if(pairMatches.length>1&&!intoMatches.length&&!beforeInto.length){
+    const covered=new Set(pairMatches.map(m=>m[1].padStart(2,"0"))); 
+    const bare=nums.filter(n=>!covered.has(n));
+    if(pending.length){warnings.push("कुछ पहले के नंबरों के Points स्पष्ट नहीं थे; उन्हें अलग जाँचें।");}
+    pairMatches.forEach(m=>add([m[1].padStart(2,"0")],Number(m[2])));
+    if(bare.length){warnings.push("एक ही लाइन में बिना Points वाले नंबर मिले: "+bare.join(", "));pending.push(...bare);}
+    continue;
+  }
+  if(amount!==null&&Number.isSafeInteger(amount)&&amount>0){
+    const all=[...pending,...nums];pending=[];
+    if(all.length)add(all,amount);
+    else warnings.push("Points "+amount+" मिले, लेकिन नंबर नहीं मिले।");
+  }else if(nums.length){pending.push(...nums);}
+ }
+ if(pending.length)warnings.push("इन नंबरों के Points नहीं मिले: "+pending.join(", "));
+ if(!entries.length)warnings.push("कोई मान्य 00–99 नंबर नहीं मिला।");
+ return {entries,declared,warnings};
+}
+function render(){
+ $("preview").hidden=false;$("count").textContent=parsed.length;
+ const sum=parsed.reduce((s,x)=>s+x.points,0);$("total").textContent=sum.toLocaleString("en-IN");$("declared").textContent=declaredTotal===null?"—":declaredTotal.toLocaleString("en-IN");
+ $("match").textContent=declaredTotal===null?"WhatsApp में Total नहीं मिला — Submit से पहले कुल जाँचें।":(declaredTotal===sum?"WhatsApp Total से मिलान सही।":"WhatsApp Total में "+(declaredTotal-sum)+" Points का अंतर है। Submit से पहले जाँचें।");
+ $("match").className="wa-status "+(declaredTotal===sum?"wa-good":declaredTotal===null?"wa-warning":"wa-error");
+ $("rows").innerHTML=parsed.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><input data-num="'+i+'" value="'+esc(x.number)+'" inputmode="numeric" maxlength="2" style="width:60px;background:#090909;color:white;border:1px solid #655333;padding:6px;border-radius:6px"></td><td><input data-points="'+i+'" value="'+x.points+'" inputmode="numeric" style="width:75px;background:#090909;color:white;border:1px solid #655333;padding:6px;border-radius:6px"></td><td><button type="button" class="wa-btn alt" data-remove="'+i+'">×</button></td></tr>').join("");
+ $("warnings").textContent=(parseWarnings||[]).join(" · ");
+ $("submit").disabled=!parsed.length||!!parseWarnings?.length||!$("player").value||!$("market").value;
+}
+let parseWarnings=[];
+$("rows").addEventListener("input",e=>{const n=e.target.dataset.num,p=e.target.dataset.points;if(n!==undefined){const v=e.target.value.replace(/\D/g,"").slice(0,2);e.target.value=v;parsed[Number(n)].number=v.padStart(2,"0");}if(p!==undefined){const v=Number(e.target.value);parsed[Number(p)].points=v;}const sum=parsed.reduce((s,x)=>s+(Number(x.points)||0),0);$("total").textContent=sum.toLocaleString("en-IN");$("match").textContent=declaredTotal===null?"WhatsApp में Total नहीं मिला।":(sum===declaredTotal?"WhatsApp Total से मिलान सही।":"WhatsApp Total में "+(declaredTotal-sum)+" Points का अंतर है।");$("submit").disabled=parsed.some(x=>!/^\d{2}$/.test(x.number)||!Number.isSafeInteger(Number(x.points))||Number(x.points)<1)||!!parseWarnings.length;});
+$("rows").addEventListener("click",e=>{const i=e.target.dataset.remove;if(i===undefined)return;parsed.splice(Number(i),1);render();});
+async function loadPlayers(){await api("/api/admin/session");const d=await api("/api/admin/whatsapp-play/options");players=d.players||[];$("player").innerHTML='<option value="">Demo User चुनें</option>'+players.map(p=>'<option value="'+esc(p._id)+'">'+esc(p.name)+' · '+esc(p.mobile)+' · '+Number(p.walletPoints||0)+' P</option>').join("");}
+async function loadMarkets(){const id=$("player").value;$("market").innerHTML='<option value="">Market चुनें</option>';if(!id){$("wallet").textContent="";return;}const d=await api("/api/admin/whatsapp-play/options?playerId="+encodeURIComponent(id));$("market").innerHTML='<option value="">Market चुनें</option>'+(d.markets||[]).map(m=>'<option value="'+esc(m)+'">'+esc(m)+'</option>').join("");const p=players.find(x=>x._id===id);$("wallet").textContent=p?"Wallet Balance: "+Number(p.walletPoints||0).toLocaleString("en-IN")+" Points":"";if(parsed.length)render();}
+$("player").addEventListener("change",()=>loadMarkets().catch(e=>$("wallet").textContent=e.message));
+$("parse").addEventListener("click",()=>{const d=parseMessage($("raw").value);parsed=d.entries;declaredTotal=d.declared;parseWarnings=d.warnings;render();$("parseMsg").textContent=parsed.length+" entries निकलीं।";$("parseMsg").className="wa-status";});
+$("clear").addEventListener("click",()=>{$("raw").value="";parsed=[];declaredTotal=null;parseWarnings=[];$("preview").hidden=true;$("parseMsg").textContent="";$("saveMsg").textContent="";});
+$("submit").addEventListener("click",async()=>{if(!parsed.length||parseWarnings.length)return;const sum=parsed.reduce((s,x)=>s+Number(x.points),0);if(declaredTotal!==null&&sum!==declaredTotal&&!confirm("WhatsApp Total "+declaredTotal+" है, जबकि हिसाब "+sum+" है। फिर भी Submit करना है?"))return;if(!confirm(players.find(p=>p._id===$("player").value)?.name+" के "+$("market").value+" खाते में "+parsed.length+" entries और "+sum+" Points चढ़ाने हैं?"))return;$("submit").disabled=true;$("saveMsg").textContent="Play सेव हो रही है…";try{const d=await api("/api/admin/whatsapp-play",{method:"POST",body:JSON.stringify({playerId:$("player").value,market:$("market").value,playDate:$("playDate").value,selections:parsed,rawMessage:$("raw").value})});$("saveMsg").textContent=d.message+" · "+d.count+" entries · "+d.totalPoints+" Points · नया Wallet "+d.walletPoints;$("saveMsg").className="wa-status wa-good";$("wallet").textContent="Wallet Balance: "+Number(d.walletPoints).toLocaleString("en-IN")+" Points";}catch(e){$("saveMsg").textContent=e.message;$("saveMsg").className="wa-status wa-error";$("submit").disabled=false;}});
+$("playDate").value=today();loadPlayers().catch(e=>{document.body.insertAdjacentHTML("afterbegin",'<p class="wa-status wa-error" style="padding:12px">'+esc(e.message)+'</p>');});
+})();
+</script></body></html>
