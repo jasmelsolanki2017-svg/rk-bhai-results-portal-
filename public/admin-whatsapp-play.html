@@ -51,7 +51,7 @@ function parseMessage(raw){
   line=line.replace(/\bP\s*\d+\b/ig," ");
   // "palat 25" adds each reverse number at the stated palat rate.
   // Remove the marker before number extraction so 25 is not parsed as a game number.
-  const palatMatch=line.match(/\b(?:(?:with|wth|wt)[\s._-]*)?(?:palat|palet|plat|plt)\s*[:=]?\s*\(?\s*(\d+)\s*\)?/i);
+  const palatMatch=line.match(/\b(?:(?:with|wth|wt)[\s._-]*)?(?:palat|palet|plat|plt|palti\s*v)\s*[:=]?\s*\(?\s*(\d+)\s*\)?/i);
   const palatPoints=palatMatch?Number(palatMatch[1]):0;
   if(palatMatch)line=line.replace(palatMatch[0]," ");
   if(!line.replace(/[^0-9]/g,""))continue;
@@ -60,10 +60,10 @@ function parseMessage(raw){
   const intoAfter=line.match(/(?:into|intoo|nto|intu)\s*[:.,]?\s*\(?\s*(\d+)\s*\)?/i);
   // Group rate written before into: (GB 30 into), =(15) intu.
   const intoBefore=line.match(/(?:=\s*|\(\s*)\(?\s*(\d+)\s*\)?\s*(?:into|intoo|nto|intu)\b/i);
-  const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-.]?\s*(?:\(\s*(\d+)\s*\)|=\s*(\d+))/g)];
+  const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-._]?\s*(?:\(\s*(\d+)\s*\)|=\s*(\d+))/g)];
   // Digit-crossing format: 012768into5wj => 6 x 6 ordered jodis at 5 each.
   // Supports attached/separate WJ and explicit "crossing" labels.
-  const crossingMarker=/(?:\bwj\b|wj\s*$|\bcross(?:ing)?\b)/i.test(line);
+  const crossingMarker=/(?:\bwj\b|wj\s*$|\bjc\b|\bcross(?:ing)?\b)/i.test(line);
   if(crossingMarker&&intoAfter){
    const cleanLine=line
     .replace(/(?:into|intoo|nto|intu)\s*[:.,]?\s*\(?\s*\d+\s*\)?/ig," ")
