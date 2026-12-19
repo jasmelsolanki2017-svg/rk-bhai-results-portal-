@@ -78,7 +78,7 @@ function parseMessage(raw){
   }
 
   // A single number immediately before "into" is still a number (44into30, 33.into20).
-  const compactInto=line.match(/(?:^|[^\d])(\d{1,2})\s*[.,-]?\s*(?:into|nto|intu)\s*(?:\(?\s*\d+\s*\)?)/i);
+  const compactInto=line.match(/\d+\s*[.,-]?\s*(?:into|nto|intu)\s*\(?\s*\d+/i);
   if(compactInto){
    const amountMatch=line.match(/(?:into|nto|intu)\s*\(?\s*(\d+)/i);
    if(amountMatch){const nums=extractNumbers(line.replace(/(?:into|nto|intu)\s*\(?\s*\d+\s*\)?/ig," "));const all=[...pending,...nums];pending=[];add(all,Number(amountMatch[1]));continue;}
