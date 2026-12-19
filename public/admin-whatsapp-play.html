@@ -21,38 +21,78 @@ const $=id=>document.getElementById(id);let parsed=[],declaredTotal=null,players
 async function api(url,opts={}){const r=await fetch(url,{credentials:"same-origin",...opts,headers:{...(opts.body?{"Content-Type":"application/json"}:{}),...(opts.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(d.error||"Request failed");e.status=r.status;throw e;}return d;}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function today(){const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day;}
-function extractNumbers(s){return (s.match(/\d{1,2}/g)||[]).filter(x=>Number(x)<=99).map(x=>x.padStart(2,"0"));}
+function extractNumbers(s){
+ const out=[];
+ for(const token of String(s||"").match(/\d+/g)||[]){
+  if(token.length<=2){const n=Number(token);if(n<=99)out.push(token.padStart(2,"0"));}
+  else if(token.length%2===0){for(let i=0;i<token.length;i+=2){const part=token.slice(i,i+2);if(Number(part)<=99)out.push(part);}}
+ }
+ return out;
+}
 function parseMessage(raw){
  const lines=String(raw||"").split(/\r?\n/);let entries=[],pending=[],warnings=[],declared=null;
  const add=(nums,points)=>nums.forEach(number=>entries.push({number,points}));
  for(let rawLine of lines){
   let line=rawLine.trim();if(!line)continue;
-  const totalMatch=line.match(/\b(?:total|totel|tt|total\s*amount)\b\s*[-:=]?\s*(\d+)/i);
+  // Remove WhatsApp export timestamp + sender prefix, including phone number.
+  line=line.replace(/^\s*\[[^\]]+\]\s*[^:]{1,80}:\s*/,"");
+  const totalMatch=line.match(/\b(?:total(?:\s*amount)?|totel|tt)\s*[-:=.]?\s*(\d+)\b/i);
   if(totalMatch){declared=Number(totalMatch[1]);line=line.replace(totalMatch[0]," ");}
-  line=line.replace(/\b(?:chandigarh|gajiyabad|ghaziabad|ganganagar|gbd|gb|ch)\b/ig," ");
+  line=line.replace(/\b(?:chandigarh|gajiyabad|ghaziabad|ganganagar|mirzapur|disawar|faridabad|gali|metro(?:\s*city)?|shree\s*ganesh|gbd|gb|ch)\b/ig," ");
   line=line.replace(/\bP\s*\d+\b/ig," ");
   if(!line.replace(/[^0-9]/g,""))continue;
-  const pairMatches=[...line.matchAll(/(\d{1,2})\s*\(\s*(\d+)\s*\)/g)];
-  const intoMatches=[...line.matchAll(/\b(?:into|nto)\s*\(?\s*(\d+)\s*\)?/ig)];
-  const beforeInto=[...line.matchAll(/\b(\d+)\s*(?:into|nto)\b/ig)];
-  let amount=null,cleanLine=line;
-  if(intoMatches.length){amount=Number(intoMatches[intoMatches.length-1][1]);cleanLine=cleanLine.replace(/\b(?:into|nto)\s*\(?\s*\d+\s*\)?/ig," ");}
-  else if(beforeInto.length){amount=Number(beforeInto[beforeInto.length-1][1]);cleanLine=cleanLine.replace(/\b\d+\s*(?:into|nto)\b/ig," ");}
-  else if(pairMatches.length){amount=Number(pairMatches[pairMatches.length-1][2]);cleanLine=cleanLine.replace(/\(\s*\d+\s*\)/g," ");}
-  const nums=extractNumbers(cleanLine);
-  if(pairMatches.length>1&&!intoMatches.length&&!beforeInto.length){
-    const covered=new Set(pairMatches.map(m=>m[1].padStart(2,"0"))); 
-    const bare=nums.filter(n=>!covered.has(n));
-    if(pending.length){warnings.push("कुछ पहले के नंबरों के Points स्पष्ट नहीं थे; उन्हें अलग जाँचें।");}
-    pairMatches.forEach(m=>add([m[1].padStart(2,"0")],Number(m[2])));
-    if(bare.length){warnings.push("एक ही लाइन में बिना Points वाले नंबर मिले: "+bare.join(", "));pending.push(...bare);}
-    continue;
+
+  // Group rate after into/nto/intu: 98/89 into 20, 91,19nto5, 05/into(40).
+  const intoAfter=line.match(/\b(?:into|nto|intu)\s*[:.,]?\s*\(?\s*(\d+)\s*\)?/i);
+  // Group rate written before into: (GB 30 into), =(15) intu.
+  const intoBefore=line.match(/(?:\bGB\s*|=\s*)\(?\s*(\d+)\s*\)?\s*(?:into|nto|intu)\b/i);
+  const pairMatches=[...line.matchAll(/(\d{1,2})\s*(?:\(\s*(\d+)\s*\)|=\s*(\d+))/g)];
+  if(intoAfter||intoBefore){
+   const amount=Number((intoAfter||intoBefore)[1]);
+   let cleanLine=line;
+   if(intoAfter)cleanLine=cleanLine.replace(/\b(?:into|nto|intu)\s*[:.,]?\s*\(?\s*\d+\s*\)?/ig," ");
+   if(intoBefore)cleanLine=cleanLine.replace(/(?:\bGB\s*|=\s*)\(?\s*\d+\s*\)?\s*(?:into|nto|intu)\b/ig," ");
+   const nums=extractNumbers(cleanLine);
+   const all=[...pending,...nums];pending=[];
+   if(amount>0&&Number.isSafeInteger(amount)&&all.length)add(all,amount);
+   else if(!all.length)warnings.push("Points मिले, लेकिन नंबर नहीं मिले।");
+   continue;
   }
-  if(amount!==null&&Number.isSafeInteger(amount)&&amount>0){
+
+  if(pairMatches.length){
+   if(pairMatches.length===1){
+    const amount=Number(pairMatches[0][2]||pairMatches[0][3]);
+    const cleanLine=line.replace(/(\d{1,2})\s*(?:\(\s*\d+\s*\)|=\s*\d+)/g," ");
+    const nums=extractNumbers(cleanLine);
     const all=[...pending,...nums];pending=[];
-    if(all.length)add(all,amount);
-    else warnings.push("Points "+amount+" मिले, लेकिन नंबर नहीं मिले।");
-  }else if(nums.length){pending.push(...nums);}
+    if(amount>0&&all.length)add(all,amount);
+   }else{
+    const covered=[];
+    for(const m of pairMatches){const number=m[1].padStart(2,"0"),points=Number(m[2]||m[3]);covered.push(number);if(points>0)add([number],points);}
+    const cleanLine=line.replace(/(\d{1,2})\s*(?:\(\s*\d+\s*\)|=\s*\d+)/g," ");
+    const bare=extractNumbers(cleanLine);
+    const inherited=[...pending,...bare];pending=[];
+    if(inherited.length){const last=pairMatches[pairMatches.length-1];const amount=Number(last[2]||last[3]);if(amount>0)add(inherited,amount);else warnings.push("कुछ नंबरों के Points स्पष्ट नहीं हैं।");}
+   }
+   continue;
+  }
+
+  // A single number immediately before "into" is still a number (44into30, 33.into20).
+  const compactInto=line.match(/(?:^|[^\d])(\d{1,2})\s*[.,-]?\s*(?:into|nto|intu)\s*(?:\(?\s*\d+\s*\)?)/i);
+  if(compactInto){
+   const amountMatch=line.match(/\b(?:into|nto|intu)\s*\(?\s*(\d+)/i);
+   if(amountMatch){const nums=extractNumbers(line.replace(/\b(?:into|nto|intu)\s*\(?\s*\d+\s*\)?/ig," "));const all=[...pending,...nums];pending=[];add(all,Number(amountMatch[1]));continue;}
+  }
+
+  // A trailing (amount) with "into" omitted, e.g. 35-(50).
+  const trailing=line.match(/(?:^|[^\d])\(?\s*(\d+)\s*\)?\s*$/);
+  const nums=extractNumbers(line);
+  if(trailing&&nums.length>1){
+   const amount=Number(trailing[1]);
+   const before=line.slice(0,trailing.index)+line.slice(trailing.index+trailing[0].length);
+   const group=[...pending,...extractNumbers(before)];pending=[];
+   if(amount>0&&group.length)add(group,amount);
+  }else if(nums.length)pending.push(...nums);
  }
  if(pending.length)warnings.push("इन नंबरों के Points नहीं मिले: "+pending.join(", "));
  if(!entries.length)warnings.push("कोई मान्य 00–99 नंबर नहीं मिला।");
