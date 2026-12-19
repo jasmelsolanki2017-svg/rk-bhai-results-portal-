@@ -2110,7 +2110,16 @@ app.post("/api/admin/results/resolve-conflict", adminOnly, async (req, res) => {
 app.delete("/api/admin/results/:id", adminOnly, async (req, res) => {
   const row = await Result.findByIdAndUpdate(req.params.id, { deleted: true }, { new: true });
   if (!row) return res.status(404).json({ error: "Record not found" });
-  res.json({ ok: true });
+
+  // A deleted result must disappear from GitHub Pages snapshots as well.
+  // Keep deletion fast for the admin UI, but queue a serialized snapshot refresh.
+  setImmediate(() => {
+    syncPublicSnapshot().catch(err =>
+      console.error("Public snapshot sync after result delete failed:", err.message)
+    );
+  });
+
+  res.json({ ok: true, snapshotSyncQueued: true });
 });
 let snapshotSyncPromise = null;
 let snapshotSyncRequested = false;
