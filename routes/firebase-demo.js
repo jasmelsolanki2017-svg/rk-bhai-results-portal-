@@ -346,6 +346,72 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     res.status(201).json({ ok: true, request: safe(request, key), message: "Redeem Request Admin को भेज दी गई है।" });
   });
 
+  router.post("/plays-whatsapp", player, async (req, res) => {
+    try {
+      const market=clean(req.body?.market),rawMessage=String(req.body?.rawMessage||"").slice(0,12000);
+      const requestId=clean(req.body?.requestId);
+      const selections=Array.isArray(req.body?.selections)?req.body.selections:[];
+      if(!/^[A-Za-z0-9_-]{16,80}$/.test(requestId))return res.status(400).json({error:"Play Request ID सही नहीं है।"});
+      if(market.length<2||market.length>80)return res.status(400).json({error:"सही Market चुनें।"});
+      if(!selections.length||selections.length>100)return res.status(400).json({error:"एक Play में 1 से 100 entries ही सेव हो सकती हैं।"});
+      const normalized=selections.map(x=>({number:clean(x?.number).padStart(2,"0"),points:Number(x?.points)}));
+      if(normalized.some(x=>!/^[0-9]{2}$/.test(x.number)||Number(x.number)>99||!Number.isSafeInteger(x.points)||x.points<1||x.points>1000000))return res.status(400).json({error:"किसी नंबर या Points की वैल्यू गलत है।"});
+      const total=normalized.reduce((sum,x)=>sum+x.points,0);
+      if(!Number.isSafeInteger(total)||total<1||total>100000000)return res.status(400).json({error:"कुल Points सीमा से अधिक हैं।"});
+      const accountRef=usersRef().child(req.demoPlayer.id),account=await read(accountRef);
+      if(!account||account.status!=="approved")return res.status(403).json({error:"आपका Demo account approved नहीं है।"});
+      const permittedMarkets=await allowedDemoMarkets(account);
+      if(!permittedMarkets.some(name=>isSameMarket(name,market)))return res.status(403).json({error:"इस Market में Play करने की Admin Permission नहीं है।"});
+      const setting=await read(settingsRef())||{enabled:true,minPoints:1,maxPoints:1000000};
+      if(setting.enabled===false)return res.status(403).json({error:"Demo Game अभी Admin ने बंद किया है।"});
+      if(normalized.some(x=>x.points<Number(setting.minPoints||1)||x.points>Number(setting.maxPoints||1000000)))return res.status(400).json({error:"किसी entry के Points Admin की तय सीमा से बाहर हैं।"});
+      const requestRef=db().child("demoWhatsAppRequests").child(req.demoPlayer.id).child(requestId);
+      const reservation=await requestRef.transaction(current=>current||{status:"PROCESSING",createdAt:now()});
+      const prior=reservation.snapshot.val();
+      if(prior?.status==="DONE")return res.status(200).json(prior.response);
+      if(!reservation.committed||prior?.status!=="PROCESSING")return res.status(409).json({error:"यह WhatsApp Play पहले से प्रोसेस हो रही है। Refresh करके Status जाँचें।"});
+      const today=indiaDate(),resultTime=await getMarketTime(market);
+      if(/^([01]\d|2[0-3]):[0-5]\d$/.test(resultTime)){
+        const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date()).split(":").map(Number);
+        const current=parts[0]*60+parts[1],[rh,rm]=resultTime.split(":").map(Number),closeAt=rh*60+rm-30;
+        const [yy,mm,dd]=today.split("-").map(Number),dayStart=new Date(Date.UTC(yy,mm-1,dd)-330*60000);
+        const special=".+*?^$()[]{}|"+String.fromCharCode(92);
+        const escaped=[...market].map(ch=>special.includes(ch)?String.fromCharCode(92)+ch:ch).join("");
+        const published=await Result.exists({title:new RegExp("^"+escaped+"$","i"),published:true,deleted:{$ne:true},resultDate:{$gte:dayStart,$lt:new Date(dayStart.getTime()+86400000)}});
+        const isChandigarh=/^chandigarh(?: city)?$/i.test(market.trim());
+        const locked=!isChandigarh&&!published&&(closeAt>=0?current>=closeAt:current>=1440+closeAt||current<rh*60+rm);
+        if(locked){await requestRef.remove();return res.status(403).json({error:market+" का रिजल्ट आने से 30 मिनट पहले Play बंद है।"});}
+      }
+      const debit=await accountRef.transaction(current=>{
+        if(!current||current.status!=="approved")return;
+        const balance=Number(current.walletPoints||0);
+        if(!Number.isSafeInteger(balance)||balance<total)return;
+        return {...current,walletPoints:balance-total};
+      });
+      if(!debit.committed){await requestRef.remove();return res.status(400).json({error:"आपके Wallet में कुल "+total+" Points उपलब्ध नहीं हैं।"});}
+      const key=playsRef().push().key,stamp=now(),numberRate=Number(account.numberRate||97),lineRate=Number(account.lineRate||9.7);
+      const rows=normalized.map(x=>({number:x.number,playType:"NUMBER",lineDigit:null,points:x.points,status:"PENDING",numberRate,lineRate}));
+      const autoApprovalAt=setting.autoApprovalEnabled===true?new Date(Date.now()+AUTO_APPROVAL_DELAY_MS).toISOString():null;
+      const group={playerId:req.demoPlayer.id,market,gameMode:"WHATSAPP",playType:"GROUP",number:rows[0].number,selections:rows,selectionCount:rows.length,points:total,totalPoints:total,status:"PENDING",playDate:today,playDateKey:today,...dateIndexFields(req.demoPlayer.id,today),result:"",createdAt:stamp,resolvedAt:null,entrySource:"WHATSAPP_DEMO_USER",rawMessage,...(autoApprovalAt?{autoApprovalAt}:{})};
+      const response={ok:true,playId:key,count:rows.length,totalPoints:total,walletPoints:Number(debit.snapshot.val()?.walletPoints||0),message:"WhatsApp Demo Play सेव हो गई।"};
+      try{
+        await db().update({
+          ["demoPlays/"+key]:group,
+          ["demoTransactions/"+txRef().push().key]:{playerId:req.demoPlayer.id,type:"DEBIT",amount:total,reason:"WhatsApp Demo Play · "+market+" · "+rows.length+" entries · "+key,createdAt:stamp,...timestampIndexFields(req.demoPlayer.id,stamp)},
+          ["demoWhatsAppRequests/"+req.demoPlayer.id+"/"+requestId]:{status:"DONE",createdAt:prior.createdAt||stamp,response}
+        });
+      }catch(error){
+        await accountRef.transaction(current=>current?{...current,walletPoints:Number(current.walletPoints||0)+total}:current);
+        await requestRef.remove().catch(()=>{});
+        throw error;
+      }
+      if(autoApprovalAt)scheduleAutoApproval(key,AUTO_APPROVAL_DELAY_MS);
+      response.walletPoints=Number((await read(accountRef))?.walletPoints||0);
+      await requestRef.child("response").set(response);
+      res.status(201).json(response);
+    }catch(error){console.error("Demo WhatsApp Play save failed:",error?.message||error);res.status(503).json({error:error?.message||"WhatsApp Play सेव नहीं हो पाई।"});}
+  });
+
   router.post("/plays", player, async (req, res) => {
     const market = clean(req.body?.market);
     const gameMode = clean(req.body?.gameMode || "SINGLE").toUpperCase();
