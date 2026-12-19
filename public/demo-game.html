@@ -20,7 +20,7 @@
 <div class="demo-grid">
 <div class="demo-field"><label for="demoMarket">मार्केट चुनें</label><select id="demoMarket"><option value="">मार्केट लोड हो रहे हैं…</option></select></div>
 <div class="demo-field"><label for="demoGameType">गेम का प्रकार</label><select id="demoGameType"><option value="SINGLE">Single</option><option value="ONLY_CROSSING">Only Crossing</option><option value="WITH_JODI_CROSSING">With Jodi Crossing</option></select></div>
-<div class="demo-field"><label for="demoNumber">नंबर / अंक लिखें</label><input id="demoNumber" inputmode="numeric" placeholder="Single: 27 या 1-12 · Crossing: 2,3,4,5" autocomplete="off"></div>
+<div class="demo-field"><label for="demoNumber">नंबर / अंक लिखें</label><input id="demoNumber" inputmode="numeric" placeholder="Single: 27 या 1-12 · नंबर: 07/70/47/74 या 07,70,47,74" autocomplete="off"></div>
 <div class="demo-field"><label for="demoStake">हर नंबर / लाइन के Virtual Points</label><input id="demoStake" type="number" inputmode="numeric" min="1" max="1000000" step="1" placeholder="हर नंबर / लाइन के Points भरें" autocomplete="off"></div>
 <div class="demo-field"><label>आपका Demo Rate</label><input id="demoRateSummary" value="नंबर: 97x · लाइन: 9.7x" readonly></div>
 </div>
@@ -102,8 +102,8 @@ const marketGroups=[];display.forEach(g=>{const name=String(g.first.market||"अ
 }
 $("demoNumber").addEventListener("input",()=>{
  const field=$("demoNumber");
- let value=field.value.replace(/[^0-9,-]/g,"");
- let parts=value.split(",");
+ let value=field.value.replace(/[^0-9,/-]/g,"");
+ let parts=value.split(/[\/,]/);
  value=parts.map(part=>{
   const hyphen=part.indexOf("-");
   if(hyphen>=0){
@@ -123,7 +123,7 @@ $("demoNumber").addEventListener("input",()=>{
 // leaves the field: 65-36 becomes 36-65 (without disrupting typing).
 $("demoNumber").addEventListener("blur",()=>{
  const field=$("demoNumber");
- field.value=field.value.replace(/,+\\s*$/,"").split(",").map(part=>{
+ field.value=field.value.replace(/[\/,]+\\s*$/,"").split(/[\/,]/).map(part=>{
   const match=part.trim().match(/^(\d{1,2})-(\d{1,2})$/);
   if(!match)return part.trim();
   const first=Number(match[1]),second=Number(match[2]);
@@ -256,7 +256,7 @@ $("demoPlayButton").addEventListener("click",async()=>{
    if(gameMode==="WITH_JODI_CROSSING"||first!==second)numbers.push(first+second);
   }
  }else{
-  const parts=rawNumber.split(",").map(x=>x.trim());
+  const parts=rawNumber.split(/[\/,]/).map(x=>x.trim());
   if(!rawNumber||parts.some(x=>!x))return $("demoMessage").textContent="एंट्री सही लिखें। उदाहरण: 999,888,666 या 22-36।";
   for(const part of parts){
    if(/^(\d)\1{2}$/.test(part)){lines.push(Number(part[0]));continue;}
