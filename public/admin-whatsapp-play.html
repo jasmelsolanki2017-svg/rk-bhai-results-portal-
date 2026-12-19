@@ -57,15 +57,15 @@ function parseMessage(raw){
   if(!line.replace(/[^0-9]/g,""))continue;
 
   // Group rate after into/nto/intu: 98/89 into 20, 91,19nto5, 05/into(40).
-  const intoAfter=line.match(/\b(?:into|nto|intu)\s*[:.,]?\s*\(?\s*(\d+)\s*\)?/i);
+  const intoAfter=line.match(/\b(?:into|intoo|nto|intu)\s*[:.,]?\s*\(?\s*(\d+)\s*\)?/i);
   // Group rate written before into: (GB 30 into), =(15) intu.
-  const intoBefore=line.match(/(?:=\s*|\(\s*)\(?\s*(\d+)\s*\)?\s*(?:into|nto|intu)\b/i);
+  const intoBefore=line.match(/(?:=\s*|\(\s*)\(?\s*(\d+)\s*\)?\s*(?:into|intoo|nto|intu)\b/i);
   const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-.]?\s*(?:\(\s*(\d+)\s*\)|=\s*(\d+))/g)];
   if(intoAfter||intoBefore){
    const amount=Number((intoAfter||intoBefore)[1]);
    let cleanLine=line;
-   if(intoAfter)cleanLine=cleanLine.replace(/\b(?:into|nto|intu)\s*[:.,]?\s*\(?\s*\d+\s*\)?/ig," ");
-   if(intoBefore)cleanLine=cleanLine.replace(/(?:=\s*|\(\s*)\(?\s*\d+\s*\)?\s*(?:into|nto|intu)\b/ig," ");
+   if(intoAfter)cleanLine=cleanLine.replace(/\b(?:into|intoo|nto|intu)\s*[:.,]?\s*\(?\s*\d+\s*\)?/ig," ");
+   if(intoBefore)cleanLine=cleanLine.replace(/(?:=\s*|\(\s*)\(?\s*\d+\s*\)?\s*(?:into|intoo|nto|intu)\b/ig," ");
    const nums=extractNumbers(cleanLine);
    const all=[...pending,...nums];pending=[];
    if(amount>0&&Number.isSafeInteger(amount)&&all.length){
@@ -94,10 +94,10 @@ function parseMessage(raw){
   }
 
   // A single number immediately before "into" is still a number (44into30, 33.into20).
-  const compactInto=line.match(/\d+\s*[.,-]?\s*(?:into|nto|intu)\s*\(?\s*\d+/i);
+  const compactInto=line.match(/\d+\s*[.,-]?\s*(?:into|intoo|nto|intu)\s*\(?\s*\d+/i);
   if(compactInto){
-   const amountMatch=line.match(/(?:into|nto|intu)\s*\(?\s*(\d+)/i);
-   if(amountMatch){const nums=extractNumbers(line.replace(/(?:into|nto|intu)\s*\(?\s*\d+\s*\)?/ig," "));const all=[...pending,...nums];pending=[];add(all,Number(amountMatch[1]));continue;}
+   const amountMatch=line.match(/(?:into|intoo|nto|intu)\s*\(?\s*(\d+)/i);
+   if(amountMatch){const nums=extractNumbers(line.replace(/(?:into|intoo|nto|intu)\s*\(?\s*\d+\s*\)?/ig," "));const all=[...pending,...nums];pending=[];add(all,Number(amountMatch[1]));continue;}
   }
 
   const nums=extractNumbers(line);
