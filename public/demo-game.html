@@ -176,7 +176,6 @@ function renderDemoWa(){
 $("demoWaParse").addEventListener("click",()=>{
  const result=parseMessage($("demoWaRaw").value);demoWaEntries=result.entries;demoWaDeclared=result.declared;demoWaWarnings=[...result.warnings];
  if(demoWaEntries.length>100)demoWaWarnings.push("Demo Play में अधिकतम 100 entries सेव हो सकती हैं।");
- if(demoWaDeclared!==null&&demoWaEntries.reduce((s,x)=>s+Number(x.points||0),0)!==demoWaDeclared)demoWaWarnings.push("WhatsApp Total और निकले हुए Points का मिलान नहीं है।");
  demoWaRequestId="";renderDemoWa();$("demoWaStatus").textContent=demoWaEntries.length+" entries मिलीं। हर नंबर और Points जाँचें।";
 });
 $("demoWaClear").addEventListener("click",()=>{$("demoWaRaw").value="";demoWaEntries=[];demoWaDeclared=null;demoWaWarnings=[];demoWaRequestId="";$("demoWaPreview").hidden=true;$("demoWaStatus").textContent="";});
