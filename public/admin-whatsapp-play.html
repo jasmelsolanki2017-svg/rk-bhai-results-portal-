@@ -45,13 +45,13 @@ function parseMessage(raw){
   // Group rate after into/nto/intu: 98/89 into 20, 91,19nto5, 05/into(40).
   const intoAfter=line.match(/\b(?:into|nto|intu)\s*[:.,]?\s*\(?\s*(\d+)\s*\)?/i);
   // Group rate written before into: (GB 30 into), =(15) intu.
-  const intoBefore=line.match(/(?:\bGB\s*|=\s*)\(?\s*(\d+)\s*\)?\s*(?:into|nto|intu)\b/i);
+  const intoBefore=line.match(/(?:=\s*|\(\s*)\(?\s*(\d+)\s*\)?\s*(?:into|nto|intu)\b/i);
   const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-.]?\s*(?:\(\s*(\d+)\s*\)|=\s*(\d+))/g)];
   if(intoAfter||intoBefore){
    const amount=Number((intoAfter||intoBefore)[1]);
    let cleanLine=line;
    if(intoAfter)cleanLine=cleanLine.replace(/\b(?:into|nto|intu)\s*[:.,]?\s*\(?\s*\d+\s*\)?/ig," ");
-   if(intoBefore)cleanLine=cleanLine.replace(/(?:\bGB\s*|=\s*)\(?\s*\d+\s*\)?\s*(?:into|nto|intu)\b/ig," ");
+   if(intoBefore)cleanLine=cleanLine.replace(/(?:=\s*|\(\s*)\(?\s*\d+\s*\)?\s*(?:into|nto|intu)\b/ig," ");
    const nums=extractNumbers(cleanLine);
    const all=[...pending,...nums];pending=[];
    if(amount>0&&Number.isSafeInteger(amount)&&all.length)add(all,amount);
@@ -84,15 +84,8 @@ function parseMessage(raw){
    if(amountMatch){const nums=extractNumbers(line.replace(/(?:into|nto|intu)\s*\(?\s*\d+\s*\)?/ig," "));const all=[...pending,...nums];pending=[];add(all,Number(amountMatch[1]));continue;}
   }
 
-  // A trailing (amount) with "into" omitted, e.g. 35-(50).
-  const trailing=line.match(/(?:^|[^\d])\(?\s*(\d+)\s*\)?\s*$/);
   const nums=extractNumbers(line);
-  if(trailing&&nums.length>1){
-   const amount=Number(trailing[1]);
-   const before=line.slice(0,trailing.index)+line.slice(trailing.index+trailing[0].length);
-   const group=[...pending,...extractNumbers(before)];pending=[];
-   if(amount>0&&group.length)add(group,amount);
-  }else if(nums.length)pending.push(...nums);
+  if(nums.length)pending.push(...nums);
  }
  if(pending.length)warnings.push("इन नंबरों के Points नहीं मिले: "+pending.join(", "));
  if(!entries.length)warnings.push("कोई मान्य 00–99 नंबर नहीं मिला।");
