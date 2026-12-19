@@ -1838,7 +1838,7 @@ app.post("/api/integrations/github/manual-result", async (req, res) => {
       return res.status(401).json({ error: "Unauthorized GitHub result sync request." });
     }
 
-    const rawTitle = String(req.body?.title || "").trim().replace(/\\s+/g, " ");
+    const rawTitle = String(req.body?.title || "").trim().replace(/\s+/g, " ");
     const dateText = String(req.body?.resultDate || "").trim();
     const resultText = String(req.body?.resultText || "").trim();
     const canonicalCities = new Map([
@@ -1850,7 +1850,7 @@ app.post("/api/integrations/github/manual-result", async (req, res) => {
     ]);
     const title = canonicalCities.get(rawTitle.toLocaleLowerCase("en"));
     if (!title) return res.status(400).json({ error: "अमान्य City. उपलब्ध 9 शहरों में से चुनें।" });
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateText) || !/^\\d{2}$/.test(resultText)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateText) || !/^\d{2}$/.test(resultText)) {
       return res.status(400).json({ error: "तारीख YYYY-MM-DD और रिजल्ट 00 से 99 के बीच दो अंकों का होना चाहिए।" });
     }
     const resultDate = new Date(dateText + "T00:00:00.000Z");
@@ -1864,7 +1864,7 @@ app.post("/api/integrations/github/manual-result", async (req, res) => {
     const dayStart = new Date(dateText + "T00:00:00.000Z");
     const dayEnd = new Date(dayStart.getTime() + 86400000);
     const existing = await Result.findOne({
-      title: title === "Metro City" ? { $regex: "^metro(?:\\s+city)?$", $options: "i" } : title,
+      title: title === "Metro City" ? { $regex: "^metro(?:\s+city)?$", $options: "i" } : title,
       resultDate: { $gte: dayStart, $lt: dayEnd },
       deleted: { $ne: true }
     });
