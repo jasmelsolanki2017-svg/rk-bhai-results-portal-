@@ -10,7 +10,7 @@
 <div class="wa-field"><label for="market">Market / City</label><select id="market"><option value="">पहले User चुनें</option></select></div>
 <div class="wa-field"><label for="playDate">Play की तारीख</label><input id="playDate" type="date"></div>
 </div><p id="wallet" class="wa-status"></p></section>
-<section class="wa-card"><h2>2. WhatsApp का पूरा मैसेज पेस्ट करें</h2><p class="muted">कॉमा, डॉट, /, *, नंबर(Points), into 5, into(10), और अगली लाइन के Points जैसे फॉर्मेट समर्थित हैं।</p><textarea id="raw" placeholder="WhatsApp से पूरा मैसेज यहाँ पेस्ट करें…"></textarea><button class="wa-btn" id="parse">नंबर और हिसाब निकालें</button><button class="wa-btn alt" id="clear">साफ करें</button><p id="parseMsg" class="wa-status" role="status"></p></section>
+<section class="wa-card"><h2>2. WhatsApp का पूरा मैसेज पेस्ट करें</h2><p class="muted">कॉमा, डॉट, /, *, नंबर(Points), into 5, और Palat के अलग Points (palat / with plat / with plt / wt plt / wtplt) समर्थित हैं। Palat Points मैसेज से पढ़े जाते हैं, फिक्स नहीं हैं।</p><textarea id="raw" placeholder="WhatsApp से पूरा मैसेज यहाँ पेस्ट करें…"></textarea><button class="wa-btn" id="parse">नंबर और हिसाब निकालें</button><button class="wa-btn alt" id="clear">साफ करें</button><p id="parseMsg" class="wa-status" role="status"></p></section>
 <section class="wa-card" id="preview" hidden><h2>3. जाँचें और Submit करें</h2><div class="wa-summary">
 <div class="wa-stat"><b id="count">0</b><small>कुल Entries</small></div><div class="wa-stat"><b id="total">0</b><small>कुल Points</small></div><div class="wa-stat"><b id="declared">—</b><small>WhatsApp Total</small></div>
 </div><p id="match" class="wa-status"></p><div class="wa-scroll"><table class="wa-table"><thead><tr><th>#</th><th>नंबर</th><th>Points</th><th>हटाएँ</th></tr></thead><tbody id="rows"></tbody></table></div><p id="warnings" class="wa-status wa-warning"></p><button class="wa-btn" id="submit" disabled>चुने हुए Demo User के खाते में Play चढ़ाएँ</button><p id="saveMsg" class="wa-status" role="status"></p></section>
@@ -42,7 +42,7 @@ function parseMessage(raw){
   line=line.replace(/\bP\s*\d+\b/ig," ");
   // "palat 25" adds each reverse number at the stated palat rate.
   // Remove the marker before number extraction so 25 is not parsed as a game number.
-  const palatMatch=line.match(/\b(?:(?:with|wth|wt)\s*)?(?:palat|plat|plt)\s*\(?\s*(\d+)\s*\)?/i);
+  const palatMatch=line.match(/\b(?:(?:with|wth|wt)[\s._-]*)?(?:palat|palet|plat|plt)\s*[:=]?\s*\(?\s*(\d+)\s*\)?/i);
   const palatPoints=palatMatch?Number(palatMatch[1]):0;
   if(palatMatch)line=line.replace(palatMatch[0]," ");
   if(!line.replace(/[^0-9]/g,""))continue;
