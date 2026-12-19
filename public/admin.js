@@ -459,7 +459,7 @@ $("#resultForm").addEventListener("submit",async e=>{
     if(saveButton) saveButton.disabled=true;
     await api(id?"/api/admin/results/"+id:"/api/admin/results",{method:id?"PATCH":"POST",body:JSON.stringify(payload)});
     resetForm();
-    msg.textContent=id?"रिकॉर्ड अपडेट हो गया":"नया रिकॉर्ड सेव हो गया";
+    msg.textContent=id?"रिकॉर्ड अपडेट हो गया; GitHub Snapshot Sync शुरू":"रिजल्ट Render में सेव हो गया; GitHub Snapshot Sync शुरू";
     // Refresh charts/cards in the background; don't hold the success message open.
     refresh().catch(err=>console.warn("Dashboard refresh after save failed:",err.message));
   }catch(err){msg.textContent=err.message;}
