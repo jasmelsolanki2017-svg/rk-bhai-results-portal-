@@ -347,6 +347,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   });
 
   router.post("/plays-whatsapp", player, async (req, res) => {
+    let requestRef=null;
     try {
       const market=clean(req.body?.market),rawMessage=String(req.body?.rawMessage||"").slice(0,12000);
       const requestId=clean(req.body?.requestId);
@@ -365,7 +366,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       const setting=await read(settingsRef())||{enabled:true,minPoints:1,maxPoints:1000000};
       if(setting.enabled===false)return res.status(403).json({error:"Demo Game अभी Admin ने बंद किया है।"});
       if(normalized.some(x=>x.points<Number(setting.minPoints||1)||x.points>Number(setting.maxPoints||1000000)))return res.status(400).json({error:"किसी entry के Points Admin की तय सीमा से बाहर हैं।"});
-      const requestRef=db().child("demoWhatsAppRequests").child(req.demoPlayer.id).child(requestId);
+      requestRef=db().child("demoWhatsAppRequests").child(req.demoPlayer.id).child(requestId);
       const reservation=await requestRef.transaction(current=>current||{status:"PROCESSING",createdAt:now()});
       const prior=reservation.snapshot.val();
       if(prior?.status==="DONE")return res.status(200).json(prior.response);
@@ -409,7 +410,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       response.walletPoints=Number((await read(accountRef))?.walletPoints||0);
       await requestRef.child("response").set(response);
       res.status(201).json(response);
-    }catch(error){console.error("Demo WhatsApp Play save failed:",error?.message||error);res.status(503).json({error:error?.message||"WhatsApp Play सेव नहीं हो पाई।"});}
+    }catch(error){if(requestRef){const pending=await read(requestRef).catch(()=>null);if(pending?.status==="PROCESSING")await requestRef.remove().catch(()=>{});}console.error("Demo WhatsApp Play save failed:",error?.message||error);res.status(503).json({error:error?.message||"WhatsApp Play सेव नहीं हो पाई।"});}
   });
 
   router.post("/plays", player, async (req, res) => {
