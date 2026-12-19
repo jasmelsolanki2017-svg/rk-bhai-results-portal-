@@ -720,7 +720,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
         if(!isLine&&!/^\d{2}$/.test(number))continue;
         const status=clean(item.status||play.status).toUpperCase(),points=Number(item.points??play.points??0),key=isLine?"LINE:"+digit:"NUMBER:"+number;
         if(!Number.isFinite(points)||points<=0)continue;
-        const label=isLine?"Line "+digit:"Number "+number,multiplier=Number(isLine?(item.lineRate??play.lineRate??9.7):(item.numberRate??play.numberRate??97));
+        const label=isLine?"Line "+digit:"Number "+number,multiplier=Number(isLine?(item.lineRate??play.lineRate??9.7):(isSameMarket(play.market,"Chandigarh City")?97:(item.numberRate??play.numberRate??97)));
         if(!grouped.has(key))grouped.set(key,{key,label,number:isLine?String(digit):number,playType:isLine?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,winningPoints:0,plays:0,users:new Set()});
         const row=grouped.get(key);row.totalPoints+=points;
         if(status==="PENDING"){row.pendingPoints+=points;row.winningPoints+=points*multiplier;}
@@ -742,7 +742,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
         settledPoints+=stake;
         if(status==="WIN"){
           const isLine=clean(item.playType||play.playType).toUpperCase()==="LINE";
-          const multiplier=Number(isLine?(item.lineRate??play.lineRate??9.7):(item.numberRate??play.numberRate??97));
+          const multiplier=Number(isLine?(item.lineRate??play.lineRate??9.7):(isSameMarket(play.market,"Chandigarh City")?97:(item.numberRate??play.numberRate??97)));
           const reward=stake*multiplier;
           returnedPoints+=reward;actualNet+=reward-stake;
         }else actualNet-=stake;
@@ -759,7 +759,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
           const stake=Number(item.points??play.points??0);if(!Number.isFinite(stake)||stake<=0)continue;
           const isLine=clean(item.playType||play.playType).toUpperCase()==="LINE";
           const wins=isLine?result.endsWith(String(item.lineDigit)):String(item.number??play.number??"").padStart(2,"0")===result;
-          const multiplier=Number(isLine?(item.lineRate??play.lineRate??9.7):(item.numberRate??play.numberRate??97));
+          const multiplier=Number(isLine?(item.lineRate??play.lineRate??9.7):(isSameMarket(play.market,"Chandigarh City")?97:(item.numberRate??play.numberRate??97)));
           net+=wins?stake*multiplier-stake:-stake;
         }
       }
@@ -913,7 +913,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
         if(line&&(!Number.isInteger(digit)||digit<0||digit>9))continue;
         if(!line&&!/^\d{2}$/.test(number))continue;
         const points=Number(item.points??play.points??0);if(!Number.isFinite(points)||points<=0)continue;
-        const key=line?"LINE:"+digit:"NUMBER:"+number,label=line?"Line "+digit:"Number "+number,multiplier=Number(line?(item.lineRate??play.lineRate??9.7):(item.numberRate??play.numberRate??97));
+        const key=line?"LINE:"+digit:"NUMBER:"+number,label=line?"Line "+digit:"Number "+number,multiplier=Number(line?(item.lineRate??play.lineRate??9.7):(isSameMarket(play.market,"Chandigarh City")?97:(item.numberRate??play.numberRate??97)));
         if(!grouped.has(key))grouped.set(key,{label,number:line?String(digit):number,playType:line?"LINE":"NUMBER",totalPoints:0,pendingPoints:0,returnPoints:0,plays:0});
         const row=grouped.get(key);row.totalPoints+=points;row.plays++;
         if(status==="PENDING"){row.pendingPoints+=points;row.returnPoints+=points*multiplier;}
@@ -935,7 +935,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
         settledPoints+=stake;
         if(status==="WIN"){
           const isLine=clean(item.playType||play.playType).toUpperCase()==="LINE";
-          const multiplier=Number(isLine?(item.lineRate??play.lineRate??9.7):(item.numberRate??play.numberRate??97));
+          const multiplier=Number(isLine?(item.lineRate??play.lineRate??9.7):(isSameMarket(play.market,"Chandigarh City")?97:(item.numberRate??play.numberRate??97)));
           const reward=stake*multiplier;
           returnedPoints+=reward;actualNet+=reward-stake;
         }else actualNet-=stake;
@@ -956,7 +956,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
         const stake=Number.isFinite(explicit)&&explicit>0?explicit:(items.length>1?groupTotal/items.length:groupTotal);
         if(!Number.isFinite(stake)||stake<=0)continue;
         const isLine=clean(item.playType||play.playType).toUpperCase()==="LINE";
-        const multiplier=Number(isLine?(item.lineRate??play.lineRate??9.7):(item.numberRate??play.numberRate??97));
+        const multiplier=Number(isLine?(item.lineRate??play.lineRate??9.7):(isSameMarket(play.market,"Chandigarh City")?97:(item.numberRate??play.numberRate??97)));
         userRow.totalPoints+=stake;
         if(status==="WIN")userRow.settledReturn+=stake*multiplier;
         userRow.bets.push({playType:isLine?"LINE":"NUMBER",number:String(item.number??play.number??""),lineDigit:Number(item.lineDigit??(isLine?String(item.number??"").slice(-1):NaN)),points:stake,status,rate:multiplier});
@@ -976,7 +976,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
           const explicit=Number(item.points),groupTotal=Number(play.totalPoints??play.points??0);const stake=Number.isFinite(explicit)&&explicit>0?explicit:(items.length>1?groupTotal/items.length:groupTotal);if(!Number.isFinite(stake)||stake<=0)continue;
           const isLine=clean(item.playType||play.playType).toUpperCase()==="LINE";
           const wins=isLine?result.endsWith(String(item.lineDigit??item.number??"").slice(-1)):String(item.number??play.number??"").padStart(2,"0")===result;
-          const multiplier=Number(isLine?(item.lineRate??play.lineRate??9.7):(item.numberRate??play.numberRate??97));
+          const multiplier=Number(isLine?(item.lineRate??play.lineRate??9.7):(isSameMarket(play.market,"Chandigarh City")?97:(item.numberRate??play.numberRate??97)));
           userNet+=wins?stake*multiplier-stake:-stake;
         }
       }
