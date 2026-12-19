@@ -1313,7 +1313,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   });
   adminRouter.post("/whatsapp-play",adminOnly,async(req,res)=>{
     try{
-      const playerId=clean(req.body?.playerId),market=clean(req.body?.market),playDate=clean(req.body?.playDate)||indiaDate();
+      const playerId=clean(req.body?.playerId),market=clean(req.body?.market); let playDate=clean(req.body?.playDate)||indiaDate(); const localDate=playDate.match(/^(\d{2})[/-](\d{2})[/-](\d{4})$/); if(localDate)playDate=localDate[3]+"-"+localDate[2]+"-"+localDate[1];
       const selections=Array.isArray(req.body?.selections)?req.body.selections:[];
       const rawMessage=String(req.body?.rawMessage||"").slice(0,12000);
       if(!playerId||!market)return res.status(400).json({error:"Demo User और Market चुनें।"});
