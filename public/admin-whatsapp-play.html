@@ -57,7 +57,7 @@ function parseMessage(raw){
   if(!line.replace(/[^0-9]/g,""))continue;
 
   // Group rate after into/nto/intu: 98/89 into 20, 91,19nto5, 05/into(40).
-  const intoAfter=line.match(/\b(?:into|intoo|nto|intu)\s*[:.,]?\s*\(?\s*(\d+)\s*\)?/i);
+  const intoAfter=line.match(/(?:into|intoo|nto|intu)\s*[:.,]?\s*\(?\s*(\d+)\s*\)?/i);
   // Group rate written before into: (GB 30 into), =(15) intu.
   const intoBefore=line.match(/(?:=\s*|\(\s*)\(?\s*(\d+)\s*\)?\s*(?:into|intoo|nto|intu)\b/i);
   const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-.]?\s*(?:\(\s*(\d+)\s*\)|=\s*(\d+))/g)];
@@ -66,7 +66,7 @@ function parseMessage(raw){
   const crossingMarker=/(?:\bwj\b|wj\s*$|\bcross(?:ing)?\b)/i.test(line);
   if(crossingMarker&&intoAfter){
    const cleanLine=line
-    .replace(/\b(?:into|intoo|nto|intu)\s*[:.,]?\s*\(?\s*\d+\s*\)?/ig," ")
+    .replace(/(?:into|intoo|nto|intu)\s*[:.,]?\s*\(?\s*\d+\s*\)?/ig," ")
     .replace(/wj|cross(?:ing)?/ig," ");
    const digits=(cleanLine.match(/\d+/g)||[]).join("").split("");
    const amount=Number(intoAfter[1]);
