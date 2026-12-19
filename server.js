@@ -1821,6 +1821,86 @@ app.get("/api/admin/results", adminOnly, async (req, res) => {
     res.status(503).json({ error: "रिकॉर्ड लोड नहीं हो पाए। कुछ देर बाद Refresh करें।" });
   }
 });
+
+// Secure GitHub Actions manual-result entry. The shared secret is stored only
+// in Render environment variables and GitHub Actions secrets, never in the browser.
+app.post("/api/integrations/github/manual-result", async (req, res) => {
+  try {
+    const configuredSecret = String(process.env.RENDER_RESULT_SYNC_SECRET || "");
+    const suppliedSecret = String(req.get("x-result-sync-secret") || "");
+    if (!configuredSecret || !suppliedSecret) {
+      return res.status(503).json({ error: "GitHub-to-Render sync secret is not configured." });
+    }
+    const crypto = require("crypto");
+    const expected = Buffer.from(configuredSecret);
+    const supplied = Buffer.from(suppliedSecret);
+    if (expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) {
+      return res.status(401).json({ error: "Unauthorized GitHub result sync request." });
+    }
+
+    const rawTitle = String(req.body?.title || "").trim().replace(/\\s+/g, " ");
+    const dateText = String(req.body?.resultDate || "").trim();
+    const resultText = String(req.body?.resultText || "").trim();
+    const canonicalCities = new Map([
+      ["chandigarh city", "Chandigarh City"], ["delhi bazar", "Delhi Bazar"],
+      ["disawar", "Disawar"], ["faridabad", "Faridabad"], ["gali", "Gali"],
+      ["ghaziabad", "Ghaziabad"], ["metro city", "Metro City"], ["metro", "Metro City"],
+      ["shree ganesh", "Shree Ganesh"], ["ganganagar city", "Ganganagar City"],
+      ["ganganagar", "Ganganagar City"]
+    ]);
+    const title = canonicalCities.get(rawTitle.toLocaleLowerCase("en"));
+    if (!title) return res.status(400).json({ error: "अमान्य City. उपलब्ध 9 शहरों में से चुनें।" });
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateText) || !/^\\d{2}$/.test(resultText)) {
+      return res.status(400).json({ error: "तारीख YYYY-MM-DD और रिजल्ट 00 से 99 के बीच दो अंकों का होना चाहिए।" });
+    }
+    const resultDate = new Date(dateText + "T00:00:00.000Z");
+    if (Number.isNaN(resultDate.getTime()) || resultDate.toISOString().slice(0, 10) !== dateText) {
+      return res.status(400).json({ error: "अमान्य तारीख।" });
+    }
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({ error: "Render Database अभी उपलब्ध नहीं है।" });
+    }
+
+    const dayStart = new Date(dateText + "T00:00:00.000Z");
+    const dayEnd = new Date(dayStart.getTime() + 86400000);
+    const existing = await Result.findOne({
+      title: title === "Metro City" ? { $regex: "^metro(?:\\s+city)?$", $options: "i" } : title,
+      resultDate: { $gte: dayStart, $lt: dayEnd },
+      deleted: { $ne: true }
+    });
+    if (existing) {
+      if (existing.published === true && String(existing.resultText).trim() === resultText) {
+        return res.json({ ok: true, alreadySynced: true, message: "यह रिजल्ट पहले से Render में मौजूद है।", title, resultText, resultDate: dateText });
+      }
+      return res.status(409).json({ error: "इस City और Date का रिकॉर्ड पहले से मौजूद है। कोई बदलाव नहीं किया गया। Render Admin में रिकॉर्ड जाँचें।" });
+    }
+
+    const approvedCities = await City.find({ status: "approved" }).select("_id userId cityName").lean();
+    const ownerCity = approvedCities.find(city => String(city.cityName).trim().toLocaleLowerCase("en") === title.toLocaleLowerCase("en"));
+    const row = await Result.create({
+      title, resultText, resultDate, published: true, publishedAt: new Date(),
+      sourceUrl: "github-actions://manual-result-entry", resultSource: "manual",
+      ...(ownerCity ? { ownerUserId: ownerCity.userId, cityId: ownerCity._id } : {})
+    });
+
+    setImmediate(() => {
+      Promise.allSettled([
+        notifyTelegramPublishedResult(row),
+        settleDemoPlaysForResult(row),
+        syncPublicSnapshot()
+      ]).then(results => {
+        for (const result of results) if (result.status === "rejected") {
+          console.error("GitHub manual result background task failed:", result.reason?.message || result.reason);
+        }
+      });
+    });
+    return res.status(201).json({ ok: true, inserted: true, title, resultText, resultDate: dateText, message: "Render Database में रिजल्ट सेव हो गया।" });
+  } catch (error) {
+    console.error("GitHub manual result sync failed:", error.message);
+    return res.status(500).json({ error: "GitHub से रिजल्ट Render में सेव नहीं हो पाया।" });
+  }
+});
+
 app.post("/api/admin/results", adminOnly, async (req, res) => {
   const { title, resultText, resultDate, published, sourceUrl } = req.body || {};
   if (!title || !resultText || !resultDate || Number.isNaN(Date.parse(resultDate)))
