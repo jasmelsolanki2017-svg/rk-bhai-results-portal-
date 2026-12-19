@@ -349,12 +349,12 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
   router.post("/plays", player, async (req, res) => {
     const market = clean(req.body?.market);
     const gameMode = clean(req.body?.gameMode || "SINGLE").toUpperCase();
-    if (!["SINGLE","ONLY_CROSSING","WITH_JODI_CROSSING"].includes(gameMode)) return res.status(400).json({error:"गेम का प्रकार सही चुनें।"});
+    if (!["SINGLE","ONLY_CROSSING","WITH_JODI_CROSSING","WITH_PALAT"].includes(gameMode)) return res.status(400).json({error:"गेम का प्रकार सही चुनें।"});
     const crossingDigits = Array.isArray(req.body?.crossingDigits) ? req.body.crossingDigits.map(clean) : [];
     const rawNumbers = Array.isArray(req.body?.numbers) ? req.body.numbers : [req.body?.number];
     let numbers = [...new Set(rawNumbers.filter(v=>v!==undefined&&v!==null&&clean(v)).map(v=>clean(v).padStart(2,"0")))];
     const lines = [...new Set((Array.isArray(req.body?.lines)?req.body.lines:[]).map(Number))];
-    if (gameMode !== "SINGLE") {
+    if (gameMode === "ONLY_CROSSING" || gameMode === "WITH_JODI_CROSSING") {
       if (crossingDigits.length < 2 || crossingDigits.length > 10 || crossingDigits.some(x=>!/^\d$/.test(x)) || new Set(crossingDigits).size !== crossingDigits.length) return res.status(400).json({error:"Crossing के लिए 0 से 9 तक के 2–10 अलग-अलग अंक चुनें।"});
       numbers = [];
       for (const first of crossingDigits) for (const second of crossingDigits) {
