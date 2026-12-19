@@ -1233,6 +1233,64 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
     console.info("Automatic Firebase Demo settlement:", market, result.resultDate, JSON.stringify(out));
     return out;
   }
+
+  // Admin WhatsApp Play Manager: preserve every entry, including duplicate numbers.
+  adminRouter.get("/whatsapp-play/options",adminOnly,async(req,res)=>{
+    try{
+      const players=list(await read(usersRef())).filter(p=>p.status==="approved").map(p=>({_id:p._id,name:p.name,mobile:p.mobile,walletPoints:Number(p.walletPoints||0)}));
+      const playerId=clean(req.query.playerId);
+      const account=playerId?await read(usersRef().child(playerId)):null;
+      const markets=account?await allowedDemoMarkets(account):[];
+      res.setHeader("Cache-Control","no-store").json({players,markets});
+    }catch(error){console.error("WhatsApp Play options failed:",error?.message||error);res.status(503).json({error:"Demo User/Market विकल्प लोड नहीं हुए।"});}
+  });
+  adminRouter.post("/whatsapp-play",adminOnly,async(req,res)=>{
+    try{
+      const playerId=clean(req.body?.playerId),market=clean(req.body?.market),playDate=clean(req.body?.playDate)||indiaDate();
+      const selections=Array.isArray(req.body?.selections)?req.body.selections:[];
+      const rawMessage=String(req.body?.rawMessage||"").slice(0,12000);
+      if(!playerId||!market)return res.status(400).json({error:"Demo User और Market चुनें।"});
+      if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(playDate))return res.status(400).json({error:"Play की तारीख सही चुनें।"});
+      if(!selections.length||selections.length>1000)return res.status(400).json({error:"कम से कम 1 और अधिकतम 1000 नंबर होने चाहिए।"});
+      const normalized=selections.map(x=>({number:clean(x?.number).padStart(2,"0"),points:Number(x?.points)}));
+      if(normalized.some(x=>!/^\\d{2}$/.test(x.number)||Number(x.number)>99||!Number.isSafeInteger(x.points)||x.points<1||x.points>1000000))return res.status(400).json({error:"किसी नंबर या Points की वैल्यू गलत है।"});
+      const total=normalized.reduce((sum,x)=>sum+x.points,0);
+      if(!Number.isSafeInteger(total)||total<1||total>100000000)return res.status(400).json({error:"कुल Points सीमा से अधिक हैं।"});
+      const accountRef=usersRef().child(playerId),account=await read(accountRef);
+      if(!account||account.status!=="approved")return res.status(404).json({error:"Approved Demo User नहीं मिला।"});
+      const markets=await allowedDemoMarkets(account);
+      if(!markets.some(name=>isSameMarket(name,market)))return res.status(403).json({error:"इस Demo User को चुने हुए Market की अनुमति नहीं है।"});
+      const setting=await read(settingsRef())||{enabled:true,minPoints:1,maxPoints:1000000};
+      if(setting.enabled===false)return res.status(403).json({error:"Demo Game Admin ने बंद किया है।"});
+      if(normalized.some(x=>x.points<Number(setting.minPoints||1)||x.points>Number(setting.maxPoints||1000000)))return res.status(400).json({error:"किसी नंबर के Points Admin की तय सीमा से बाहर हैं।"});
+      const debit=await accountRef.transaction(current=>{
+        if(!current||current.status!=="approved")return;
+        const balance=Number(current.walletPoints||0);
+        if(!Number.isSafeInteger(balance)||balance<total)return;
+        return {...current,walletPoints:balance-total};
+      });
+      if(!debit.committed)return res.status(400).json({error:"Demo User का Wallet पर्याप्त नहीं है या अपडेट नहीं हुआ।"});
+      const key=playsRef().push().key,stamp=now();
+      const numberRate=Number(account.numberRate||97),lineRate=Number(account.lineRate||9.7);
+      const rows=normalized.map(x=>({number:x.number,playType:"NUMBER",lineDigit:null,points:x.points,status:"PENDING",numberRate,lineRate}));
+      const autoApprovalAt=setting.autoApprovalEnabled===true?new Date(Date.now()+AUTO_APPROVAL_DELAY_MS).toISOString():null;
+      const group={playerId,market,gameMode:"WHATSAPP",playType:"GROUP",number:rows[0].number,selections:rows,selectionCount:rows.length,points:total,totalPoints:total,status:"PENDING",playDate,playDateKey:playDate,...dateIndexFields(playerId,playDate),result:"",createdAt:stamp,resolvedAt:null,entrySource:"WHATSAPP_ADMIN",rawMessage,...(autoApprovalAt?{autoApprovalAt}:{})};
+      try{
+        const txKey=txRef().push().key;
+        await db().update({
+          ["demoPlays/"+key]:group,
+          ["demoTransactions/"+txKey]:{playerId,type:"DEBIT",amount:total,reason:"WhatsApp Admin Play · "+market+" · "+rows.length+" entries · "+key,createdAt:stamp,...timestampIndexFields(playerId,stamp)}
+        });
+      }catch(error){
+        await accountRef.transaction(current=>current?{...current,walletPoints:Number(current.walletPoints||0)+total}:current);
+        throw error;
+      }
+      if(autoApprovalAt)scheduleAutoApproval(key,AUTO_APPROVAL_DELAY_MS);
+      const latest=await read(accountRef);
+      res.status(201).json({ok:true,playId:key,count:rows.length,totalPoints:total,walletPoints:Number(latest?.walletPoints||0),message:"WhatsApp Play चुने हुए Demo User के खाते में सेव हो गई।"});
+    }catch(error){console.error("Admin WhatsApp Play save failed:",error?.message||error);res.status(503).json({error:error?.message||"WhatsApp Play सेव नहीं हो पाई।"});}
+  });
+
   return { router, adminRouter, userRouter, settleResult, settlePendingResults, processAutoApprovalsOnStartup };
 }
 module.exports = { createFirebaseDemoRoutes };
