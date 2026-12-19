@@ -1,4 +1,4 @@
-const CACHE_NAME = "rk-bhai-shell-b19-pathfix";
+const CACHE_NAME = "rk-bhai-shell-b20-snapshot-refresh";
 const CACHE_PREFIX = "rk-bhai-shell-";
 const APP_BASE = new URL("./", self.registration.scope);
 const APP_HOME = new URL("./", APP_BASE);
