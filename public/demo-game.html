@@ -24,6 +24,7 @@
 <div class="demo-field"><label for="demoStake">हर नंबर / लाइन के Virtual Points</label><input id="demoStake" type="number" inputmode="numeric" min="1" max="1000000" step="1" placeholder="हर नंबर / लाइन के Points भरें" autocomplete="off"></div>
 <div class="demo-field"><label>आपका Demo Rate</label><input id="demoRateSummary" value="नंबर: 97x · लाइन: 9.7x" readonly></div>
 </div>
+<div id="demoPlayPreview" style="margin-top:14px;padding:13px;border:1px solid #8b6b31;border-radius:11px;background:#0b0b0b;color:#f4d58b;display:grid;grid-template-columns:1fr 1fr;gap:9px"><div><small style="display:block;color:#bdb29b">कुल गेम</small><strong id="demoPreviewCount" style="font-size:21px">0</strong></div><div><small style="display:block;color:#bdb29b">कुल कटने वाले Points</small><strong id="demoPreviewTotal" style="font-size:21px">0</strong></div><small id="demoPreviewDetail" style="grid-column:1/-1;color:#c8b995">नंबर भरते ही कुल हिसाब यहाँ दिखेगा।</small></div>
 <div class="demo-actions"><button id="demoPlayButton" type="button">🎮 Demo Play करें</button><button id="demoRefreshButton" class="secondary" type="button">↻ रिजल्ट चेक करें</button><button id="demoReceiptButton" class="secondary" type="button" hidden>⬇ PDF डाउनलोड / प्रिंट</button></div>
 <p id="demoMessage" class="demo-message" role="status" aria-live="polite"></p>
 <p class="demo-note">Single में पुराने नियम से नंबर/रेंज/लाइन लिखें। Only Crossing में अलग-अलग अंक लिखें (जैसे 2,3,4,5,6,7,8) तो 42 जोड़ियाँ बनेंगी। With Jodi Crossing में वही अंक देने पर 49 जोड़ियाँ बनेंगी। जैसे 111 = 01,11,21,31,41,51,61,71,81,91। रेंज के हर नंबर पर Points लगेंगे; हर नंबर/लाइन के Points एक बार ही कटेंगे। एक Play में कुल अधिकतम 100 अलग-अलग नंबर/लाइन चुने जा सकते हैं। नीचे History में चुनी गई तारीख के सभी मार्केट के पुराने Plays दिखते हैं।</p>
@@ -93,6 +94,31 @@ const marketGroups=[];display.forEach(g=>{const name=String(g.first.market||"अ
  $("demoHistory").innerHTML=marketGroups.length?marketGroups.map(m=>{const count=m.items.length,total=m.items.filter(g=>g.first.status!=="NOT OK").reduce((s,g)=>s+stakeOf(g),0),winning=m.items.reduce((s,g)=>s+returnOf(g),0),settled=m.items.filter(g=>g.first.status==="WIN"||g.first.status==="NO MATCH").reduce((s,g)=>s+stakeOf(g),0),profit=winning-settled,pending=m.items.filter(g=>g.first.status==="PENDING").reduce((s,g)=>s+stakeOf(g),0);return '<details class="demo-market-folder"><summary><span>📁 '+esc(m.name)+'<small class="demo-market-meta">'+count+' Plays · '+total.toLocaleString("en-IN")+' लगाए · जीत '+winning.toLocaleString("en-IN")+' · Net '+(profit>0?"+":"")+profit.toLocaleString("en-IN")+' · Pending '+pending.toLocaleString("en-IN")+'</small></span></summary><div class="demo-market-items">'+m.items.map(card).join("")+'</div></details>';}).join(""):'<p class="demo-empty">इस तारीख की कोई Demo Play नहीं मिली।</p>';
  // Each Play is already shown once inside its Market folder; omit duplicate status subfolders.
 }
+function updatePlayPreview(){
+ const raw=$("demoNumber").value.trim().replace(/,+\\s*$/,"");
+ const points=Number($("demoStake").value),mode=$("demoGameType").value;
+ let count=0,valid=true,detail="नंबर भरते ही कुल हिसाब यहाँ दिखेगा।";
+ if(raw){
+  if(mode==="ONLY_CROSSING"||mode==="WITH_JODI_CROSSING"){
+   const digits=raw.split(",").map(x=>x.trim());
+   valid=digits.every(x=>/^\\d$/.test(x))&&new Set(digits).size===digits.length&&digits.length>=2&&digits.length<=10;
+   if(valid)count=mode==="WITH_JODI_CROSSING"?digits.length*digits.length:digits.length*(digits.length-1);
+  }else if(mode==="WITH_PALAT"){
+   const parts=raw.split(/[\\/,]/).map(x=>x.trim());
+   valid=parts.every(x=>/^\\d{1,2}$/.test(x)&&Number(x)<=99);
+   if(valid)count=parts.length*2;
+  }else{
+   const parts=raw.split(/[\\/,]/).map(x=>x.trim());
+   valid=parts.every(part=>{if(/^(\\d)\\1{2}$/.test(part))return true;const range=part.match(/^(\\d{1,2})-(\\d{1,2})$/);if(range)return Number(range[1])<=Number(range[2]);return /^\\d{1,2}$/.test(part)&&Number(part)<=99;});
+   if(valid)count=parts.reduce((sum,part)=>{if(/^(\\d)\\1{2}$/.test(part))return sum+1;const range=part.match(/^(\\d{1,2})-(\\d{1,2})$/);return sum+(range?Number(range[2])-Number(range[1])+1:1);},0);
+  }
+  detail=valid?(count+" गेम × "+(Number.isSafeInteger(points)&&points>0?points:0)+" Points प्रति गेम"):(mode.includes("CROSSING")?"Crossing के अंक सही भरें।":"नंबर / रेंज सही भरें।");
+ }
+ const total=valid&&Number.isSafeInteger(points)&&points>0?count*points:0;
+ $("demoPreviewCount").textContent=valid?count:"—";
+ $("demoPreviewTotal").textContent=valid?total.toLocaleString("en-IN"):"—";
+ $("demoPreviewDetail").textContent=detail+(valid&&count>100?" · अधिकतम 100 गेम की सीमा पार हो रही है।":"");
+}
 $("demoNumber").addEventListener("input",()=>{
  const field=$("demoNumber");
  let value=field.value.replace(/[^0-9,/-]/g,"");
@@ -123,6 +149,10 @@ $("demoNumber").addEventListener("blur",()=>{
   return first<=second?first+"-"+second:second+"-"+first;
  }).join(",");
 });
+$("demoNumber").addEventListener("input",updatePlayPreview);
+$("demoStake").addEventListener("input",updatePlayPreview);
+$("demoGameType").addEventListener("change",updatePlayPreview);
+updatePlayPreview();
 const dateInput=$("demoPlayDate");if(dateInput){dateInput.value=localDateKey(Date.now());dateInput.addEventListener("change",render);$("demoPlayToday").addEventListener("click",()=>{dateInput.value=localDateKey(Date.now());render();});}
 const GITHUB_DATA_BASE="https://raw.githubusercontent.com/jasmelsolanki2017-svg/rk-bhai-results-portal-/public-data/data/";
 const marketKey=value=>String(value||"").trim().toLocaleLowerCase("en").replace(/\s+city$/i,"").replace(/\s+/g," ");
