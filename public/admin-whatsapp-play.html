@@ -64,7 +64,7 @@ function parseMessage(raw){
     const amount=Number(pairMatches[0][2]||pairMatches[0][3]);
     const cleanLine=line.replace(/(\d{1,2})\s*(?:\(\s*\d+\s*\)|=\s*\d+)/g," ");
     const nums=extractNumbers(cleanLine);
-    const all=[...pending,...nums];pending=[];
+    const all=[...pending,pairMatches[0][1].padStart(2,"0"),...nums];pending=[];
     if(amount>0&&all.length)add(all,amount);
    }else{
     const covered=[];
@@ -80,8 +80,8 @@ function parseMessage(raw){
   // A single number immediately before "into" is still a number (44into30, 33.into20).
   const compactInto=line.match(/(?:^|[^\d])(\d{1,2})\s*[.,-]?\s*(?:into|nto|intu)\s*(?:\(?\s*\d+\s*\)?)/i);
   if(compactInto){
-   const amountMatch=line.match(/\b(?:into|nto|intu)\s*\(?\s*(\d+)/i);
-   if(amountMatch){const nums=extractNumbers(line.replace(/\b(?:into|nto|intu)\s*\(?\s*\d+\s*\)?/ig," "));const all=[...pending,...nums];pending=[];add(all,Number(amountMatch[1]));continue;}
+   const amountMatch=line.match(/(?:into|nto|intu)\s*\(?\s*(\d+)/i);
+   if(amountMatch){const nums=extractNumbers(line.replace(/(?:into|nto|intu)\s*\(?\s*\d+\s*\)?/ig," "));const all=[...pending,...nums];pending=[];add(all,Number(amountMatch[1]));continue;}
   }
 
   // A trailing (amount) with "into" omitted, e.g. 35-(50).
