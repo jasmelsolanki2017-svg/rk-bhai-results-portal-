@@ -7,9 +7,8 @@
     {
       "pass": "first_check",
       "url": "https://satta-king-gali.com/",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
+      "status": 403,
+      "result": "fetch_failed"
     },
     {
       "pass": "first_check",
@@ -79,21 +78,35 @@
     },
     {
       "pass": "first_check",
-      "url": "https://satta-king-fast.com/",
-      "status": 403,
-      "result": "fetch_failed"
-    },
-    {
-      "pass": "first_check",
       "url": "https://1xsatta.today/",
       "status": 200,
       "result": "date_not_recognized"
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
+      "url": "https://satta-king-fast.com/",
       "status": 200,
-      "result": "date_not_recognized"
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Disawar",
+        "Gali"
+      ],
+      "marketValues": {
+        "Disawar": "41",
+        "Gali": "33"
+      },
+      "marketParsers": {
+        "Disawar": "exact_date_monthly_chart",
+        "Gali": "exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://satta-superfast.com/",
+      "status": 403,
+      "result": "fetch_failed"
     },
     {
       "pass": "first_check",
@@ -103,9 +116,39 @@
     },
     {
       "pass": "first_check",
+      "url": "https://www.realsattaking.com/",
+      "status": 403,
+      "result": "fetch_failed"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/disawar/",
+      "status": 200,
+      "result": "date_not_recognized"
+    },
+    {
+      "pass": "first_check",
       "url": "https://sattaking.live/game/gali/2026-12/",
       "status": 200,
       "result": "date_not_recognized"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
+      "status": 403,
+      "result": "fetch_failed"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://satta-fast.com/satta-king-chart-december-2026",
+      "status": 403,
+      "result": "fetch_failed"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://www.faridabadlucky.com/chart/new-disawar/2026-12",
+      "status": 403,
+      "result": "fetch_failed"
     },
     {
       "pass": "first_check",
@@ -121,31 +164,9 @@
     },
     {
       "pass": "first_check",
-      "url": "https://satta-superfast.com/",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://www.realsattaking.com/",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://www.faridabadlucky.com/chart/new-disawar/2026-12",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://satta-fast.com/satta-king-chart-december-2026",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
+      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
+      "status": 200,
+      "result": "date_not_recognized"
     },
     {
       "pass": "first_check",
@@ -155,23 +176,23 @@
     },
     {
       "pass": "first_check",
-      "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
-    },
-    {
-      "pass": "first_check",
       "url": "https://satta.live/record_chart/gali_record_chart.php",
-      "status": null,
-      "result": "request_error",
-      "message": "The operation was aborted due to timeout"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/disawar/",
       "status": 200,
-      "result": "date_not_recognized"
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Disawar",
+        "Gali"
+      ],
+      "marketValues": {
+        "Disawar": "41",
+        "Gali": "33"
+      },
+      "marketParsers": {
+        "Disawar": "exact_date_monthly_chart",
+        "Gali": "exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
     },
     {
       "result": "already_matches",
@@ -182,12 +203,14 @@
       "candidateSources": [
         "https://kingsofsatta.com/",
         "https://sattafree.com/",
-        "https://galidisawer.com/"
+        "https://galidisawer.com/",
+        "https://satta.live/record_chart/gali_record_chart.php",
+        "https://satta-king-fast.com/"
       ]
     }
   ],
   "aiSavedResults": {},
   "attempts": 20,
   "httpStatus": 200,
-  "checkedAt": "2026-12-19T07:56:18.908Z"
+  "checkedAt": "2026-12-19T07:59:40.332Z"
 }
