@@ -46,7 +46,7 @@ function parseMessage(raw){
   const intoAfter=line.match(/\b(?:into|nto|intu)\s*[:.,]?\s*\(?\s*(\d+)\s*\)?/i);
   // Group rate written before into: (GB 30 into), =(15) intu.
   const intoBefore=line.match(/(?:\bGB\s*|=\s*)\(?\s*(\d+)\s*\)?\s*(?:into|nto|intu)\b/i);
-  const pairMatches=[...line.matchAll(/(\d{1,2})\s*(?:\(\s*(\d+)\s*\)|=\s*(\d+))/g)];
+  const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-.]?\s*(?:\(\s*(\d+)\s*\)|=\s*(\d+))/g)];
   if(intoAfter||intoBefore){
    const amount=Number((intoAfter||intoBefore)[1]);
    let cleanLine=line;
@@ -62,14 +62,14 @@ function parseMessage(raw){
   if(pairMatches.length){
    if(pairMatches.length===1){
     const amount=Number(pairMatches[0][2]||pairMatches[0][3]);
-    const cleanLine=line.replace(/(\d{1,2})\s*(?:\(\s*\d+\s*\)|=\s*\d+)/g," ");
+    const cleanLine=line.replace(/(\d{1,2})\s*[-.]?\s*(?:\(\s*\d+\s*\)|=\s*\d+)/g," ");
     const nums=extractNumbers(cleanLine);
     const all=[...pending,pairMatches[0][1].padStart(2,"0"),...nums];pending=[];
     if(amount>0&&all.length)add(all,amount);
    }else{
     const covered=[];
     for(const m of pairMatches){const number=m[1].padStart(2,"0"),points=Number(m[2]||m[3]);covered.push(number);if(points>0)add([number],points);}
-    const cleanLine=line.replace(/(\d{1,2})\s*(?:\(\s*\d+\s*\)|=\s*\d+)/g," ");
+    const cleanLine=line.replace(/(\d{1,2})\s*[-.]?\s*(?:\(\s*\d+\s*\)|=\s*\d+)/g," ");
     const bare=extractNumbers(cleanLine);
     const inherited=[...pending,...bare];pending=[];
     if(inherited.length){const last=pairMatches[pairMatches.length-1];const amount=Number(last[2]||last[3]);if(amount>0)add(inherited,amount);else warnings.push("कुछ नंबरों के Points स्पष्ट नहीं हैं।");}
