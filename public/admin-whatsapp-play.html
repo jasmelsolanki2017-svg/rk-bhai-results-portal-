@@ -22,8 +22,17 @@ async function api(url,opts={}){const r=await fetch(url,{credentials:"same-origi
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function today(){const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return p.year+"-"+p.month+"-"+p.day;}
 function extractNumbers(s){
+ // A two-digit hyphenated pair such as 23-35 means the full inclusive range.
+ // Preserve order and duplicates; cap the span to avoid treating long IDs as ranges.
+ const expanded=String(s||"").replace(/\b(\d{2})\s*-\s*(\d{2})\b/g,(match,a,b)=>{
+  const start=Number(a),end=Number(b);
+  if(Math.abs(end-start)>50)return match;
+  const step=start<=end?1:-1,items=[];
+  for(let n=start;step>0?n<=end:n>=end;n+=step)items.push(String(n).padStart(2,"0"));
+  return " "+items.join(" ")+" ";
+ });
  const out=[];
- for(const token of String(s||"").match(/\d+/g)||[]){
+ for(const token of expanded.match(/\d+/g)||[]){
   if(token.length<=2){const n=Number(token);if(n<=99)out.push(token.padStart(2,"0"));}
   else if(token.length%2===0){for(let i=0;i<token.length;i+=2){const part=token.slice(i,i+2);if(Number(part)<=99)out.push(part);}}
  }
