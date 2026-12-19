@@ -14,6 +14,17 @@ const { createPaidAdsRoutes } = require("./routes/paid-ads");
 const { createPublicSettingsRoutes } = require("./routes/public-settings");
 
 const app = express();
+
+// Lightweight endpoint for Render and external uptime monitoring.
+// It checks that the HTTP process is responding without depending on MongoDB.
+app.get("/health", (_req, res) => {
+  res.status(200).json({
+    status: "ok",
+    service: "rk-bhai-results-portal",
+    database: mongoose.connection.readyState === 1 ? "connected" : "disconnected",
+    timestamp: new Date().toISOString()
+  });
+});
 // Render runs behind one trusted proxy; use the original client IP for login throttling.
 app.set("trust proxy", 1);
 // Start CSP in report-only mode first: collect browser violation reports in DevTools
