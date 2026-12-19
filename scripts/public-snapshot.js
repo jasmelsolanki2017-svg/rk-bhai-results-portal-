@@ -79,18 +79,30 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
   }
   async function putJson(path, value, message, sha) {
     const content = JSON.stringify(value, null, 2) + "\n";
-    if (sha && blobSha(content) === sha) return "unchanged";
-    const payload = {
-      message, content: Buffer.from(content, "utf8").toString("base64"), branch
-    };
-    if (sha) payload.sha = sha;
-    const response = await api(path, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload)
-    });
-    if (!response.ok) throw new Error("GitHub write failed for " + path + ": HTTP " + response.status + " " + (await response.text()).slice(0, 300));
-    return "updated";
+    let currentSha = sha || null;
+    // Render and GitHub Actions can publish snapshots at the same time.
+    // Refresh the blob SHA and retry on GitHub's 409 conflict instead of
+    // aborting the entire snapshot batch (which would leave recent JSON stale).
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      if (currentSha && blobSha(content) === currentSha) return "unchanged";
+      const payload = {
+        message, content: Buffer.from(content, "utf8").toString("base64"), branch
+      };
+      if (currentSha) payload.sha = currentSha;
+      const response = await api(path, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (response.ok) return "updated";
+      const errorText = await response.text();
+      if (response.status === 409 && attempt < 4) {
+        currentSha = await existingSha(path);
+        continue;
+      }
+      throw new Error("GitHub write failed for " + path + ": HTTP " + response.status + " " + errorText.slice(0, 300));
+    }
+    throw new Error("GitHub write conflict retries exhausted for " + path);
   }
 
   const directoryResponse = await api("data/monthly");
