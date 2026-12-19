@@ -40,6 +40,11 @@ function parseMessage(raw){
   if(totalMatch){declared=Number(totalMatch[1]);line=line.replace(totalMatch[0]," ");}
   line=line.replace(/\b(?:chandigarh|gajiyabad|ghaziabad|ganganagar|mirzapur|disawar|faridabad|gali|metro(?:\s*city)?|shree\s*ganesh|gbd|gb|ch)\b/ig," ");
   line=line.replace(/\bP\s*\d+\b/ig," ");
+  // "palat 25" adds each reverse number at the stated palat rate.
+  // Remove the marker before number extraction so 25 is not parsed as a game number.
+  const palatMatch=line.match(/\bpalat\s*\(?\s*(\d+)\s*\)?/i);
+  const palatPoints=palatMatch?Number(palatMatch[1]):0;
+  if(palatMatch)line=line.replace(palatMatch[0]," ");
   if(!line.replace(/[^0-9]/g,""))continue;
 
   // Group rate after into/nto/intu: 98/89 into 20, 91,19nto5, 05/into(40).
@@ -54,8 +59,10 @@ function parseMessage(raw){
    if(intoBefore)cleanLine=cleanLine.replace(/(?:=\s*|\(\s*)\(?\s*\d+\s*\)?\s*(?:into|nto|intu)\b/ig," ");
    const nums=extractNumbers(cleanLine);
    const all=[...pending,...nums];pending=[];
-   if(amount>0&&Number.isSafeInteger(amount)&&all.length)add(all,amount);
-   else if(!all.length)warnings.push("Points मिले, लेकिन नंबर नहीं मिले।");
+   if(amount>0&&Number.isSafeInteger(amount)&&all.length){
+    add(all,amount);
+    if(palatPoints>0)add(all.map(n=>n.length===2?n[1]+n[0]:n),palatPoints);
+   }else if(!all.length)warnings.push("Points मिले, लेकिन नंबर नहीं मिले।");
    continue;
   }
 
