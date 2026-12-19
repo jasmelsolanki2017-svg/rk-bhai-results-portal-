@@ -95,22 +95,22 @@ const marketGroups=[];display.forEach(g=>{const name=String(g.first.market||"अ
  // Each Play is already shown once inside its Market folder; omit duplicate status subfolders.
 }
 function updatePlayPreview(){
- const raw=$("demoNumber").value.trim().replace(/,+\\s*$/,"");
+ const raw=$("demoNumber").value.trim().replace(/,+\s*$/,"");
  const points=Number($("demoStake").value),mode=$("demoGameType").value;
  let count=0,valid=true,detail="नंबर भरते ही कुल हिसाब यहाँ दिखेगा।";
  if(raw){
   if(mode==="ONLY_CROSSING"||mode==="WITH_JODI_CROSSING"){
    const digits=raw.split(",").map(x=>x.trim());
-   valid=digits.every(x=>/^\\d$/.test(x))&&new Set(digits).size===digits.length&&digits.length>=2&&digits.length<=10;
+   valid=digits.every(x=>/^\d$/.test(x))&&new Set(digits).size===digits.length&&digits.length>=2&&digits.length<=10;
    if(valid)count=mode==="WITH_JODI_CROSSING"?digits.length*digits.length:digits.length*(digits.length-1);
   }else if(mode==="WITH_PALAT"){
-   const parts=raw.split(/[\\/,]/).map(x=>x.trim());
-   valid=parts.every(x=>/^\\d{1,2}$/.test(x)&&Number(x)<=99);
+   const parts=raw.split(/[\/,]/).map(x=>x.trim());
+   valid=parts.every(x=>/^\d{1,2}$/.test(x)&&Number(x)<=99);
    if(valid)count=parts.length*2;
   }else{
-   const parts=raw.split(/[\\/,]/).map(x=>x.trim());
-   valid=parts.every(part=>{if(/^(\\d)\\1{2}$/.test(part))return true;const range=part.match(/^(\\d{1,2})-(\\d{1,2})$/);if(range)return Number(range[1])<=Number(range[2]);return /^\\d{1,2}$/.test(part)&&Number(part)<=99;});
-   if(valid)count=parts.reduce((sum,part)=>{if(/^(\\d)\\1{2}$/.test(part))return sum+1;const range=part.match(/^(\\d{1,2})-(\\d{1,2})$/);return sum+(range?Number(range[2])-Number(range[1])+1:1);},0);
+   const parts=raw.split(/[\/,]/).map(x=>x.trim());
+   valid=parts.every(part=>{if(/^(\d)\1{2}$/.test(part))return true;const range=part.match(/^(\d{1,2})-(\d{1,2})$/);if(range)return Number(range[1])<=Number(range[2]);return /^\d{1,2}$/.test(part)&&Number(part)<=99;});
+   if(valid)count=parts.reduce((sum,part)=>{if(/^(\d)\1{2}$/.test(part))return sum+1;const range=part.match(/^(\d{1,2})-(\d{1,2})$/);return sum+(range?Number(range[2])-Number(range[1])+1:1);},0);
   }
   detail=valid?(count+" गेम × "+(Number.isSafeInteger(points)&&points>0?points:0)+" Points प्रति गेम"):(mode.includes("CROSSING")?"Crossing के अंक सही भरें।":"नंबर / रेंज सही भरें।");
  }
