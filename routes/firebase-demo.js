@@ -385,7 +385,8 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       const published=await Result.exists({title:new RegExp("^"+escaped+"$","i"),published:true,deleted:{$ne:true},resultDate:{$gte:dayStart,$lt:new Date(dayStart.getTime()+86400000)}});
       // After today's result is published, new plays target the next result day.
       if(published) date=indiaDateFor(new Date(dayStart.getTime()+86400000));
-      const locked=!published&&(closeAt>=0?current>=closeAt:current>=1440+closeAt||current<rh*60+rm);
+      const isChandigarh=/^chandigarh(?: city)?$/i.test(market.trim());
+      const locked=!isChandigarh&&!published&&(closeAt>=0?current>=closeAt:current>=1440+closeAt||current<rh*60+rm);
       if(locked)return res.status(403).json({error:market+" का रिजल्ट आने से 30 मिनट पहले Play बंद है। रिजल्ट प्रकाशित होते ही यह Market फिर खुल जाएगा।"});
     }
     const pRef=usersRef().child(req.demoPlayer.id),walletBefore=await read(pRef);
