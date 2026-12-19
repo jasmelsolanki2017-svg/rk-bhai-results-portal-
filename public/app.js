@@ -88,7 +88,7 @@ function updateKnownResults(rows,notify=false){
 const publicJsonPromises=new Map();
 function loadPublicJson(path){
   if(!publicJsonPromises.has(path)){
-    const url="https://raw.githubusercontent.com/jasmelsolanki2017-svg/rk-bhai-results-portal-/public-data/"+path;
+    const url="https://raw.githubusercontent.com/jasmelsolanki2017-svg/rk-bhai-results-portal-/public-data/"+path+"?refresh="+Date.now();
     const promise=fetch(url,{cache:"no-store"})
       .then(response=>{if(!response.ok)throw new Error("Public snapshot unavailable: "+path);return response.json();})
       .catch(error=>{publicJsonPromises.delete(path);throw error;});
