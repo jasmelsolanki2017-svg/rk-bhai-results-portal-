@@ -1,0 +1,66 @@
+name: GitHub Manual Result Entry
+
+on:
+  workflow_dispatch:
+    inputs:
+      city:
+        description: "शहर / मार्केट चुनें"
+        required: true
+        type: choice
+        options:
+          - Chandigarh City
+          - Delhi Bazar
+          - Disawar
+          - Faridabad
+          - Gali
+          - Ghaziabad
+          - Metro City
+          - Shree Ganesh
+          - Ganganagar City
+      result_date:
+        description: "रिजल्ट की तारीख (YYYY-MM-DD)"
+        required: true
+        type: string
+      result_number:
+        description: "रिजल्ट नंबर (00 से 99)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-manual-result-entry
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Validate and send result to Render
+        env:
+          RESULT_CITY: ${{ inputs.city }}
+          RESULT_DATE: ${{ inputs.result_date }}
+          RESULT_NUMBER: ${{ inputs.result_number }}
+          RENDER_RESULT_SYNC_SECRET: ${{ secrets.RENDER_RESULT_SYNC_SECRET }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RESULT_DATE" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "Date must use YYYY-MM-DD."
+            exit 1
+          fi
+          if [[ ! "$RESULT_NUMBER" =~ ^[0-9]{2}$ ]]; then
+            echo "Result must be exactly two digits (00-99)."
+            exit 1
+          fi
+          if [[ -z "$RENDER_RESULT_SYNC_SECRET" ]]; then
+            echo "::error::Repository Actions secret RENDER_RESULT_SYNC_SECRET is missing."
+            exit 1
+          fi
+          payload="$(jq -n --arg title "$RESULT_CITY" --arg resultDate "$RESULT_DATE" --arg resultText "$RESULT_NUMBER" '{title:$title,resultDate:$resultDate,resultText:$resultText}')"
+          curl --fail-with-body --silent --show-error --max-time 30 \
+            -X POST "https://rk-bhai-results-portal.onrender.com/api/integrations/github/manual-result" \
+            -H "Content-Type: application/json" \
+            -H "x-result-sync-secret: $RENDER_RESULT_SYNC_SECRET" \
+            --data "$payload"
