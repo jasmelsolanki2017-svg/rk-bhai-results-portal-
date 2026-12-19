@@ -111,15 +111,15 @@
   <section class="admin-box pro-card dashboard-latest-results" id="adminLatestResults"><div class="section-kicker">LIVE MARKET BOARD</div><h2>Latest Published Results</h2><div class="top-result-grid" id="adminTopResultCards"><p class="muted">रिजल्ट लोड हो रहे हैं…</p></div></section>
   <div class="pro-content-grid">
   <section class="admin-box pro-card pro-form" id="recordSection">
-    <div class="section-kicker">RECORD MANAGEMENT</div><h2 id="formTitle">नया रिकॉर्ड जोड़ें</h2>
+    <div class="section-kicker">QUICK RESULT ENTRY · RENDER + GITHUB</div><h2 id="formTitle">आसान रिजल्ट फॉर्म</h2><p class="muted" style="font-size:12px;margin:4px 0 10px">शहर चुनें, तारीख और रिजल्ट नंबर डालें। Publish करने पर पहले Render Database में सेव होगा और GitHub Snapshot Sync अपने-आप शुरू होगा।</p>
     <form id="resultForm">
       <input name="editId" type="hidden">
       <div class="record-field"><label>शहर / मार्केट / शीर्षक</label><div class="city-picker"><input name="title" id="resultTitle" placeholder="शहर का नाम लिखें या यहाँ टैप करें" maxlength="100" autocomplete="off" required aria-autocomplete="list" aria-controls="titleSuggestions"><div id="titleSuggestions" class="city-suggestions" hidden></div></div></div>
-      <div class="record-field"><label>परिणाम / रिकॉर्ड</label><input name="resultText" placeholder="परिणाम / सूचना" maxlength="300" required></div>
+      <div class="record-field"><label>रिजल्ट नंबर / परिणाम</label><input name="resultText" placeholder="जैसे 61" maxlength="300" inputmode="numeric" required></div>
       <div class="record-field"><label>तारीख</label><input name="resultDate" type="date" required></div>
       <div class="record-field"><label>सोर्स लिंक (वैकल्पिक)</label><input name="sourceUrl" type="url" placeholder="https://..."></div>
       <label class="check"><input name="published" type="checkbox" checked> प्रकाशित करें</label>
-      <div class="form-actions"><button id="saveRecord" type="submit">रिकॉर्ड सेव करें</button><button id="cancelEdit" type="button" class="secondary" hidden>एडिट रद्द करें</button></div>
+      <div class="form-actions"><button id="saveRecord" type="submit">रिजल्ट सेव + GitHub Sync</button><button id="cancelEdit" type="button" class="secondary" hidden>एडिट रद्द करें</button></div>
     </form>
   </section>
   
