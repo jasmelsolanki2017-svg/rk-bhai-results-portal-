@@ -19,7 +19,7 @@
 <section class="demo-panel"><h2 style="margin-top:0;color:#f4d58b">अपना Demo चुनें</h2>
 <div class="demo-grid">
 <div class="demo-field"><label for="demoMarket">मार्केट चुनें</label><select id="demoMarket"><option value="">मार्केट लोड हो रहे हैं…</option></select></div>
-<div class="demo-field"><label for="demoGameType">गेम का प्रकार</label><select id="demoGameType"><option value="SINGLE">Single</option><option value="ONLY_CROSSING">Only Crossing</option><option value="WITH_JODI_CROSSING">With Jodi Crossing</option></select></div>
+<div class="demo-field"><label for="demoGameType">गेम का प्रकार</label><select id="demoGameType"><option value="SINGLE">Single</option><option value="ONLY_CROSSING">Only Crossing</option><option value="WITH_JODI_CROSSING">With Jodi Crossing</option><option value="WITH_PALAT">With Palat (पलट)</option></select></div>
 <div class="demo-field"><label for="demoNumber">नंबर / अंक लिखें</label><input id="demoNumber" inputmode="numeric" placeholder="Single: 27 या 1-12 · नंबर: 07/70/47/74 या 07,70,47,74" autocomplete="off"></div>
 <div class="demo-field"><label for="demoStake">हर नंबर / लाइन के Virtual Points</label><input id="demoStake" type="number" inputmode="numeric" min="1" max="1000000" step="1" placeholder="हर नंबर / लाइन के Points भरें" autocomplete="off"></div>
 <div class="demo-field"><label>आपका Demo Rate</label><input id="demoRateSummary" value="नंबर: 97x · लाइन: 9.7x" readonly></div>
@@ -255,6 +255,10 @@ $("demoPlayButton").addEventListener("click",async()=>{
   for(const first of crossingDigits)for(const second of crossingDigits){
    if(gameMode==="WITH_JODI_CROSSING"||first!==second)numbers.push(first+second);
   }
+ }else if(gameMode==="WITH_PALAT"){
+  const parts=rawNumber.split(/[\/,]/).map(x=>x.trim());
+  if(!rawNumber||parts.some(x=>!/^\d{1,2}$/.test(x)||Number(x)>99))return $("demoMessage").textContent="With Palat में 00 से 99 तक के नंबर / या , से लिखें।";
+  for(const part of parts){const n=part.padStart(2,"0");numbers.push(n,n[1]+n[0]);}
  }else{
   const parts=rawNumber.split(/[\/,]/).map(x=>x.trim());
   if(!rawNumber||parts.some(x=>!x))return $("demoMessage").textContent="एंट्री सही लिखें। उदाहरण: 999,888,666 या 22-36।";
