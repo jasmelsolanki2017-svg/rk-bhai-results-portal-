@@ -147,7 +147,9 @@ function parseMessage(raw){
   // Capture a declared total even when attached to the last entry (e.g. 97(10).total250).
   const suffixTotal=line.match(/[.\s]*(?:total(?:\s*amount)?|totel)\s*[:=.-]*\s*(\d{1,9})\s*$/i);
   if(suffixTotal){declared=Number(suffixTotal[1]);line=line.slice(0,suffixTotal.index).trim();}
-  const commaTt=line.match(/^\s*tt\s*[,.:=\s]*\s*(\d{1,9})\s*[,.:\s]*$/i);\n  if(commaTt){declared=Number(commaTt[1]);continue;}\n  const totalMatch=line.match(/^\s*(?:total(?:\s*amount)?|totel|tt)\s*[^0-9]*(\d{1,9})\s*$/i);
+  const commaTt=line.match(/^\s*tt\s*[,.:=\s]*\s*(\d{1,9})\s*[,.:\s]*$/i);
+  if(commaTt){declared=Number(commaTt[1]);continue;}
+  const totalMatch=line.match(/^\s*(?:total(?:\s*amount)?|totel|tt)\s*[^0-9]*(\d{1,9})\s*$/i);
   if(totalMatch){declared=Number(totalMatch[1]);continue;}
   line=line.replace(/\b(?:chandigarh|gajiyabad|ghaziabad|ganganagar|mirzapur|disawar|faridabad|gali|metro(?:\s*city)?|shree\s*ganesh|gbd|chg|gb|ch)\b/ig," ");
   const palatMatch=line.match(/(?:\b(?:(?:with|wth|wt)[\s._-]*)?(?:palat|palet|plat|plt|palti\s*v|p)|(?<=\d)p)\s*[:=]?\s*\(?\s*(\d+)\s*\)?/i);
@@ -199,7 +201,10 @@ function parseMessage(raw){
    const amountMatch=line.match(new RegExp(intoPattern+"\\s*\\(?\\s*(\\d+)","i"));
    if(amountMatch){const nums=extractNumbers(line.replace(new RegExp(intoPattern+"\\s*\\(?\\s*\\d+\\s*\\)?","ig")," ")),all=[...pending,...nums];pending=[];if(all.length)add(all,Number(amountMatch[1]));else warnings.push("Into Points मिले, लेकिन नंबर नहीं मिले।");continue;}
   }
-  // A multi-number hyphen-separated row is a list, not a range.\n  // Example: 81-82-85-86-87 must remain five separate Single numbers.\n  const hyphenList=line.match(/^\\s*(\\d{2}\\s*-\\s*){2,}\\d{2}\\s*$/);\n  if(hyphenList){pending.push(...line.match(/\\d{2}/g));continue;}\n  const nums=extractNumbers(line);if(nums.length)pending.push(...nums);
+  // A multi-number hyphen-separated row is a list, not a range.
+  // Example: 81-82-85-86-87 must remain five separate Single numbers.
+  const hyphenList=line.match(/^\\s*(\\d{2}\\s*-\\s*){2,}\\d{2}\\s*$/);
+  if(hyphenList){pending.push(...line.match(/\\d{2}/g));continue;}\n  const nums=extractNumbers(line);if(nums.length)pending.push(...nums);
  }
  if(pending.length)warnings.push("इन नंबरों के Points नहीं मिले: "+pending.join(", "));
  if(!entries.length)warnings.push("कोई मान्य 00–99 नंबर नहीं मिला।");
