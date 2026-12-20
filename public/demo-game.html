@@ -155,7 +155,7 @@ function parseMessage(raw){
   if(palatMatch)line=line.replace(palatMatch[0]," ");
   if(!line.replace(/[^0-9]/g,""))continue;
   const intoAfter=line.match(new RegExp(intoPattern+"\\s*[:.,]*\\s*\\(?\\s*(\\d+)\\s*\\)?","i"));
-  const intoBefore=line.match(new RegExp("(?:=\\s*|\\(\\s*)\\(?\\s*(\\d+)\\s*\\)?\\s*"+intoPattern+"\\b","i"));
+  const intoBefore=line.match(new RegExp("(?:=\\s*|\\(\\s*)?\\(?\\s*(\\d+)\\s*\\)?\\s*"+intoPattern+"\\b","i"));
   const underscorePairs=[...line.matchAll(/\b(\d{1,2})\s*_\s*(\d+)\b/g)];
   if(underscorePairs.length){
    for(const m of underscorePairs){const number=m[1].padStart(2,"0"),points=Number(m[2]);if(points>0&&Number.isSafeInteger(points))add([number],points);else warnings.push("Underscore format में Points गलत हैं: "+m[0]);}
@@ -174,7 +174,7 @@ function parseMessage(raw){
   if(intoAfter||intoBefore){
    const amount=Number((intoAfter||intoBefore)[1]);
    // Only parse number text before Into; never mistake its stake for a number.
-   const cleanLine=intoAfter?line.slice(0,intoAfter.index):line.replace(new RegExp("(?:=\\s*|\\(\\s*)\\(?\\s*\\d+\\s*\\)?\\s*"+intoPattern+"\\b","ig")," ");
+   const cleanLine=intoAfter?line.slice(0,intoAfter.index):line.replace(new RegExp("(?:=\\s*|\\(\\s*)?\\(?\\s*\\d+\\s*\\)?\\s*"+intoPattern+"\\b","ig")," ");
    const nums=extractNumbers(cleanLine),all=[...pending,...nums];pending=[];
    if(amount>0&&Number.isSafeInteger(amount)&&all.length){add(all,amount);if(palatPoints>0)add(all.map(n=>n.length===2?n[1]+n[0]:n),palatPoints);}
    else if(!all.length)warnings.push("Points मिले, लेकिन नंबर नहीं मिले।");
