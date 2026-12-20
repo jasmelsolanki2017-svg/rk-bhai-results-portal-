@@ -159,7 +159,7 @@ function parseMessage(raw){
    for(const m of underscorePairs){const number=m[1].padStart(2,"0"),points=Number(m[2]);if(points>0&&Number.isSafeInteger(points))add([number],points);else warnings.push("Underscore format में Points गलत हैं: "+m[0]);}
    continue;
   }
-  const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-._]?\s*(?:\(\s*(\d+)\s*\)|=\s*(\d+))/g)];
+  const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-._]?\s*(?:\(\s*(\d+)\s*\)|[:=]\s*(\d+))/g)];
   const crossingMarker=/(?:\bwj\b|wj\s*$|\bjc\b|\bcross(?:ing)?\b)/i.test(line);
   if(crossingMarker&&intoAfter){
    const cleanLine=line.replace(new RegExp(intoPattern+"\\s*[:.,]*\\s*\\(?\\s*\\d+\\s*\\)?","ig")," ").replace(/wj|cross(?:ing)?/ig," ");
