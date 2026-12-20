@@ -40,9 +40,15 @@ function extractNumbers(s){
 }
 function parseMessage(raw){
  const lines=String(raw||"").split(/\r?\n/);let entries=[],pending=[],warnings=[],declared=null,pendingPalatPoints=0,lastBatch=[];
+ // A standalone trailing INTO=10 (or INTO 10 / nto=10) is a message-wide rate.
+ // Apply it only to numbers that did not already receive an explicit rate.
+ const globalIntoMatch=lines.find(line=>/^\s*(?:into|intoo|nto|intu|eto)\s*=?\s*(\d+)\s*$/i.test(line));
+ const globalIntoPoints=globalIntoMatch?Number(globalIntoMatch.match(/(\d+)/)[1]):0;
  const add=(nums,points)=>nums.forEach(number=>entries.push({number,points}));
  for(let rawLine of lines){
   let line=rawLine.trim();if(!line)continue;
+  // The standalone global rate is handled after all message lines are parsed.
+  if(/^\s*(?:into|intoo|nto|intu|eto)\s*=?\s*\d+\s*$/i.test(line))continue;
   // Remove WhatsApp export timestamp + sender prefix, including phone number.
   line=line.replace(/^\s*\[[^\]]+\]\s*[^:]{1,80}:\s*/,"");
   const totalMatch=line.match(/\b(?:total(?:\s*amount)?|totel|tt)\s*[-:=.]?\s*(\d+)\b/i);
@@ -142,6 +148,7 @@ function parseMessage(raw){
   const nums=extractNumbers(line);
   if(nums.length)pending.push(...nums);
  }
+ if(pending.length&&globalIntoPoints>0&&Number.isSafeInteger(globalIntoPoints)){add(pending,globalIntoPoints);lastBatch=pending.slice();pending=[];}
  if(pending.length)warnings.push("इन नंबरों के Points नहीं मिले: "+pending.join(", "));
  if(!entries.length)warnings.push("कोई मान्य 00–99 नंबर नहीं मिला।");
  return {entries,declared,warnings};
