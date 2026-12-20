@@ -176,6 +176,24 @@ function parseMessage(raw){
    else warnings.push("Crossing के लिए कम से कम 2 अंक और Into Points चाहिए।");
    continue;
   }
+  // Mixed rates on one line: "91 into 30 19 93 into 10".
+  // Numbers between consecutive Into markers belong to the following rate.
+  // Preserve duplicates as separate entries.
+  const rateMarkers=[...line.matchAll(new RegExp(intoPattern+"\\s*[:.,]*\\s*\\(?\\s*(\\d+)\\s*\\)?","ig"))];
+  if(rateMarkers.length>=2){
+   let previousEnd=0,parsedAny=false;
+   for(const marker of rateMarkers){
+    const nums=extractNumbers(line.slice(previousEnd,marker.index));
+    const amount=Number(marker[1]);
+    if(nums.length&&amount>0&&Number.isSafeInteger(amount)){
+     add(nums,amount);lastBatch=nums.slice();parsedAny=true;
+     if(palatPoints>0){add(nums.map(n=>n.length===2?n[1]+n[0]:n),palatPoints);lastBatch=[];}
+    }else if(nums.length)warnings.push("Into Points सही नहीं हैं: "+marker[1]);
+    previousEnd=marker.index+marker[0].length;
+   }
+   if(!parsedAny)warnings.push("अलग-अलग Into Rates मिले, लेकिन नंबर नहीं पढ़े गए।");
+   continue;
+  }
   if(intoAfter||intoBefore){
    const amount=Number((intoAfter||intoBefore)[1]);
    // Only parse number text before Into; never mistake its stake for a number.
