@@ -67,7 +67,7 @@ function parseMessage(raw){
    continue;
   }
   // Three or more two-digit values joined by = are a number list, not number=points pairs.
-  const equalsList=line.match(/^\s*\d{2}(?:\s*=\s*\d{2}){2,}\s*$/);
+  const equalsList=line.match(/^\s*\d{2}(?:\s*=+\s*\d{2}){2,}\s*$/);
   if(equalsList){pending.push(...(line.match(/\d{2}/g)||[]));continue;}
   const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-._]?\s*(?:\(\s*(\d+)\s*\)|=\s*(\d+))/g)];
   // Digit-crossing format: 012768into5wj => 6 x 6 ordered jodis at 5 each.
