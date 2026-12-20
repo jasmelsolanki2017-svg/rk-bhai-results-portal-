@@ -383,13 +383,27 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
         const locked=!isChandigarh&&!published&&(closeAt>=0?current>=closeAt:current>=1440+closeAt||current<rh*60+rm);
         if(locked){await requestRef.remove();return res.status(403).json({error:market+" का रिजल्ट आने से 30 मिनट पहले Play बंद है।"});}
       }
-      const debit=await accountRef.transaction(current=>{
-        if(!current||current.status!=="approved")return;
-        const balance=Number(current.walletPoints||0);
-        if(!Number.isSafeInteger(balance)||balance<total)return;
+      // Prime Firebase RTDB's transaction cache with the account snapshot.
+      // A direct transaction can receive an initial null locally and abort even
+      // though the wallet was just read successfully above.
+      let debitFailure="insufficient_points";
+      const debit=await transactionWithSnapshot(accountRef,current=>{
+        if(!current||current.status!=="approved"){debitFailure="account_unavailable";return;}
+        const balance=Number(current.walletPoints);
+        if(!Number.isSafeInteger(balance)||balance<0){debitFailure="invalid_wallet";return;}
+        if(balance<total){debitFailure="insufficient_points";return;}
+        debitFailure="";
         return {...current,walletPoints:balance-total};
       });
-      if(!debit.committed){await requestRef.remove();return res.status(400).json({error:"आपके Wallet में कुल "+total+" Points उपलब्ध नहीं हैं।"});}
+      if(!debit.committed){
+        await requestRef.remove();
+        const errors={
+          account_unavailable:"आपका Demo account सक्रिय नहीं है। दोबारा Login करें।",
+          invalid_wallet:"आपके Demo Wallet का Balance सही नहीं है। Admin से जाँच करवाएँ।",
+          insufficient_points:"आपके Wallet में कुल "+total+" Points उपलब्ध नहीं हैं।"
+        };
+        return res.status(400).json({error:errors[debitFailure]||"Demo Wallet अपडेट नहीं हो पाया। कृपया दोबारा कोशिश करें।"});
+      }
       const key=playsRef().push().key,stamp=now(),numberRate=Number(account.numberRate||97),lineRate=Number(account.lineRate||9.7);
       const rows=normalized.map(x=>({number:x.number,playType:"NUMBER",lineDigit:null,points:x.points,status:"PENDING",numberRate,lineRate}));
       const autoApprovalAt=setting.autoApprovalEnabled===true?new Date(Date.now()+AUTO_APPROVAL_DELAY_MS).toISOString():null;
