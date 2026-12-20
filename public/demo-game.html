@@ -135,7 +135,7 @@ function extractNumbers(s){
  return out;
 }
 function parseMessage(raw){
- const lines=String(raw||"").split(/\r?\n/);let entries=[],pending=[],warnings=[],declared=null;
+ const lines=String(raw||"").split(/\r?\n/);let entries=[],pending=[],warnings=[],declared=null,lastBatch=[];
  const add=(nums,points)=>nums.forEach(number=>entries.push({number,points}));
  const intoPattern="(?:in\\s*to|into|intoo|nto|intu|eto)";
  for(let rawLine of lines){
@@ -155,7 +155,7 @@ function parseMessage(raw){
   const palatMatch=line.match(/(?:\b(?:(?:with|wth|wt)[\s._-]*)?(?:palat|palet|plat|plt|palti\s*v|p)|(?<=\d)p)\s*[:=]?\s*\(?\s*(\d+)\s*\)?/i);
   const palatPoints=palatMatch?Number(palatMatch[1]):0;
   if(palatMatch)line=line.replace(palatMatch[0]," ");
-  if(!line.replace(/[^0-9]/g,""))continue;
+  if(!line.replace(/[^0-9]/g,"")){if(palatPoints>0&&lastBatch.length){add(lastBatch.map(n=>n.length===2?n[1]+n[0]:n),palatPoints);lastBatch=[];}continue;}
   const intoAfter=line.match(new RegExp(intoPattern+"\\s*[:.,]*\\s*\\(?\\s*(\\d+)\\s*\\)?","i"));
   const intoBefore=line.match(new RegExp("(?:=\\s*|\\(\\s*)?\\(?\\s*(\\d+)\\s*\\)?\\s*"+intoPattern+"\\b","i"));
   const underscorePairs=[...line.matchAll(/\b(\d{1,2})\s*_\s*(\d+)\b/g)];
@@ -163,6 +163,9 @@ function parseMessage(raw){
    for(const m of underscorePairs){const number=m[1].padStart(2,"0"),points=Number(m[2]);if(points>0&&Number.isSafeInteger(points))add([number],points);else warnings.push("Underscore format में Points गलत हैं: "+m[0]);}
    continue;
   }
+  // Rows joined by equals signs are number lists; keep them pending for a later Into rate.
+  const equalsList=line.match(/^\s*\d{2}(?:\s*=+\s*\d{2}){2,}\s*$/);
+  if(equalsList){pending.push(...(line.match(/\d{2}/g)||[]));continue;}
   const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-._]?\s*(?:\(\s*(\d+)\s*\)?|[:=]\s*(\d+))/g)];
   const crossingMarker=/(?:\bwj\b|wj\s*$|\bjc\b|\bcross(?:ing)?\b)/i.test(line);
   if(crossingMarker&&intoAfter){
@@ -178,7 +181,7 @@ function parseMessage(raw){
    // Only parse number text before Into; never mistake its stake for a number.
    const cleanLine=intoAfter?line.slice(0,intoAfter.index):line.replace(new RegExp("(?:=\\s*|\\(\\s*)?\\(?\\s*\\d+\\s*\\)?\\s*"+intoPattern+"\\b","ig")," ");
    const nums=extractNumbers(cleanLine),all=[...pending,...nums];pending=[];
-   if(amount>0&&Number.isSafeInteger(amount)&&all.length){add(all,amount);if(palatPoints>0)add(all.map(n=>n.length===2?n[1]+n[0]:n),palatPoints);}
+   if(amount>0&&Number.isSafeInteger(amount)&&all.length){add(all,amount);lastBatch=all.slice();if(palatPoints>0){add(all.map(n=>n.length===2?n[1]+n[0]:n),palatPoints);lastBatch=[];}}
    else if(!all.length)warnings.push("Points मिले, लेकिन नंबर नहीं मिले।");
    continue;
   }
