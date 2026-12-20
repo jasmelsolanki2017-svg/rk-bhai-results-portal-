@@ -39,7 +39,7 @@ function extractNumbers(s){
  return out;
 }
 function parseMessage(raw){
- const lines=String(raw||"").split(/\r?\n/);let entries=[],pending=[],warnings=[],declared=null;
+ const lines=String(raw||"").split(/\r?\n/);let entries=[],pending=[],warnings=[],declared=null,pendingPalatPoints=0,lastBatch=[];
  const add=(nums,points)=>nums.forEach(number=>entries.push({number,points}));
  for(let rawLine of lines){
   let line=rawLine.trim();if(!line)continue;
@@ -54,7 +54,7 @@ function parseMessage(raw){
   const palatMatch=line.match(/\b(?:(?:with|wth|wt)[\s._-]*)?(?:palat|palet|plat|plt|palti\s*v)\s*[:=]?\s*\(?\s*(\d+)\s*\)?/i);
   const palatPoints=palatMatch?Number(palatMatch[1]):0;
   if(palatMatch)line=line.replace(palatMatch[0]," ");
-  if(!line.replace(/[^0-9]/g,""))continue;
+  if(!line.replace(/[^0-9]/g,"")){if(palatPoints>0){if(lastBatch.length){add(lastBatch.map(n=>n.length===2?n[1]+n[0]:n),palatPoints);lastBatch=[];}else pendingPalatPoints=palatPoints;}continue;}
 
   // Group rate after into/nto/intu: 98/89 into 20, 91,19nto5, 05/into(40).
   const intoAfter=line.match(/(?:into|intoo|nto|intu|eto)\s*[:.,]?\s*\(?\s*(\d+)\s*\)?/i);
@@ -66,6 +66,9 @@ function parseMessage(raw){
    for(const m of underscorePairs){const number=m[1].padStart(2,"0"),points=Number(m[2]);if(points>0&&Number.isSafeInteger(points))add([number],points);else warnings.push("Underscore format में Points गलत हैं: "+m[0]);}
    continue;
   }
+  // Three or more two-digit values joined by = are a number list, not number=points pairs.
+  const equalsList=line.match(/^\s*\d{2}(?:\s*=\s*\d{2}){2,}\s*$/);
+  if(equalsList){pending.push(...(line.match(/\d{2}/g)||[]));continue;}
   const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-._]?\s*(?:\(\s*(\d+)\s*\)|=\s*(\d+))/g)];
   // Digit-crossing format: 012768into5wj => 6 x 6 ordered jodis at 5 each.
   // Supports attached/separate WJ and explicit "crossing" labels.
@@ -91,8 +94,9 @@ function parseMessage(raw){
    const nums=extractNumbers(cleanLine);
    const all=[...pending,...nums];pending=[];
    if(amount>0&&Number.isSafeInteger(amount)&&all.length){
-    add(all,amount);
-    if(palatPoints>0)add(all.map(n=>n.length===2?n[1]+n[0]:n),palatPoints);
+    add(all,amount);lastBatch=all.slice();
+    const effectivePalat=palatPoints||pendingPalatPoints;pendingPalatPoints=0;
+    if(effectivePalat>0){add(all.map(n=>n.length===2?n[1]+n[0]:n),effectivePalat);lastBatch=[];}
    }else if(!all.length)warnings.push("Points मिले, लेकिन नंबर नहीं मिले।");
    continue;
   }
