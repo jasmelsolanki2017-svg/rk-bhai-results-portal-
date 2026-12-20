@@ -49,6 +49,21 @@ function parseMessage(raw){
   if(totalMatch){declared=Number(totalMatch[1]);line=line.replace(totalMatch[0]," ");}
   line=line.replace(/\b(?:chandigarh|gajiyabad|ghaziabad|ganganagar|mirzapur|disawar|faridabad|gali|metro(?:\s*city)?|shree\s*ganesh|gbd|gb|ch)\b/ig," ");
   line=line.replace(/\bP\s*\d+\b/ig," ");
+  // Currency stake at the end or anywhere on a line: 45/54/.../₹2, Rs 2, रु 2.
+  // The currency amount is the per-number rate, not another game number.
+  const rupeeMatch=line.match(/(?:₹|\bRs\.?|\bINR\b|रु\.?|रुपये|रुपए)\s*(\d+)\b/i);
+  if(rupeeMatch){
+   const amount=Number(rupeeMatch[1]);
+   const numberText=line.replace(rupeeMatch[0]," ");
+   const nums=extractNumbers(numberText);
+   const all=[...pending,...nums];pending=[];
+   if(amount>0&&Number.isSafeInteger(amount)&&all.length){
+    add(all,amount);lastBatch=all.slice();
+    const effectivePalat=palatPoints||pendingPalatPoints;pendingPalatPoints=0;
+    if(effectivePalat>0){add(all.map(n=>n.length===2?n[1]+n[0]:n),effectivePalat);lastBatch=[];}
+   }else if(!all.length)warnings.push("₹/Rs के Points मिले, लेकिन नंबर नहीं मिले।");
+   continue;
+  }
   // "palat 25" adds each reverse number at the stated palat rate.
   // Remove the marker before number extraction so 25 is not parsed as a game number.
   const palatMatch=line.match(/\b(?:(?:with|wth|wt)[\s._-]*)?(?:palat|palet|plat|plt|palti\s*v)\s*[:=]?\s*\(?\s*(\d+)\s*\)?/i);
