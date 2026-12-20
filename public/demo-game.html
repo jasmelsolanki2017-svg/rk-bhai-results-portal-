@@ -146,7 +146,7 @@ function renderDemoWa(){
  $("demoWaDeclared").textContent=demoWaDeclared===null?"WhatsApp में Total नहीं मिला — कुल हिसाब जाँचें।":(demoWaDeclared===sum?"WhatsApp Total से मिलान सही है।":"WhatsApp Total "+demoWaDeclared+" है, जबकि हिसाब "+sum+" है — अंतर जाँचें।");
  $("demoWaRows").innerHTML=demoWaEntries.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><input data-wa-num="'+i+'" value="'+esc(x.number)+'" inputmode="numeric" maxlength="2"></td><td><input data-wa-points="'+i+'" value="'+x.points+'" inputmode="numeric"></td><td><button type="button" data-wa-remove="'+i+'">×</button></td></tr>').join("");
  $("demoWaWarnings").textContent=demoWaWarnings.join(" · ");
- const valid=demoWaEntries.length>0&&demoWaEntries.length<=100&&!demoWaWarnings.length&&demoWaEntries.every(x=>/^\d{2}$/.test(x.number)&&Number(x.number)<=99&&Number.isSafeInteger(Number(x.points))&&Number(x.points)>=1&&Number(x.points)<=1000000)&&Number.isSafeInteger(sum)&&sum<=100000000&&demoWaDeclared!==null&&demoWaDeclared===sum;
+ const valid=demoWaEntries.length>0&&demoWaEntries.length<=100&&!demoWaWarnings.length&&demoWaEntries.every(x=>/^\d{2}$/.test(x.number)&&Number(x.number)<=99&&Number.isSafeInteger(Number(x.points))&&Number(x.points)>=1&&Number(x.points)<=1000000)&&Number.isSafeInteger(sum)&&sum<=100000000&&(demoWaDeclared===null||demoWaDeclared===sum);
  $("demoWaSubmit").disabled=!valid||!$("demoMarket").value;
 }
 $("demoWaParse").addEventListener("click",()=>{
