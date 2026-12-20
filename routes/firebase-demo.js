@@ -354,7 +354,7 @@ function createFirebaseDemoRoutes({ adminOnly, userOnly, demoRateLimit, User, Ci
       const selections=Array.isArray(req.body?.selections)?req.body.selections:[];
       if(!/^[A-Za-z0-9_-]{16,80}$/.test(requestId))return res.status(400).json({error:"Play Request ID सही नहीं है।"});
       if(market.length<2||market.length>80)return res.status(400).json({error:"सही Market चुनें।"});
-      if(!selections.length||selections.length>100)return res.status(400).json({error:"एक Play में 1 से 100 entries ही सेव हो सकती हैं।"});
+      if(!selections.length||selections.length>1000)return res.status(400).json({error:"एक Play में 1 से 1000 entries ही सेव हो सकती हैं।"});
       const normalized=selections.map(x=>({number:clean(x?.number).padStart(2,"0"),points:Number(x?.points)}));
       if(normalized.some(x=>!/^[0-9]{2}$/.test(x.number)||Number(x.number)>99||!Number.isSafeInteger(x.points)||x.points<1||x.points>1000000))return res.status(400).json({error:"किसी नंबर या Points की वैल्यू गलत है।"});
       const total=normalized.reduce((sum,x)=>sum+x.points,0);
