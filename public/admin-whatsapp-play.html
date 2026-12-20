@@ -59,8 +59,6 @@ function parseMessage(raw){
    const all=[...pending,...nums];pending=[];
    if(amount>0&&Number.isSafeInteger(amount)&&all.length){
     add(all,amount);lastBatch=all.slice();
-    const effectivePalat=palatPoints||pendingPalatPoints;pendingPalatPoints=0;
-    if(effectivePalat>0){add(all.map(n=>n.length===2?n[1]+n[0]:n),effectivePalat);lastBatch=[];}
    }else if(!all.length)warnings.push("₹/Rs के Points मिले, लेकिन नंबर नहीं मिले।");
    continue;
   }
