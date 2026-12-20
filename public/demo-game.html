@@ -81,8 +81,8 @@ function parseMessage(raw){
   let line=rawLine.trim();if(!line)continue;
   line=line.replace(/^\s*\[[^\]]+\]\s*[^:]{1,80}:\s*/,"");
   // Accept compact totals such as Tt...105 as well as Total: 105.
-  const totalMatch=line.match(/(?:\btotal(?:\s*amount)?\b|\btotel\b|\btt\b)\s*[-:=.\s]*?(\d{1,9})\b/i);
-  if(totalMatch){declared=Number(totalMatch[1]);line=line.replace(totalMatch[0]," ");}
+  const totalMatch=line.match(/^\s*(?:total(?:\s*amount)?|totel|tt)\s*[^0-9]*(\d{1,9})\s*$/i);
+  if(totalMatch){declared=Number(totalMatch[1]);continue;}
   line=line.replace(/\b(?:chandigarh|gajiyabad|ghaziabad|ganganagar|mirzapur|disawar|faridabad|gali|metro(?:\s*city)?|shree\s*ganesh|gbd|gb|ch)\b/ig," ");
   line=line.replace(/\bP\s*\d+\b/ig," ");
   const palatMatch=line.match(/\b(?:(?:with|wth|wt)[\s._-]*)?(?:palat|palet|plat|plt|palti\s*v)\s*[:=]?\s*\(?\s*(\d+)\s*\)?/i);
@@ -107,9 +107,9 @@ function parseMessage(raw){
    continue;
   }
   if(intoAfter||intoBefore){
-   const amount=Number((intoAfter||intoBefore)[1]);let cleanLine=line;
-   if(intoAfter)cleanLine=cleanLine.replace(new RegExp(intoPattern+"\\s*[:.,]*\\s*\\(?\\s*\\d+\\s*\\)?","ig")," ");
-   if(intoBefore)cleanLine=cleanLine.replace(new RegExp("(?:=\\s*|\\(\\s*)\\(?\\s*\\d+\\s*\\)?\\s*"+intoPattern+"\\b","ig")," ");
+   const amount=Number((intoAfter||intoBefore)[1]);
+   // Only parse number text before Into; never mistake its stake for a number.
+   const cleanLine=intoAfter?line.slice(0,intoAfter.index):line.replace(new RegExp("(?:=\\s*|\\(\\s*)\\(?\\s*\\d+\\s*\\)?\\s*"+intoPattern+"\\b","ig")," ");
    const nums=extractNumbers(cleanLine),all=[...pending,...nums];pending=[];
    if(amount>0&&Number.isSafeInteger(amount)&&all.length){add(all,amount);if(palatPoints>0)add(all.map(n=>n.length===2?n[1]+n[0]:n),palatPoints);}
    else if(!all.length)warnings.push("Points मिले, लेकिन नंबर नहीं मिले।");
