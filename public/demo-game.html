@@ -203,8 +203,8 @@ function parseMessage(raw){
   }
   // A multi-number hyphen-separated row is a list, not a range.
   // Example: 81-82-85-86-87 must remain five separate Single numbers.
-  const hyphenList=line.match(/^\\s*(\\d{2}\\s*-\\s*){2,}\\d{2}\\s*$/);
-  if(hyphenList){pending.push(...line.match(/\\d{2}/g));continue;}
+  const hyphenList=line.match(/^\s*(\d{2}\s*-\s*){2,}\d{2}\s*$/);
+  if(hyphenList){pending.push(...line.match(/\d{2}/g));continue;}
   const nums=extractNumbers(line);if(nums.length)pending.push(...nums);
  }
  if(pending.length)warnings.push("इन नंबरों के Points नहीं मिले: "+pending.join(", "));
