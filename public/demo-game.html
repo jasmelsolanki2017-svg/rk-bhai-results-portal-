@@ -147,8 +147,7 @@ function parseMessage(raw){
   const totalMatch=line.match(/^\s*(?:total(?:\s*amount)?|totel|tt)\s*[^0-9]*(\d{1,9})\s*$/i);
   if(totalMatch){declared=Number(totalMatch[1]);continue;}
   line=line.replace(/\b(?:chandigarh|gajiyabad|ghaziabad|ganganagar|mirzapur|disawar|faridabad|gali|metro(?:\s*city)?|shree\s*ganesh|gbd|gb|ch)\b/ig," ");
-  line=line.replace(/\bP\s*\d+\b/ig," ");
-  const palatMatch=line.match(/\b(?:(?:with|wth|wt)[\s._-]*)?(?:palat|palet|plat|plt|palti\s*v)\s*[:=]?\s*\(?\s*(\d+)\s*\)?/i);
+  const palatMatch=line.match(/\b(?:(?:with|wth|wt)[\s._-]*)?(?:palat|palet|plat|plt|palti\s*v|p)\s*[:=]?\s*\(?\s*(\d+)\s*\)?/i);
   const palatPoints=palatMatch?Number(palatMatch[1]):0;
   if(palatMatch)line=line.replace(palatMatch[0]," ");
   if(!line.replace(/[^0-9]/g,""))continue;
