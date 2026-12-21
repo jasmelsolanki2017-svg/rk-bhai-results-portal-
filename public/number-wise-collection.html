@@ -27,21 +27,21 @@ $("dateHistory").addEventListener("change",()=>{if($("dateHistory").value)loadMa
 loadMarketOptions();
 const fmt=n=>Number(n||0).toLocaleString("en-IN");
 function cleanNums(text,type){
- // Manual entry follows the same number extraction and crossing rules as Demo User Play.
  const s=String(text||"").replace(/[०-९]/g,c=>String("०१२३४५६७८९".indexOf(c)));
- if(type==="Single")return (s.match(/\d/g)||[]).map(x=>x);
+ const digits=(s.match(/\d/g)||[]);
+ if(type==="Single")return digits;
+ if(type==="Crossing"||type==="Crossing + Jodi"){
+  const crossed=[];
+  for(let i=0;i<digits.length;i++)for(let j=0;j<digits.length;j++)if(i!==j)crossed.push(digits[i]+digits[j]);
+  // Crossing + Jodi also adds one double Jodi for each input digit.
+  return type==="Crossing + Jodi"?crossed.concat(digits.map(d=>d+d)):crossed;
+ }
  const base=[];
  for(const token of s.match(/\d+/g)||[]){
   if(token.length<=2){const n=Number(token);if(n<=99)base.push(token.padStart(2,"0"));}
   else if(token.length%2===0){for(let i=0;i<token.length;i+=2){const part=token.slice(i,i+2);if(Number(part)<=99)base.push(part);}}
  }
- if(type!=="Crossing"&&type!=="Crossing + Jodi")return base;
- // Crossing contains only digit-to-digit crossing pairs; no original Jodi entries.
- const digits=(s.match(/\d/g)||[]);
- const crossed=[];
- for(const a of digits)for(const b of digits)crossed.push(a+b);
- // Crossing + Jodi adds the original Jodi numbers as well as all crossing pairs.
- return type==="Crossing + Jodi"?base.concat(crossed):crossed;
+ return base;
 }
 function parseText(raw){
  const rows=[],warnings=[],unmatched=[];let declared=null,waiting=[],lastBatch=[];
