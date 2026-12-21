@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-12-21T16:47:32.426Z",
-  "syncCheckedAt": "2026-12-21T16:46:17.779Z",
+  "generatedAt": "2026-12-21T16:51:49.430Z",
+  "syncCheckedAt": "2026-12-21T16:50:35.704Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -169,10 +169,18 @@
         "34"
       ],
       "parserDomains": [
+        "kingsofsatta.com",
         "sattafree.com",
         "galidisawer.com"
       ],
       "parserObservations": [
+        {
+          "value": "34",
+          "host": "kingsofsatta.com",
+          "url": "https://kingsofsatta.com/",
+          "parser": "same_row_explicit_today_yesterday_table",
+          "pass": "first_check"
+        },
         {
           "value": "34",
           "host": "sattafree.com",
