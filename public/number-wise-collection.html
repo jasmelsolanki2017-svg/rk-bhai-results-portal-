@@ -118,6 +118,17 @@ function parseText(raw){
   if(underscore.length){for(const m of underscore){const n=m[1].padStart(2,"0"),p=Number(m[2]);if(p>0&&Number.isSafeInteger(p))add([{type,number:n}],p);else warnings.push("लाइन "+(i+1)+": Underscore Points गलत हैं — "+m[0]);}continue;}
   const equalsList=line.match(/^\s*\d{2}(?:\s*=+\s*\d{2}){2,}\s*$/);
   if(equalsList){waiting.push(...(line.match(/\d{2}/g)||[]).map(number=>({type,number})));continue;}
+  // Grouped WhatsApp format: "03.30.(170)" means 03=170 and 30=170; "11.(5)" means 11=5.
+  // Parse this before the legacy pair parser so it does not silently drop earlier numbers.
+  const bracketGroup=line.match(/^\s*([\d\s.,]+?)\s*\.\s*\(\s*(\d+)\s*\)\s*$/);
+  if(bracketGroup){
+   const source=bracketGroup[1].trim(),tokens=source.match(/\d+/g)||[],points=Number(bracketGroup[2]);
+   if(tokens.length&&tokens.every(n=>n.length<=2&&Number(n)<=99)&&points>0){
+    add(tokens.map(number=>({type,number:number.padStart(2,"0")})),points);
+    lastBatch=tokens.map(number=>({type,number:number.padStart(2,"0")}));
+   }else warnings.push("लाइन "+(i+1)+": ब्रैकेट वाला नंबर/Points फॉर्मेट सही नहीं है — "+original);
+   continue;
+  }
   const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-._]?\s*(?:\(\s*(\d+)\s*\)|=\s*(\d+))/g)];
   const crossing=type==="Crossing"||type==="Crossing + Jodi";
   if(pairMatches.length){
