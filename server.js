@@ -226,6 +226,15 @@ const AdminAuthState = mongoose.model("AdminAuthState", new mongoose.Schema({
   sessionVersion: { type: Number, default: 1 }
 }, { versionKey: false }));
 
+const NumberWiseCollection = mongoose.model("NumberWiseCollection", new mongoose.Schema({
+  ownerKey: { type: String, required: true, index: true },
+  market: { type: String, required: true, trim: true, maxlength: 80 },
+  date: { type: String, required: true, match: /^\\d{4}-\\d{2}-\\d{2}$/ },
+  entries: { type: [mongoose.Schema.Types.Mixed], default: [] },
+  updatedAt: { type: Date, default: Date.now }
+}, { versionKey: false }));
+NumberWiseCollection.schema.index({ ownerKey: 1, market: 1, date: 1 }, { unique: true });
+
 const HistoricalImport = mongoose.model("HistoricalImport", new mongoose.Schema({
   key: { type: String, required: true, unique: true },
   importedAt: { type: Date, default: Date.now },
@@ -469,6 +478,62 @@ app.use("/api", (req, res, next) => {
     return res.status(503).json({ error: "Database is temporarily unavailable. Please try again shortly." });
   }
   next();
+});
+
+// Isolated Number Wise calculator storage. Each authenticated account has its own ownerKey.
+async function numberWiseAuth(req, res, next) {
+  if (await hasAdminSession(req)) {
+    req.numberWiseOwnerKey = "admin";
+    return next();
+  }
+  return userOnly(req, res, () => {
+    req.numberWiseOwnerKey = "user:" + String(req.portalUserId);
+    next();
+  });
+}
+app.get("/api/number-wise/collection", numberWiseAuth, async (req, res) => {
+  const market = String(req.query.market || "").trim().slice(0, 80);
+  const date = String(req.query.date || "");
+  if (!market || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return res.status(400).json({ error: "Market और सही तारीख चुनें।" });
+  const row = await NumberWiseCollection.findOne({ ownerKey: req.numberWiseOwnerKey, market, date }).lean();
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ market, date, entries: Array.isArray(row?.entries) ? row.entries : [] });
+});
+app.get("/api/number-wise/dates", numberWiseAuth, async (req, res) => {
+  const market = String(req.query.market || "").trim().slice(0, 80);
+  if (!market) return res.status(400).json({ error: "Market चुनें।" });
+  const rows = await NumberWiseCollection.find({ ownerKey: req.numberWiseOwnerKey, market }).select("date updatedAt").sort({ date: -1 }).lean();
+  res.setHeader("Cache-Control", "no-store");
+  res.json({ dates: rows.map(row => row.date) });
+});
+app.post("/api/number-wise/entries", numberWiseAuth, async (req, res) => {
+  const market = String(req.body?.market || "").trim().slice(0, 80);
+  const date = String(req.body?.date || "");
+  const entries = Array.isArray(req.body?.entries) ? req.body.entries : [];
+  if (!market || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !entries.length || entries.length > 5000) return res.status(400).json({ error: "Market, तारीख और मान्य Entries जरूरी हैं।" });
+  const clean = [];
+  for (const item of entries) {
+    const type = String(item?.type || "");
+    const number = String(item?.number ?? "");
+    const points = Number(item?.points);
+    if (!["Jodi", "Single", "Crossing", "Crossing + Jodi"].includes(type) || !/^\\d{1,3}$/.test(number) || !Number.isSafeInteger(points) || points < 1 || points > 10000000) {
+      return res.status(400).json({ error: "किसी Entry का नंबर, प्रकार या Points सही नहीं है।" });
+    }
+    clean.push({ type, number, points });
+  }
+  const row = await NumberWiseCollection.findOneAndUpdate(
+    { ownerKey: req.numberWiseOwnerKey, market, date },
+    { $push: { entries: { $each: clean } }, $set: { updatedAt: new Date() } },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  ).lean();
+  res.json({ ok: true, added: clean.length, entries: row.entries });
+});
+app.delete("/api/number-wise/collection", numberWiseAuth, async (req, res) => {
+  const market = String(req.body?.market || "").trim().slice(0, 80);
+  const date = String(req.body?.date || "");
+  if (!market || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return res.status(400).json({ error: "Market और तारीख जरूरी हैं।" });
+  await NumberWiseCollection.deleteOne({ ownerKey: req.numberWiseOwnerKey, market, date });
+  res.json({ ok: true });
 });
 
 app.post("/api/demo/register", demoRateLimit, async (req, res) => {
