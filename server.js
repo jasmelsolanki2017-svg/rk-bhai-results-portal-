@@ -507,7 +507,7 @@ function buildNumberWiseCombinedGame(entries) {
     }
   }
   if (output.length) output.push("", "Total " + items.reduce((sum, item) => sum + item.points, 0));
-  return output.join("\\n");
+  return output.join("\n");
 }
 // Isolated Number Wise calculator storage. Each authenticated account has its own ownerKey.
 async function numberWiseAuth(req, res, next) {
