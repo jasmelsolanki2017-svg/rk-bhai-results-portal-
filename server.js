@@ -663,7 +663,9 @@ app.post("/api/demo/plays", demoPlayerOnly, async (req, res) => {
   // Use the existing approved City timing (same source as the public results page).
   // No time configured for this market means no automatic lock.
   const resultTime = await getDemoMarketResultTime(market);
-  if (/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(resultTime)) {
+  // Chandigarh City accepts Demo Plays at any time; no 30-minute pre-result cutoff.
+  const hasThirtyMinuteCutoff = !/^chandigarh(?:\s+city)?$/i.test(market);
+  if (hasThirtyMinuteCutoff && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(resultTime)) {
     const now = new Date();
     const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now).split(":").map(Number);
     const currentMinutes = parts[0] * 60 + parts[1];
