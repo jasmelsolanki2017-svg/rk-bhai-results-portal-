@@ -54,7 +54,8 @@ function parseMessage(raw){
   const totalMatch=line.match(/\b(?:total(?:\s*amount)?|totel|tt)\s*[-:=.]?\s*(\d+)\b/i);
   if(totalMatch){declared=Number(totalMatch[1]);line=line.replace(totalMatch[0]," ");}
   line=line.replace(/\b(?:chandigarh|gajiyabad|ghaziabad|ganganagar|mirzapur|disawar|faridabad|gali|metro(?:\s*city)?|shree\s*ganesh|gbd|gb|ch)\b/ig," ");
-  line=line.replace(/\bP\s*\d+\b/ig," ");
+  // P20 / p20 is shorthand for Palt 20; keep it for the Palt parser below.
+
   // Currency stake at the end or anywhere on a line: 45/54/.../₹2, Rs 2, रु 2.
   // The currency amount is the per-number rate, not another game number.
   const rupeeMatch=line.match(/(?:₹|\bRs\.?|\bINR\b|रु\.?|रुपये|रुपए)\s*(\d+)\b/i);
@@ -70,8 +71,8 @@ function parseMessage(raw){
   }
   // "palat 25" adds each reverse number at the stated palat rate.
   // Remove the marker before number extraction so 25 is not parsed as a game number.
-  const palatMatch=line.match(/\b(?:(?:with|wth|wt)[\s._-]*)?(?:palat|palet|plat|plt|palti\s*v)\s*[:=]?\s*\(?\s*(\d+)\s*\)?/i);
-  const palatPoints=palatMatch?Number(palatMatch[1]):0;
+  const palatMatch=line.match(/(?:\b(?:(?:with|wth|wt)[\s._-]*)?(?:palat|palet|plat|plt|palti\s*v)\s*[:=]?\s*\(?\s*(\d+)\s*\)?|\bP\s*(\d+)\b)/i);
+  const palatPoints=palatMatch?Number(palatMatch[1]||palatMatch[2]):0;
   if(palatMatch)line=line.replace(palatMatch[0]," ");
   if(!line.replace(/[^0-9]/g,"")){if(palatPoints>0){if(lastBatch.length){add(lastBatch.map(n=>n.length===2?n[1]+n[0]:n),palatPoints);lastBatch=[];}else pendingPalatPoints=palatPoints;}continue;}
 
