@@ -81,8 +81,9 @@ function parseText(raw){
  for(let i=0;i<lines.length;i++){
   const original=lines[i];let line=original.trim();if(!line)continue;
   line=line.replace(/^\s*\[[^\]]+\]\s*[^:]{1,80}:\s*/,"");
-  const total=line.match(/\b(?:total(?:\s*amount)?|totel|tt)\s*[-:=.]?\s*(\d+)\b/i);
-  if(total){declared=Number(total[1]);line=line.replace(total[0]," ");if(!/\d/.test(line))continue;}
+  // Read comma-grouped totals (e.g. 3,220) as one declared total, not as play numbers.
+  const total=line.match(/\b(?:total(?:\s*amount)?|totel|tt)\s*[-:=.]?\s*([\d,]+)/i);
+  if(total){declared=Number(total[1].replace(/,/g,""));line=line.replace(total[0]," ");if(!/\d/.test(line))continue;}
   if(/^\s*(?:cc)?\s*$/i.test(line))continue;
   const type=getType(line),jodaCut=/\bjc\b/i.test(line);
   const globalRate=line.match(/^\s*(?:into|intoo|nto|intu|eto)\s*=?\s*(\d+)\s*$/i);
