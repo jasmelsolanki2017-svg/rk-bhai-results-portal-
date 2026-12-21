@@ -122,7 +122,7 @@ async function hasAdminSession(req) {
 // Admin HTML routes are gated before static files are served. Without a valid
 // admin cookie, only the standalone username/password page is returned.
 app.use((req, res, next) => {
-  const adminPages = new Set(["/admin", "/admin/audit", "/admin/", "/admin/advertisements", "/admin.html", "/admin/export.html", "/admin/backup.html", "/admin-demo-redeem.html", "/admin-demo-users.html", "/admin-demo-all-users.html", "/admin-demo-plays.html", "/admin-demo-ledger.html", "/admin-demo-approval.html", "/admin-demo-user-view.html", "/admin-chandigarh-points.html", "/admin/paid-ads"]);
+  const adminPages = new Set(["/admin", "/admin/audit", "/admin/", "/admin/advertisements", "/admin.html", "/admin/export.html", "/admin/backup.html", "/admin-demo-redeem.html", "/admin-demo-users.html", "/admin-demo-all-users.html", "/admin-demo-plays.html", "/admin-demo-ledger.html", "/admin-demo-approval.html", "/admin-demo-user-view.html", "/admin-chandigarh-points.html", "/number-wise-collection.html", "/admin/paid-ads"]);
   if (!adminPages.has(req.path)) return next();
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
   res.setHeader("Pragma", "no-cache");
