@@ -72,7 +72,8 @@ function parseText(raw){
   const nums=extract(line,type);
   if(type!=="Crossing"&&type!=="Crossing + Jodi")return nums.map(number=>({type,number}));
   const digits=(String(line).match(/\d/g)||[]),out=[];
-  if(digits.length>=2){for(const a of digits)for(const b of digits){if(jodaCut&&a===b)continue;out.push({type,number:a+b});}}
+  for(let i=0;i<digits.length;i++)for(let j=0;j<digits.length;j++)if(i!==j)out.push({type,number:digits[i]+digits[j]});
+  if(type==="Crossing + Jodi")for(const d of digits)out.push({type,number:d+d});
   return out;
  };
  const flush=points=>{const batch=waiting;waiting=[];if(points>0){add(batch,points);lastBatch=batch.slice();}else unmatched.push(...batch.map(x=>({...x,points:""})));};
