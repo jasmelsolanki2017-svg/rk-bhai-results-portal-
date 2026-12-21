@@ -20,9 +20,7 @@ async function loadUserTopResults(){
   box.innerHTML=visible.map(city=>{
    const result=byCity.get(city)||{},now=result.today,prev=result.yesterday,info=cities.find(c=>c.cityName===city)||{};
    const time=info.expectedTime||info.resultTime||info.time||fixed[city.trim().toLowerCase()]||"";
-   const indiaHour=Number(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",hourCycle:"h23"}).format(new Date()));
-   const isGali=city.trim().toLowerCase()==="gali";
-   const displayNow=now||(isGali&&indiaHour<12?prev:null);
+   const displayNow=now;
    const value=displayNow?String(displayNow.resultText):"WAIT";
    const date=displayNow?new Date(displayNow.resultDate).toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric",timeZone:"Asia/Kolkata"}):"";
    const shareDate=displayNow?new Date(displayNow.resultDate).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"}).replace(/ /g,"-"):"";
