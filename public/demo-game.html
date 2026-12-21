@@ -144,15 +144,16 @@ function parseMessage(raw){
   let line=rawLine.trim();if(!line)continue;
   line=line.replace(/^\s*\[[^\]]+\]\s*[^:]{1,80}:\s*/,"");
   // Accept standalone totals and inline suffix totals such as ".into.5.tt45."
-  const inlineTotal=line.match(/(?:^|[.\s])tt\s*[:=.\s]*(\d{1,9})\s*\.?$/i);
-  if(inlineTotal){declared=Number(inlineTotal[1]);line=line.slice(0,inlineTotal.index).replace(/[.\s]+$/," ").trim();}
-  // Capture a declared total even when attached to the last entry (e.g. 97(10).total250).
-  const suffixTotal=line.match(/[.\s]*(?:total(?:\s*amount)?|totel)\s*[:=.-]*\s*(\d{1,9})\s*$/i);
-  if(suffixTotal){declared=Number(suffixTotal[1]);line=line.slice(0,suffixTotal.index).trim();}
-  const commaTt=line.match(/^\s*tt\s*[,.:=\s]*\s*(\d{1,9})\s*[,.:\s]*$/i);
-  if(commaTt){declared=Number(commaTt[1]);continue;}
-  const totalMatch=line.match(/^\s*(?:total(?:\s*amount)?|totel|tt)\s*[^0-9]*(\d{1,9})\s*$/i);
-  if(totalMatch){declared=Number(totalMatch[1]);continue;}
+  // Treat declared totals (including Indian comma grouping such as 3,220) as metadata,
+  // never as number entries. This also handles totals attached to the last play row.
+  const inlineTotal=line.match(/(?:^|[.\s])tt\s*[:=.\s]*([\d,]{1,15})\s*\.?$/i);
+  if(inlineTotal){declared=Number(inlineTotal[1].replace(/,/g,""));line=line.slice(0,inlineTotal.index).replace(/[.\s]+$/," ").trim();}
+  const suffixTotal=line.match(/[.\s]*(?:total(?:\s*amount)?|totel)\s*[:=.-]*\s*([\d,]{1,15})\s*$/i);
+  if(suffixTotal){declared=Number(suffixTotal[1].replace(/,/g,""));line=line.slice(0,suffixTotal.index).trim();}
+  const commaTt=line.match(/^\s*tt\s*[,.:=\s]*\s*([\d,]{1,15})\s*[,.:\s]*$/i);
+  if(commaTt){declared=Number(commaTt[1].replace(/,/g,""));continue;}
+  const totalMatch=line.match(/^\s*(?:total(?:\s*amount)?|totel|tt)\s*[^0-9]*([\d,]{1,15})\s*$/i);
+  if(totalMatch){declared=Number(totalMatch[1].replace(/,/g,""));continue;}
   line=line.replace(/\b(?:chandigarh|gajiyabad|ghaziabad|ganganagar|mirzapur|disawar|faridabad|gali|metro(?:\s*city)?|shree\s*ganesh|gbd|chg|gb|ch)\b/ig," ");
   const palatMatch=line.match(/(?:\b(?:(?:with|wth|wt)[\s._-]*)?(?:palat|palet|plat|plt|palti\s*v|p)|(?<=\d)p)\s*[:=]?\s*\(?\s*(\d+)\s*\)?/i);
   const palatPoints=palatMatch?Number(palatMatch[1]):0;
