@@ -25,38 +25,52 @@ function cleanNums(text,type){
  return out;
 }
 function parseText(raw){
- const rows=[],warnings=[],unmatched=[];let declared=null;
+ const rows=[],warnings=[],unmatched=[];let declared=null,waiting=[];
  const lines=String(raw||"").split(/\r?\n/);
+ const addNumbers=(line,type,jodaCut,points)=>{
+  let nums=cleanNums(line,type);
+  if(type==="Crossing"||type==="Crossing + Jodi"){
+   const digits=(line.match(/\d/g)||[]);if(digits.length>=2){nums=[];for(const x of digits)for(const y of digits){if(jodaCut&&x===y)continue;nums.push(x+y);}}
+  }
+  return nums.map(number=>({type,number,points}));
+ };
+ const flush=(points)=>{
+  for(const x of waiting){if(points>0)rows.push({...x,points});else unmatched.push({...x,points:""});}
+  waiting=[];
+ };
  for(let i=0;i<lines.length;i++){
   let line=lines[i].trim();if(!line)continue;
   line=line.replace(/^\s*\[[^\]]+\]\s*[^:]{1,80}:\s*/,"");
   const total=line.match(/\b(?:total|totel|tt)\s*[:=.-]?\s*(\d+)\b/i);
   if(total){declared=Number(total[1]);line=line.replace(total[0]," ");}
+  if(/^\s*CC\s*$/i.test(line))continue;
   const jodaCut=/\bjc\b/i.test(line);
   let type="Jodi";
   if(/crossing\s*(?:\+|with|and)\s*jodi|cross\s*\+\s*jodi/i.test(line))type="Crossing + Jodi";
   else if(/\bcross(?:ing)?\b|\bwj\b|\bjc\b/i.test(line))type="Crossing";
   else if(/\bsingle\b/i.test(line))type="Single";
-
-  const into=line.match(/(?:into|intoo|intu|nto|eto)\s*[:=.,]?\s*(\d+)/i);
-  let points=into?Number(into[1]):0;
-  if(!points){
-   const loose=line.replace(/\b(?:single|crossing|cross|wj|jc|jodi|ab)\b|\bP\s*\d+\b/ig," ");
-   const looseNums=cleanNums(loose,type);
-   if(looseNums.length){unmatched.push(...looseNums.map(number=>({type,number,points:""})));continue;}
-   warnings.push("लाइन "+(i+1)+": नंबर और Points नहीं समझ आए — "+lines[i]);continue;
+  const into=line.match(/(?:into|intoo|intu|nto|eto)\s*[:=.,]?\s*\(?\s*(\d+)\s*\)?/i);
+  const points=into?Number(into[1]):0;
+  const numberText=line.replace(/(?:into|intoo|intu|nto|eto)\s*[:=.,]?\s*\(?\s*\d+\s*\)?/ig," ")
+   .replace(/\b(?:single|crossing|cross|wj|jc|jodi|ab)\b/ig," ")
+   .replace(/\b(?:total|totel|tt)\s*[:=.-]?\s*\d+\b/ig," ").trim();
+  const hasDigits=/\d/.test(numberText);
+  if(points>0){
+   if(hasDigits)waiting.push(...addNumbers(numberText,type,jodaCut,0));
+   if(waiting.length)flush(points);
+   else if(!hasDigits)warnings.push("लाइन "+(i+1)+": Points मिले, लेकिन उससे पहले नंबर नहीं मिले — "+lines[i]);
+   continue;
   }
-  line=line.replace(/(?:into|intoo|intu|nto|eto)\s*[:=.,]?\s*\d+/ig," ").replace(/\b(?:single|crossing|cross|wj|jc|jodi)\b/ig," ").replace(/\b(?:total|totel|tt)\s*[:=.-]?\s*\d+/ig," ");
-  let nums=cleanNums(line,type);
-  if(type==="Crossing"||type==="Crossing + Jodi"){
-   const digits=(line.match(/\d/g)||[]);if(digits.length>=2){nums=[];for(const a of digits)for(const b of digits){if(jodaCut&&a===b)continue;nums.push(a+b);}}
+  if(hasDigits){
+   const found=addNumbers(numberText,type,jodaCut,0);
+   if(found.length)waiting.push(...found);
+   else warnings.push("लाइन "+(i+1)+": नंबर समझ नहीं आए — "+lines[i]);
+  }else if(!/^(?:cc)?$/i.test(line)){
+   warnings.push("लाइन "+(i+1)+": नंबर और Points नहीं समझ आए — "+lines[i]);
   }
-  
-  if(!nums.length){warnings.push("लाइन "+(i+1)+": नंबर नहीं मिले — "+lines[i]);continue;}
-  nums.forEach(number=>rows.push({type,number,points}));
  }
- 
- if(!rows.length)warnings.push("कोई मान्य नंबर और Points नहीं मिले।");
+ if(waiting.length)flush(0);
+ if(!rows.length&&!unmatched.length)warnings.push("कोई मान्य नंबर और Points नहीं मिले।");
  const sum=rows.reduce((a,x)=>a+x.points,0);
  if(declared!==null&&sum!==declared)warnings.push("मैसेज Total "+fmt(declared)+" है, लेकिन निकला हुआ Total "+fmt(sum)+" है। Add करने से पहले जाँचें।");
  return {rows,unmatched,warnings,declared};
