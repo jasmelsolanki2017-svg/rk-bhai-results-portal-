@@ -86,10 +86,10 @@ function parseText(raw){
   const globalRate=line.match(/^\s*(?:into|intoo|nto|intu|eto)\s*=?\s*(\d+)\s*$/i);
   if(globalRate){const rate=Number(globalRate[1]);if(waiting.length&&rate>0)flush(rate);else warnings.push("लाइन "+(i+1)+": Into Points मिले, लेकिन नंबर नहीं मिले — "+original);continue;}
   // Combined shorthand: "30.into 10P5" applies base points to pending + explicit numbers, then palt points to their reverses.
-  const combinedP=line.match(/(?:into|intoo|nto|intu|eto)\\s*[:.,=]?\\s*\\(?\\s*(\\d+)\\s*\\)?\\s*P\\s*(\\d+)\\b/i);
+  const combinedP=line.match(/(?:into|intoo|nto|intu|eto)\s*[:.,=]?\s*\(?\s*(\d+)\s*\)?\s*P\s*(\d+)\b/i);
   if(combinedP){
    const baseRate=Number(combinedP[1]),paltRate=Number(combinedP[2]);
-   const clean=line.replace(combinedP[0]," ").replace(/\\b(?:single|crossing|cross|wj|jc|jodi|ab)\\b/ig," ");
+   const clean=line.replace(combinedP[0]," ").replace(/\b(?:single|crossing|cross|wj|jc|jodi|ab)\b/ig," ");
    const batch=[...waiting,...makeBatch(clean,type,jodaCut)];waiting=[];
    if(batch.length&&baseRate>0){
     add(batch,baseRate);lastBatch=batch.slice();
