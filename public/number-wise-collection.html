@@ -25,7 +25,7 @@ function cleanNums(text,type){
  return out;
 }
 function parseText(raw){
- const rows=[],warnings=[];let declared=null;
+ const rows=[],warnings=[];let declared=null,pending=[];
  const lines=String(raw||"").split(/\r?\n/);
  for(let i=0;i<lines.length;i++){
   let line=lines[i].trim();if(!line)continue;
@@ -43,18 +43,25 @@ function parseText(raw){
   let points=into?Number(into[1]):0;
   if(palti&&into&&type==="Palti")type="Jodi";
   if(!points){const pair=line.match(/\b(\d{1,3})\s*=\s*(\d+)\b/);if(pair){points=Number(pair[2]);line=line.replace(pair[0],pair[1]);}}
-  if(!points){warnings.push("लाइन "+(i+1)+": Points नहीं मिले — "+lines[i]);continue;}
+  if(!points){
+   const loose=line.replace(/\b(?:single|crossing|cross|wj|jc|panna|panel|jodi|palti|palat|plat|plt)\b/ig," ");
+   const looseNums=cleanNums(loose,type);
+   if(looseNums.length){pending.push(...looseNums.map(number=>({type,number})));continue;}
+   warnings.push("लाइन "+(i+1)+": Points नहीं मिले — "+lines[i]);continue;
+  }
   line=line.replace(/(?:into|intoo|intu|nto|eto)\s*[:=.,]?\s*\d+/ig," ").replace(/(?:palti|palat|plat|plt)\s*\d+/ig," ").replace(/\b(?:single|crossing|cross|wj|jc|panna|panel|jodi)\b/ig," ").replace(/\b(?:total|totel|tt)\s*[:=.-]?\s*\d+/ig," ");
   let nums=cleanNums(line,type);
   if(type==="Crossing"||type==="Crossing + Jodi"){
    const digits=(line.match(/\d/g)||[]);if(digits.length>=2){nums=[];for(const a of digits)for(const b of digits)nums.push(a+b);}
   }
+  if(!nums.length&&pending.length){nums=pending.map(x=>x.number);pending=[];}
   if(!nums.length){warnings.push("लाइन "+(i+1)+": नंबर नहीं मिले — "+lines[i]);continue;}
   nums.forEach(number=>rows.push({type,number,points}));
   if(palti&&Number(palti[1])>0&&type!=="Palti"){
    nums.forEach(n=>{if(n.length===2)rows.push({type:"Palti",number:n[1]+n[0],points:Number(palti[1])});});
   }
  }
+ if(pending.length)warnings.push("इन नंबरों के Points नहीं मिले: "+pending.map(x=>x.number).join(", "));
  if(!rows.length)warnings.push("कोई मान्य नंबर और Points नहीं मिले।");
  const sum=rows.reduce((a,x)=>a+x.points,0);
  if(declared!==null&&sum!==declared)warnings.push("मैसेज Total "+fmt(declared)+" है, लेकिन निकला हुआ Total "+fmt(sum)+" है। Add करने से पहले जाँचें।");
