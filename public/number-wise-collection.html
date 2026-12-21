@@ -64,7 +64,7 @@ function renderPreview(){
  $("previewWrap").hidden=!pending.length;
  $("preview").innerHTML=pending.map((x,i)=>'<tr><td><input data-num="'+i+'" value="'+esc(x.number)+'" maxlength="3" style="width:70px;background:#090909;color:white;border:1px solid #655333;padding:6px;border-radius:6px"></td><td><input data-points="'+i+'" type="number" min="1" value="'+x.points+'" style="width:75px;background:#090909;color:white;border:1px solid #655333;padding:6px;border-radius:6px"></td><td><button type="button" class="nw-btn danger" data-remove="'+i+'">×</button></td></tr>').join("");
  $("warnings").textContent=parseWarnings.join(" · ");
- $("addParsed").disabled=!pending.length||parseWarnings.some(w=>w.includes("नहीं मिले")||w.includes("Points नहीं मिले"));
+ $("addParsed").disabled=!pending.length;
  $("unmatchedWrap").hidden=!unmatched.length;
  $("unmatchedRows").innerHTML=unmatched.map((x,i)=>'<tr><td>'+esc(x.number)+'</td><td><input data-upoints="'+i+'" type="number" min="1" placeholder="Points" style="width:85px"></td><td><button type="button" class="nw-btn danger" data-uremove="'+i+'">×</button></td></tr>').join("");
 }
