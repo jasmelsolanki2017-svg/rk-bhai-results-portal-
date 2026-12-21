@@ -121,8 +121,28 @@ async function hasAdminSession(req) {
 
 // Admin HTML routes are gated before static files are served. Without a valid
 // admin cookie, only the standalone username/password page is returned.
+// The temporary Number Wise calculator is available to Admin and logged-in Portal Users.
 app.use((req, res, next) => {
-  const adminPages = new Set(["/admin", "/admin/audit", "/admin/", "/admin/advertisements", "/admin.html", "/admin/export.html", "/admin/backup.html", "/admin-demo-redeem.html", "/admin-demo-users.html", "/admin-demo-all-users.html", "/admin-demo-plays.html", "/admin-demo-ledger.html", "/admin-demo-approval.html", "/admin-demo-user-view.html", "/admin-chandigarh-points.html", "/number-wise-collection.html", "/admin/paid-ads"]);
+  if (req.path !== "/number-wise-collection.html") return next();
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+  hasAdminSession(req).then(async isAdmin => {
+    if (isAdmin) return res.sendFile(path.join(__dirname, "public", "number-wise-collection.html"));
+    try {
+      const payload = jwt.verify(req.cookies.user_session || "", process.env.JWT_SECRET);
+      if (payload.role !== "user") throw new Error("Invalid role");
+      const user = await User.findById(payload.sub).select("active mustChangePassword expiresAt").lean();
+      if (!user || !user.active || user.mustChangePassword || (user.expiresAt && user.expiresAt <= new Date())) {
+        return res.status(401).send("Login required");
+      }
+      return res.sendFile(path.join(__dirname, "public", "number-wise-collection.html"));
+    } catch {
+      return res.status(401).send("Login required");
+    }
+  }).catch(() => res.status(401).send("Login required"));
+  return;
+});
+app.use((req, res, next) => {
+  const adminPages = new Set(["/admin", "/admin/audit", "/admin/", "/admin/advertisements", "/admin.html", "/admin/export.html", "/admin/backup.html", "/admin-demo-redeem.html", "/admin-demo-users.html", "/admin-demo-all-users.html", "/admin-demo-plays.html", "/admin-demo-ledger.html", "/admin-demo-approval.html", "/admin-demo-user-view.html", "/admin-chandigarh-points.html", "/admin/paid-ads"]);
   if (!adminPages.has(req.path)) return next();
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
   res.setHeader("Pragma", "no-cache");
