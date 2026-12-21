@@ -7,20 +7,20 @@
 <main class="nw-wrap">
 <section class="nw-card"><h2>अस्थायी Collection</h2><p class="nw-muted">यह पेज केवल इसी खुले पेज में हिसाब रखता है। कोई डेटा सर्वर, Firebase, Wallet या Demo Play में सेव नहीं होगा। Add से एंट्री मौजूदा Collection में जुड़ेगी; Clear से पूरा हिसाब मिट जाएगा।</p></section>
 <section class="nw-card"><h2>1. WhatsApp मैसेज पेस्ट करें</h2><textarea id="raw" placeholder="पूरा WhatsApp मैसेज यहाँ पेस्ट करें…&#10;जैसे: 85 81 44 into 10&#10;27 into 30&#10;Total 70"></textarea><button class="nw-btn" id="parse">नंबर और Points निकालें</button><button class="nw-btn alt" id="rawClear">मैसेज साफ करें</button><p id="parseMsg" class="nw-muted" role="status"></p><div id="previewWrap" hidden><div class="nw-scroll"><table class="nw-table"><thead><tr><th>प्रकार</th><th>नंबर</th><th>Points</th><th></th></tr></thead><tbody id="preview"></tbody></table></div><p id="warnings" class="nw-warning"></p><button class="nw-btn" id="addParsed">मौजूदा Collection में Add करें</button></div></section>
-<section class="nw-card"><h2>2. हाथ से नंबर जोड़ें</h2><div class="nw-grid"><div class="nw-field"><label for="manualType">Game Type</label><select id="manualType"><option value="Jodi">Jodi / Number</option><option value="Single">Single</option><option value="Crossing">Crossing</option><option value="Panna">Panna</option><option value="Palti">Palti</option><option value="Crossing + Jodi">Crossing + Jodi</option></select></div><div class="nw-field"><label for="manualPoints">हर नंबर के Points</label><input id="manualPoints" type="number" min="1" step="1" placeholder="जैसे 20"></div><div class="nw-field" style="grid-column:1/-1"><label for="manualNumbers">नंबर (कॉमा, स्पेस या / से अलग करें)</label><input id="manualNumbers" placeholder="जैसे 85, 81, 44"></div></div><button class="nw-btn" id="manualAdd">Collection में Add करें</button><p id="manualMsg" class="nw-muted" role="status"></p></section>
+<section class="nw-card"><h2>2. हाथ से नंबर जोड़ें</h2><div class="nw-grid"><div class="nw-field"><label for="manualType">Game Type</label><select id="manualType"><option value="Jodi">Jodi / Number</option><option value="Single">Single</option><option value="Crossing">Crossing</option><option value="Crossing + Jodi">Crossing + Jodi</option></select></div><div class="nw-field"><label for="manualPoints">हर नंबर के Points</label><input id="manualPoints" type="number" min="1" step="1" placeholder="जैसे 20"></div><div class="nw-field" style="grid-column:1/-1"><label for="manualNumbers">नंबर (कॉमा, स्पेस या / से अलग करें)</label><input id="manualNumbers" placeholder="जैसे 85, 81, 44"></div></div><button class="nw-btn" id="manualAdd">Collection में Add करें</button><p id="manualMsg" class="nw-muted" role="status"></p></section>
 <section class="nw-card"><h2>3. कुल हिसाब</h2><div class="nw-stats"><div class="nw-stat"><b id="entryCount">0</b><small>कुल Entries</small></div><div class="nw-stat"><b id="numberCount">0</b><small>अलग नंबर / अंक</small></div><div class="nw-stat"><b id="grandTotal">0</b><small>Grand Total Points</small></div></div><div id="categorySummary" class="nw-scroll" style="margin-top:10px"></div><div class="nw-scroll" style="margin-top:10px"><table class="nw-table"><thead><tr><th>प्रकार</th><th>नंबर</th><th>कुल Points</th></tr></thead><tbody id="collectionRows"></tbody></table></div></section>
 <section class="nw-card"><h2>4. नया Combined Game</h2><p class="nw-muted">एक जैसे Points वाले नंबर एक लाइन में जुड़ेंगे। अलग-अलग Game Type की लाइनें अलग रहेंगी।</p><div id="finalGame" class="nw-output">अभी कोई नंबर नहीं जोड़ा गया।</div><button class="nw-btn" id="copyGame">Final Game Copy करें</button><button class="nw-btn danger" id="clearAll">पूरा Collection Clear करें</button><p id="copyMsg" class="nw-muted" role="status"></p></section>
 </main>
 <script>
 (()=>{"use strict";
 const $=id=>document.getElementById(id);let collection=[],pending=[],parseWarnings=[];
-const types=["Jodi","Single","Crossing","Panna","Palti","Crossing + Jodi"];
+const types=["Jodi","Single","Crossing","Crossing + Jodi"];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>Number(n||0).toLocaleString("en-IN");
 function cleanNums(text,type){
  const s=String(text||"").replace(/[०-९]/g,c=>String("०१२३४५६७८९".indexOf(c)));
  if(type==="Single")return (s.match(/\d/g)||[]).map(x=>x);
- if(type==="Panna")return (s.match(/\d{3}/g)||[]);
+
  const out=[];for(const t of s.match(/\d+/g)||[]){if(t.length===1)out.push(t.padStart(2,"0"));else if(t.length===2)out.push(t);else if(t.length%2===0){for(let i=0;i<t.length;i+=2)out.push(t.slice(i,i+2));}}
  return out;
 }
@@ -36,20 +36,17 @@ function parseText(raw){
   if(/crossing\s*(?:\+|with|and)\s*jodi|cross\s*\+\s*jodi/i.test(line))type="Crossing + Jodi";
   else if(/\bcross(?:ing)?\b|\bwj\b|\bjc\b/i.test(line))type="Crossing";
   else if(/\bsingle\b/i.test(line))type="Single";
-  else if(/\bpanna\b|\bpanel\b/i.test(line))type="Panna";
-  else if(/\bpalti\b|\bpalat\b|\bplat\b|\bplt\b/i.test(line))type="Palti";
-  const palti=line.match(/(?:palti|palat|plat|plt)\s*(\d+)/i);
+
   const into=line.match(/(?:into|intoo|intu|nto|eto)\s*[:=.,]?\s*(\d+)/i);
   let points=into?Number(into[1]):0;
-  if(palti&&into&&type==="Palti")type="Jodi";
   if(!points){const pair=line.match(/\b(\d{1,3})\s*=\s*(\d+)\b/);if(pair){points=Number(pair[2]);line=line.replace(pair[0],pair[1]);}}
   if(!points){
-   const loose=line.replace(/\b(?:single|crossing|cross|wj|jc|panna|panel|jodi|palti|palat|plat|plt|ab)\b|\bP\s*\d+\b/ig," ");
+   const loose=line.replace(/\b(?:single|crossing|cross|wj|jc|jodi|ab)\b|\bP\s*\d+\b/ig," ");
    const looseNums=cleanNums(loose,type);
    if(looseNums.length){pending.push(...looseNums.map(number=>({type,number})));continue;}
    warnings.push("लाइन "+(i+1)+": Points नहीं मिले — "+lines[i]);continue;
   }
-  line=line.replace(/(?:into|intoo|intu|nto|eto)\s*[:=.,]?\s*\d+/ig," ").replace(/(?:palti|palat|plat|plt)\s*\d+/ig," ").replace(/\b(?:single|crossing|cross|wj|jc|panna|panel|jodi)\b/ig," ").replace(/\b(?:total|totel|tt)\s*[:=.-]?\s*\d+/ig," ");
+  line=line.replace(/(?:into|intoo|intu|nto|eto)\s*[:=.,]?\s*\d+/ig," ").replace(/\b(?:single|crossing|cross|wj|jc|jodi)\b/ig," ").replace(/\b(?:total|totel|tt)\s*[:=.-]?\s*\d+/ig," ");
   let nums=cleanNums(line,type);
   if(type==="Crossing"||type==="Crossing + Jodi"){
    const digits=(line.match(/\d/g)||[]);if(digits.length>=2){nums=[];for(const a of digits)for(const b of digits)nums.push(a+b);}
@@ -57,9 +54,6 @@ function parseText(raw){
   if(!nums.length&&pending.length){nums=pending.map(x=>x.number);pending=[];}
   if(!nums.length){warnings.push("लाइन "+(i+1)+": नंबर नहीं मिले — "+lines[i]);continue;}
   nums.forEach(number=>rows.push({type,number,points}));
-  if(palti&&Number(palti[1])>0&&type!=="Palti"){
-   nums.forEach(n=>{if(n.length===2)rows.push({type:"Palti",number:n[1]+n[0],points:Number(palti[1])});});
-  }
  }
  if(pending.length)warnings.push("इन नंबरों के Points नहीं मिले: "+pending.map(x=>x.number).join(", "));
  if(!rows.length)warnings.push("कोई मान्य नंबर और Points नहीं मिले।");
