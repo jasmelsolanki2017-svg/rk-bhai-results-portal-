@@ -17,6 +17,7 @@ const $=id=>document.getElementById(id);let collection=[],pending=[],unmatched=[
 const types=["Jodi","Single","Crossing","Crossing + Jodi"];
 const todayIndia=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 $("calcDate").value=todayIndia();
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function nwApi(url,opts={}){const r=await fetch(url,{credentials:"same-origin",cache:"no-store",...opts,headers:{...(opts.body?{"Content-Type":"application/json"}:{}),...(opts.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"डेटा सेव / लोड नहीं हुआ।");return d;}
 const LOCAL_MARKETS=["Chandigarh City","Delhi Bazar","Disawar","Faridabad","Gali","Ganganagar City","Ghaziabad","Metro City","Shree Ganesh"];
 function setMarketOptions(names){const select=$("marketName");const previous=selectedMarket||select.value;select.innerHTML='<option value="">Market चुनें</option>'+names.map(name=>'<option value="'+esc(name)+'">'+esc(name)+'</option>').join("");if(previous&&names.some(x=>x.toLowerCase()===previous.toLowerCase()))select.value=names.find(x=>x.toLowerCase()===previous.toLowerCase());}
@@ -26,7 +27,6 @@ async function refreshDateHistory(){if(!selectedMarket)return;const d=await nwAp
 async function loadMarketCollection(market,date){const m=String(market||"").trim(),dt=String(date||"");if(!m||!dt){$("marketStatus").textContent="पहले Market और तारीख चुनें।";return;}selectedMarket=m;selectedDate=dt;$("marketName").value=m;$("calcDate").value=dt;$("marketStatus").textContent="Database से हिसाब लोड हो रहा है…";try{const d=await nwApi("/api/number-wise/collection?market="+encodeURIComponent(m)+"&date="+encodeURIComponent(dt));collection=Array.isArray(d.entries)?d.entries:[];renderCollection();await refreshDateHistory();$("dateHistory").value=dt;$("marketStatus").textContent=m+" · "+dt+" · "+collection.length+" Entries Database से लोड हुईं।";}catch(e){$("marketStatus").textContent=e.message;}}
 $("openMarket").addEventListener("click",()=>loadMarketCollection($("marketName").value,$("calcDate").value));
 $("dateHistory").addEventListener("change",()=>{if($("dateHistory").value)loadMarketCollection(selectedMarket||$("marketName").value,$("dateHistory").value);});
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 loadMarketOptions();
 const fmt=n=>Number(n||0).toLocaleString("en-IN");
 function cleanNums(text,type){
