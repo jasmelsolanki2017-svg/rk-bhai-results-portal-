@@ -33,7 +33,7 @@ function parseText(raw){
   const total=line.match(/\b(?:total|totel|tt)\s*[:=.-]?\s*(\d+)\b/i);
   if(total){declared=Number(total[1]);line=line.replace(total[0]," ");}
   let type="Jodi";
-  if(/crossing\s*\+\s*jodi|cross\s*\+\s*jodi/i.test(line))type="Crossing + Jodi";
+  if(/crossing\\s*(?:\\+|with|and)\\s*jodi|cross\s*\+\s*jodi/i.test(line))type="Crossing + Jodi";
   else if(/\bcross(?:ing)?\b|\bwj\b|\bjc\b/i.test(line))type="Crossing";
   else if(/\bsingle\b/i.test(line))type="Single";
   else if(/\bpanna\b|\bpanel\b/i.test(line))type="Panna";
