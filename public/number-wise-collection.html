@@ -32,6 +32,7 @@ function parseText(raw){
   line=line.replace(/^\s*\[[^\]]+\]\s*[^:]{1,80}:\s*/,"");
   const total=line.match(/\b(?:total|totel|tt)\s*[:=.-]?\s*(\d+)\b/i);
   if(total){declared=Number(total[1]);line=line.replace(total[0]," ");}
+  const jodaCut=/\bjc\b/i.test(line);
   let type="Jodi";
   if(/crossing\s*(?:\+|with|and)\s*jodi|cross\s*\+\s*jodi/i.test(line))type="Crossing + Jodi";
   else if(/\bcross(?:ing)?\b|\bwj\b|\bjc\b/i.test(line))type="Crossing";
@@ -48,7 +49,7 @@ function parseText(raw){
   line=line.replace(/(?:into|intoo|intu|nto|eto)\s*[:=.,]?\s*\d+/ig," ").replace(/\b(?:single|crossing|cross|wj|jc|jodi)\b/ig," ").replace(/\b(?:total|totel|tt)\s*[:=.-]?\s*\d+/ig," ");
   let nums=cleanNums(line,type);
   if(type==="Crossing"||type==="Crossing + Jodi"){
-   const digits=(line.match(/\d/g)||[]);if(digits.length>=2){nums=[];for(const a of digits)for(const b of digits)nums.push(a+b);}
+   const digits=(line.match(/\d/g)||[]);if(digits.length>=2){nums=[];for(const a of digits)for(const b of digits){if(jodaCut&&a===b)continue;nums.push(a+b);}}
   }
   
   if(!nums.length){warnings.push("लाइन "+(i+1)+": नंबर नहीं मिले — "+lines[i]);continue;}
