@@ -662,24 +662,8 @@ app.post("/api/demo/plays", demoPlayerOnly, async (req, res) => {
   if (!setting.enabled) return res.status(403).json({ error: "Demo Game अभी Admin ने बंद किया है।" });
   // Use the existing approved City timing (same source as the public results page).
   // No time configured for this market means no automatic lock.
-  const resultTime = await getDemoMarketResultTime(market);
-  // Chandigarh City accepts Demo Plays at any time; no 30-minute pre-result cutoff.
-  const hasThirtyMinuteCutoff = !/^chandigarh(?:\s+city)?$/i.test(market);
-  if (hasThirtyMinuteCutoff && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(resultTime)) {
-    const now = new Date();
-    const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now).split(":").map(Number);
-    const currentMinutes = parts[0] * 60 + parts[1];
-    const [rh, rm] = resultTime.split(":").map(Number);
-    const closeAt = rh * 60 + rm - 30;
-    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
-    const [yy, mm, dd] = today.split("-").map(Number);
-    const dayStart = new Date(Date.UTC(yy, mm - 1, dd) - 330 * 60000);
-    const dayEnd = new Date(dayStart.getTime() + 86400000);
-    const escapedMarket = market.replace(/[.*+?^${}()|[\\]\\\\]/g, ch => "\\" + ch);
-    const published = await Result.exists({ title: { $regex: "^" + escapedMarket + "$", $options: "i" }, published: true, deleted: { $ne: true }, resultDate: { $gte: dayStart, $lt: dayEnd } });
-    const locked = !published && (closeAt >= 0 ? currentMinutes >= closeAt : currentMinutes >= 1440 + closeAt || currentMinutes < rh * 60 + rm);
-    if (locked) return res.status(403).json({ error: market + " का रिजल्ट आने से 30 मिनट पहले Play बंद है। रिजल्ट प्रकाशित होते ही यह Market फिर खुल जाएगा।" });
-  }
+  // Demo Play has no automatic 30-minute pre-result cutoff for any market.
+
   if (market.length < 2 || market.length > 80) return res.status(400).json({ error: "सही मार्केट चुनें।" });
   if (numbers.length + lines.length < 1 || numbers.length + lines.length > 100 || numbers.some(n => !/^\d{2}$/.test(n) || Number(n) > 99) || lines.some(n => !Number.isInteger(n) || n < 1 || n > 9)) return res.status(400).json({ error: "00 से 99 के नंबर या 1 से 9 तक की सही लाइन चुनें।" });
   if (!Number.isSafeInteger(points) || points < Number(setting.minPoints || 1) || points > Number(setting.maxPoints || 1000000)) return res.status(400).json({ error: "हर नंबर/लाइन के Points सीमा " + setting.minPoints + " से " + setting.maxPoints + " के बीच रखें।" });
