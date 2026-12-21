@@ -41,6 +41,7 @@ function parseText(raw){
   const palti=line.match(/(?:palti|palat|plat|plt)\s*(\d+)/i);
   const into=line.match(/(?:into|intoo|intu|nto|eto)\s*[:=.,]?\s*(\d+)/i);
   let points=into?Number(into[1]):0;
+  if(palti&&into&&type==="Palti")type="Jodi";
   if(!points){const pair=line.match(/\b(\d{1,3})\s*=\s*(\d+)\b/);if(pair){points=Number(pair[2]);line=line.replace(pair[0],pair[1]);}}
   if(!points){warnings.push("लाइन "+(i+1)+": Points नहीं मिले — "+lines[i]);continue;}
   line=line.replace(/(?:into|intoo|intu|nto|eto)\s*[:=.,]?\s*\d+/ig," ").replace(/(?:palti|palat|plat|plt)\s*\d+/ig," ").replace(/\b(?:single|crossing|cross|wj|jc|panna|panel|jodi)\b/ig," ").replace(/\b(?:total|totel|tt)\s*[:=.-]?\s*\d+/ig," ");
