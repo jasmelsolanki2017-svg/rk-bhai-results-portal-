@@ -68,6 +68,8 @@
  .demo-field select,.demo-field input{min-height:35px}
  .demo-topbar{padding:6px 7px}
 }
+.demo-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:360px){.demo-choice-grid{gap:6px}.demo-choice-grid .demo-field label{font-size:11px}}
 </style>
 </head>
 <body>
@@ -78,7 +80,7 @@
 <section class="demo-head"><h1>🎮 Demo Play Zone</h1>
 <div class="demo-wallet"><div><small style="color:#bdb29b">आपके Virtual Points</small><br><strong id="demoBalance">—</strong></div><span>🪙 DEMO</span></div></section>
 <section class="demo-panel"><h2 style="margin-top:0;color:#f4d58b">अपना Demo चुनें</h2>
-<div class="demo-grid">
+<div class="demo-grid demo-choice-grid">
 <div class="demo-field"><label for="demoMarket">मार्केट चुनें</label><select id="demoMarket"><option value="">मार्केट लोड हो रहे हैं…</option></select></div>
 <div class="demo-field"><label for="demoGameType">गेम का प्रकार</label><select id="demoGameType"><option value="SINGLE">Single</option><option value="ONLY_CROSSING">Only Crossing</option><option value="WITH_JODI_CROSSING">With Jodi Crossing</option><option value="WITH_PALAT">With Palat (पलट)</option></select></div>
 <div class="demo-field"><label for="demoNumber">नंबर / अंक लिखें</label><input id="demoNumber" inputmode="numeric" placeholder="Single: 27 या 1-12 · नंबर: 07/70/47/74 या 07,70,47,74" autocomplete="off"></div>
