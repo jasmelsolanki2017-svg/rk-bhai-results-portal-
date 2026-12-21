@@ -231,6 +231,7 @@ const NumberWiseCollection = mongoose.model("NumberWiseCollection", new mongoose
   market: { type: String, required: true, trim: true, maxlength: 80 },
   date: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
   entries: { type: [mongoose.Schema.Types.Mixed], default: [] },
+  combinedGame: { type: String, default: "" },
   updatedAt: { type: Date, default: Date.now }
 }, { versionKey: false }));
 NumberWiseCollection.schema.index({ ownerKey: 1, market: 1, date: 1 }, { unique: true });
@@ -480,6 +481,34 @@ app.use("/api", (req, res, next) => {
   next();
 });
 
+// Rebuild and persist the exact Combined Game text from the saved source entries.
+function buildNumberWiseCombinedGame(entries) {
+  const types = ["Jodi", "Single", "Crossing", "Crossing + Jodi"];
+  const totals = new Map();
+  for (const item of entries || []) {
+    const key = String(item.type || "") + "|" + String(item.number || "");
+    totals.set(key, (totals.get(key) || 0) + Number(item.points || 0));
+  }
+  const items = [...totals].map(([key, points]) => {
+    const split = key.split("|");
+    return { type: split[0], number: split[1], points };
+  });
+  const groups = new Map();
+  for (const item of items) {
+    const key = item.type + "|" + item.points;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item.number);
+  }
+  const output = [];
+  for (const type of types) {
+    for (const [key, numbers] of groups) {
+      const split = key.split("|");
+      if (split[0] === type) output.push(numbers.join(", ") + " into " + split[1]);
+    }
+  }
+  if (output.length) output.push("", "Total " + items.reduce((sum, item) => sum + item.points, 0));
+  return output.join("\\n");
+}
 // Isolated Number Wise calculator storage. Each authenticated account has its own ownerKey.
 async function numberWiseAuth(req, res, next) {
   if (await hasAdminSession(req)) {
@@ -526,7 +555,9 @@ app.post("/api/number-wise/entries", numberWiseAuth, async (req, res) => {
     { $push: { entries: { $each: clean } }, $set: { updatedAt: new Date() } },
     { upsert: true, new: true, setDefaultsOnInsert: true }
   ).lean();
-  res.json({ ok: true, added: clean.length, entries: row.entries });
+  const combinedGame = buildNumberWiseCombinedGame(row.entries);
+  await NumberWiseCollection.updateOne({ _id: row._id }, { $set: { combinedGame, updatedAt: new Date() } });
+  res.json({ ok: true, added: clean.length, entries: row.entries, combinedGame });
 });
 app.delete("/api/number-wise/collection", numberWiseAuth, async (req, res) => {
   const market = String(req.body?.market || "").trim().slice(0, 80);
