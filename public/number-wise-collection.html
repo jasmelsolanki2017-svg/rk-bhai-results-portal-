@@ -173,12 +173,14 @@ function parseText(raw){
    }else warnings.push("लाइन "+(i+1)+": ब्रैकेट वाला नंबर/Points फॉर्मेट सही नहीं है — "+original);
    continue;
   }
-  // Single Player chained format: 24=63=74=...=50=otot 10 gives every listed number 10 points.
-  const chainedInto=line.match(/^\s*((?:\d{2}\s*=+\s*)+\d{2})\s*=\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\s*[:.,=_-]*\s*\(?\s*\d+\s*\)?\s*$/i);
+  // Chained WhatsApp format: supports both "...=into 10" and "...===10 intu".
+  // If earlier lines were waiting for a shared rate, include them exactly once.
+  const chainedInto=line.match(/^\s*((?:\d{2}\s*=+\s*)+\d{2})\s*=+\s*(?:(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\s*[:.,=_-]*\s*\(?\s*\d+\s*\)?|\(?\s*\d+\s*\)?\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\b)\s*$/i);
   if(chainedInto&&rate>0){
    const numbers=chainedInto[1].match(/\d{2}/g)||[];
-   const batch=numbers.map(number=>({type,number}));
-   if(batch.length){add(batch,rate);lastBatch=batch;}
+   const batch=[...waiting,...numbers.map(number=>({type,number}))];
+   waiting=[];
+   if(batch.length){add(batch,rate);lastBatch=batch.slice();}
    continue;
   }
   const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-._]?\s*(?:\(\s*(\d+)\s*\)|=\s*(\d+))/g)];
