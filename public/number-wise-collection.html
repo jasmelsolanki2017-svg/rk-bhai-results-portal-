@@ -48,11 +48,11 @@ function parseText(raw){
  const lines=String(raw||"").replace(/[०-९]/g,c=>String("०१२३४५६७८९".indexOf(c))).split(/\r?\n/);
  const add=(batch,points)=>batch.forEach(x=>rows.push({type:x.type,number:x.number,points}));
  const getType=line=>{
-  if(/crossing\\s*(?:\\+|with|and)\\s*jodi|cross\\s*\\+\\s*jodi|\\bwj\\b/i.test(line))return "Crossing + Jodi";
-  if(/\\b(?:cross(?:ing)?|jc)\\b/i.test(line))return "Crossing";
-  if(/(?:^|\\s)\\d{4,}(?=\\s|\\(|$)/.test(line))return "Crossing";
-  if(/(?:^|\\s)(\\d)\\1\\1(?=\\s|\\(|$)/.test(line))return "Single";
-  if(/\\bsingle\\b/i.test(line))return "Single";
+  if(/crossing\s*(?:\+|with|and)\s*jodi|cross\s*\+\s*jodi|\bwj\b/i.test(line))return "Crossing + Jodi";
+  if(/\b(?:cross(?:ing)?|jc)\b/i.test(line))return "Crossing";
+  if(/(?:^|\s)\d{4,}(?=\s|\(|$)/.test(line))return "Crossing";
+  if(/(?:^|\s)(\d)\1\1(?=\s|\(|$)/.test(line))return "Single";
+  if(/\bsingle\b/i.test(line))return "Single";
   return "Jodi";
  };
  const extract=(value,type)=>{
@@ -72,7 +72,7 @@ function parseText(raw){
  };
  const makeBatch=(line,type,jodaCut)=>{
   const source=String(line||"");
-  const runs=source.match(/\\d+/g)||[];
+  const runs=source.match(/\d+/g)||[];
   const longRuns=runs.filter(token=>token.length>=4);
   if(longRuns.length){
    const out=[];
@@ -83,11 +83,11 @@ function parseText(raw){
    }
    return out;
   }
-  const tripleLines=runs.filter(token=>token.length===3&&/^([0-9])\\1\\1$/.test(token));
+  const tripleLines=runs.filter(token=>token.length===3&&/^([0-9])\1\1$/.test(token));
   if(tripleLines.length)return tripleLines.map(number=>({type:"Single",number}));
   const nums=extract(source,type);
   if(type!=="Crossing"&&type!=="Crossing + Jodi")return nums.map(number=>({type,number}));
-  const digits=(source.match(/\\d/g)||[]),out=[];
+  const digits=(source.match(/\d/g)||[]),out=[];
   for(let i=0;i<digits.length;i++)for(let j=0;j<digits.length;j++)if(i!==j)out.push({type,number:digits[i]+digits[j]});
   if(type==="Crossing + Jodi")for(const d of digits)out.push({type,number:d+d});
   return out;
@@ -138,20 +138,20 @@ function parseText(raw){
   const intoAfter=line.match(/(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\s*[:.,=_-]*\s*\(?\s*(\d+)\s*\)?/i);
   const intoBefore=line.match(/(?:=\s*|\(\s*)\(?\s*(\d+)\s*\)?\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\b/i);
   // Numeric suffix spelling like "10eto" is equivalent to Into 10.
-  const intoSuffix=line.match(/\\b(\\d+)\\s*e+t+o+\\b/i);
-  const slashCross=line.match(/(?:^|\\s)(\\d{4,})\\s*\\/\\s*(\\d+)\\s*(jc|wj)?\\s*$/i);
+  const intoSuffix=line.match(/\b(\d+)\s*e+t+o+\b/i);
+  const slashCross=line.match(/(?:^|\s)(\d{4,})\s*\/\s*(\d+)\s*(jc|wj)?\s*$/i);
   if(slashCross){
-   const gameType=/\\bwj\\b/i.test(slashCross[3]||"")?"Crossing + Jodi":"Crossing";
-   const batch=makeBatch(slashCross[1],gameType,/\\bjc\\b/i.test(slashCross[3]||""));
+   const gameType=/\bwj\b/i.test(slashCross[3]||"")?"Crossing + Jodi":"Crossing";
+   const batch=makeBatch(slashCross[1],gameType,/\bjc\b/i.test(slashCross[3]||""));
    const points=Number(slashCross[2]);
    if(batch.length&&points>0){add(batch,points);lastBatch=batch.slice();}
    else warnings.push("लाइन "+(i+1)+": Slash Crossing के Points सही नहीं हैं — "+original);
    continue;
   }
-  const compactParen=line.match(/(?:^|\\s)(\\d{4,})\\s*\\(\\s*(\\d+)\\s*\\)\\s*(jc|wj)?\\s*$/i);
+  const compactParen=line.match(/(?:^|\s)(\d{4,})\s*\(\s*(\d+)\s*\)\s*(jc|wj)?\s*$/i);
   if(compactParen){
-   const gameType=/\\bwj\\b/i.test(compactParen[3]||"")?"Crossing + Jodi":"Crossing";
-   const batch=makeBatch(compactParen[1],gameType,/\\bjc\\b/i.test(compactParen[3]||""));
+   const gameType=/\bwj\b/i.test(compactParen[3]||"")?"Crossing + Jodi":"Crossing";
+   const batch=makeBatch(compactParen[1],gameType,/\bjc\b/i.test(compactParen[3]||""));
    const points=Number(compactParen[2]);
    if(batch.length&&points>0){add(batch,points);lastBatch=batch.slice();}
    else warnings.push("लाइन "+(i+1)+": Crossing के Points सही नहीं हैं — "+original);
