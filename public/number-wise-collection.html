@@ -80,7 +80,9 @@ function parseText(raw){
  const grouped=(batch,points)=>{for(const type of types){const part=batch.filter(x=>x.type===type);if(part.length)add(part,points);} };
  for(let i=0;i<lines.length;i++){
   const original=lines[i];let line=original.trim();if(!line)continue;
-  // Strip WhatsApp copied sender/timestamp header so date, time and phone are never parsed as plays.\n  line=line.replace(/^\\s*\\[\\d{1,2}\\/\\d{1,2},\\s*\\d{1,2}:\\d{2}\\s*(?:am|pm)?\\]\\s*\\+?\\d[\\d\\s-]{6,}:\\s*/i,"");\n  line=line.replace(/^\\s*\\[[^\\]]+\\]\\s*[^:]{1,80}:\\s*/,"");
+  // Strip WhatsApp copied sender/timestamp header so date, time and phone are never parsed as plays.
+  line=line.replace(/^\s*\[\d{1,2}\/\d{1,2},\s*\d{1,2}:\d{2}\s*(?:am|pm)?\]\s*\+?\d[\d\s-]{6,}:\s*/i,"");
+  line=line.replace(/^\s*\[[^\]]+\]\s*[^:]{1,80}:\s*/,"");
   // Read comma-grouped totals (e.g. 3,220) as one declared total, not as play numbers.
   // Total labels are metadata, never play numbers. Accept common WhatsApp spellings
   // and repeated short forms (TT, TTT, TTTTT), with any number of dots/separators.
@@ -88,7 +90,7 @@ function parseText(raw){
   if(total){
    declared=Number(total[1].replace(/,/g,""));
    line=line.replace(total[0]," ").trim();
-   if(!/\\d/.test(line))continue;
+   if(!/\d/.test(line))continue;
   }
   if(/^\s*(?:cc)?\s*$/i.test(line))continue;
   const type=getType(line),jodaCut=/\bjc\b/i.test(line);
@@ -138,9 +140,9 @@ function parseText(raw){
    continue;
   }
   // Single Player chained format: 24=63=74=...=50=otot 10 gives every listed number 10 points.
-  const chainedInto=line.match(/^\\s*((?:\\d{2}\\s*=+\\s*)+\\d{2})\\s*=\\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\\s*[:.,=_-]*\\s*\\(?\\s*\\d+\\s*\\)?\\s*$/i);
+  const chainedInto=line.match(/^\s*((?:\d{2}\s*=+\s*)+\d{2})\s*=\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\s*[:.,=_-]*\s*\(?\s*\d+\s*\)?\s*$/i);
   if(chainedInto&&rate>0){
-   const numbers=chainedInto[1].match(/\\d{2}/g)||[];
+   const numbers=chainedInto[1].match(/\d{2}/g)||[];
    const batch=numbers.map(number=>({type,number}));
    if(batch.length){add(batch,rate);lastBatch=batch;}
    continue;
