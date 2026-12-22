@@ -6,10 +6,61 @@
   "sourceDiagnostics": [
     {
       "pass": "first_check",
-      "url": "https://satta-king-gali.com/",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
+      "url": "https://kingsofsatta.com/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Disawar",
+        "Faridabad",
+        "Gali",
+        "Delhi Bazar",
+        "Shree Ganesh"
+      ],
+      "marketValues": {
+        "Disawar": "20",
+        "Faridabad": "19",
+        "Gali": "29",
+        "Delhi Bazar": "36",
+        "Shree Ganesh": "97"
+      },
+      "marketParsers": {
+        "Disawar": "same_row_explicit_today_yesterday_table",
+        "Faridabad": "same_row_explicit_today_yesterday_table",
+        "Gali": "same_row_explicit_today_yesterday_table",
+        "Delhi Bazar": "same_row_explicit_today_yesterday_table",
+        "Shree Ganesh": "same_row_explicit_today_yesterday_table"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://sattafree.com/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Disawar",
+        "Faridabad",
+        "Gali",
+        "Delhi Bazar",
+        "Shree Ganesh"
+      ],
+      "marketValues": {
+        "Disawar": "20",
+        "Faridabad": "19",
+        "Gali": "29",
+        "Delhi Bazar": "36",
+        "Shree Ganesh": "97"
+      },
+      "marketParsers": {
+        "Disawar": "exact_date_monthly_chart",
+        "Faridabad": "exact_date_monthly_chart",
+        "Gali": "exact_date_monthly_chart",
+        "Delhi Bazar": "exact_date_monthly_chart",
+        "Shree Ganesh": "exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
@@ -30,29 +81,10 @@
     },
     {
       "pass": "first_check",
-      "url": "https://sattafree.com/",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Disawar",
-        "Gali",
-        "Delhi Bazar",
-        "Shree Ganesh"
-      ],
-      "marketValues": {
-        "Disawar": "20",
-        "Gali": "29",
-        "Delhi Bazar": "36",
-        "Shree Ganesh": "97"
-      },
-      "marketParsers": {
-        "Disawar": "exact_date_monthly_chart",
-        "Gali": "exact_date_monthly_chart",
-        "Delhi Bazar": "exact_date_monthly_chart",
-        "Shree Ganesh": "exact_date_monthly_chart"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+      "url": "https://satta-king-gali.com/",
+      "status": null,
+      "result": "request_error",
+      "message": "fetch failed"
     },
     {
       "pass": "first_check",
@@ -61,62 +93,24 @@
       "result": "dated_values_found",
       "marketsFound": [
         "Disawar",
+        "Faridabad",
         "Gali",
         "Delhi Bazar",
         "Shree Ganesh"
       ],
       "marketValues": {
         "Disawar": "20",
+        "Faridabad": "19",
         "Gali": "29",
         "Delhi Bazar": "36",
         "Shree Ganesh": "97"
       },
       "marketParsers": {
         "Disawar": "exact_date_monthly_chart",
+        "Faridabad": "exact_date_monthly_chart",
         "Gali": "exact_date_monthly_chart",
         "Delhi Bazar": "exact_date_monthly_chart",
         "Shree Ganesh": "exact_date_monthly_chart"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://kingsofsatta.com/",
-      "result": "deepseek_fallback",
-      "aiProvider": "coarena",
-      "aiModel": "deepseek-v4-1-flash-1017",
-      "aiRequestedMarkets": [
-        "Faridabad"
-      ],
-      "aiReason": "deepseek_no_verified_evidence",
-      "aiMarketsFound": [],
-      "aiMarketValues": {},
-      "chartChars": 4486,
-      "chartWasTruncated": false
-    },
-    {
-      "pass": "first_check",
-      "url": "https://kingsofsatta.com/",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Disawar",
-        "Gali",
-        "Delhi Bazar",
-        "Shree Ganesh"
-      ],
-      "marketValues": {
-        "Disawar": "20",
-        "Gali": "29",
-        "Delhi Bazar": "36",
-        "Shree Ganesh": "97"
-      },
-      "marketParsers": {
-        "Disawar": "same_row_explicit_today_yesterday_table",
-        "Gali": "same_row_explicit_today_yesterday_table",
-        "Delhi Bazar": "same_row_explicit_today_yesterday_table",
-        "Shree Ganesh": "same_row_explicit_today_yesterday_table"
       },
       "ambiguousValues": [],
       "parser": "exact_date_monthly_chart_or_same_row_dated_table"
@@ -147,7 +141,19 @@
     },
     {
       "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/disawar/",
+      "status": 200,
+      "result": "date_not_recognized"
+    },
+    {
+      "pass": "first_check",
       "url": "https://1xsatta.today/record-chart/shri-ganesh/",
+      "status": 200,
+      "result": "date_not_recognized"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/gali/",
       "status": 200,
       "result": "date_not_recognized"
     },
@@ -159,26 +165,14 @@
     },
     {
       "pass": "first_check",
-      "url": "https://satta-superfast.com/",
+      "url": "https://www.realsattaking.com/",
       "status": null,
       "result": "request_error",
       "message": "fetch failed"
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/gali/",
-      "status": 200,
-      "result": "date_not_recognized"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/disawar/",
-      "status": 200,
-      "result": "date_not_recognized"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://www.realsattaking.com/",
+      "url": "https://satta-superfast.com/",
       "status": null,
       "result": "request_error",
       "message": "fetch failed"
@@ -268,5 +262,5 @@
   },
   "attempts": 20,
   "httpStatus": 200,
-  "checkedAt": "2026-12-22T12:47:46.745Z"
+  "checkedAt": "2026-12-22T12:51:55.591Z"
 }
