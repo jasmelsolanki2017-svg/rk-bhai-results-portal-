@@ -139,6 +139,15 @@ function parseText(raw){
   const intoBefore=line.match(/(?:=\s*|\(\s*)\(?\s*(\d+)\s*\)?\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\b/i);
   // Numeric suffix spelling like "10eto" is equivalent to Into 10.
   const intoSuffix=line.match(/\\b(\\d+)\\s*e+t+o+\\b/i);
+  const slashCross=line.match(/(?:^|\\s)(\\d{4,})\\s*\\/\\s*(\\d+)\\s*(jc|wj)?\\s*$/i);
+  if(slashCross){
+   const gameType=/\\bwj\\b/i.test(slashCross[3]||"")?"Crossing + Jodi":"Crossing";
+   const batch=makeBatch(slashCross[1],gameType,/\\bjc\\b/i.test(slashCross[3]||""));
+   const points=Number(slashCross[2]);
+   if(batch.length&&points>0){add(batch,points);lastBatch=batch.slice();}
+   else warnings.push("लाइन "+(i+1)+": Slash Crossing के Points सही नहीं हैं — "+original);
+   continue;
+  }
   const compactParen=line.match(/(?:^|\\s)(\\d{4,})\\s*\\(\\s*(\\d+)\\s*\\)\\s*(jc|wj)?\\s*$/i);
   if(compactParen){
    const gameType=/\\bwj\\b/i.test(compactParen[3]||"")?"Crossing + Jodi":"Crossing";
