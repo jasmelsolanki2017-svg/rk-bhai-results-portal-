@@ -136,7 +136,7 @@ function parseText(raw){
   const palatRate=palat?Number(palat[1]||palat[2]):0;
   if(palat)line=line.replace(palat[0]," ");
   const intoAfter=line.match(/(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\s*[:.,=_-]*\s*\(?\s*(\d+)\s*\)?/i);
-  const intoBefore=line.match(/(?:=\s*|\(\s*)\(?\s*(\d+)\s*\)?\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\b/i);
+  const intoBefore=line.match(/(?:=+\s*|\(\s*)\(?\s*(\d+)\s*\)?\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\b/i);
   // Numeric suffix spelling like "10eto" is equivalent to Into 10.
   const intoSuffix=line.match(/\b(\d+)\s*e+t+o+\b/i);
   const slashCross=line.match(/(?:^|\s)(\d{4,})\s*\/\s*(\d+)\s*(jc|wj)?\s*$/i);
