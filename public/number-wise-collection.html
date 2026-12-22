@@ -130,7 +130,7 @@ function parseText(raw){
   if(equalsList){waiting.push(...(line.match(/\d{2}/g)||[]).map(number=>({type,number})));continue;}
   // Grouped WhatsApp format: "03.30.(170)" means 03=170 and 30=170; "11.(5)" means 11=5.
   // Parse this before the legacy pair parser so it does not silently drop earlier numbers.
-  const bracketGroup=line.match(/^\s*([\d\s.,]+?)\s*\.\s*\(\s*(\d+)\s*\)\s*$/);
+  const bracketGroup=line.match(/^\s*([\d\s.,]+?)\s*\.{1,}\s*\(\s*(\d+)\s*\)?\s*$/);
   if(bracketGroup){
    const source=bracketGroup[1].trim(),tokens=source.match(/\d+/g)||[],points=Number(bracketGroup[2]);
    if(tokens.length&&tokens.every(n=>n.length<=2&&Number(n)<=99)&&points>0){
