@@ -818,7 +818,6 @@ async function settlePendingDemoPlaysAgainstPublishedResults() {
 }
 
 app.post("/api/demo/settle", demoPlayerOnly, async (req, res) => {
-  await cleanupExpiredDemoPlayHistory();
   const pending = await DemoPlay.find({ playerId: req.demoPlayer.id, status: "PENDING" }).sort({ createdAt: 1 }).limit(200).lean();
   if (pending.length) {
     const markets = [...new Set(pending.map(p => p.market))];
