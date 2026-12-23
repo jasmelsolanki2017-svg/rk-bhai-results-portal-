@@ -51,7 +51,7 @@ function parseText(raw){
  const getType=line=>{
   if(/crossing\s*(?:\+|with|and)\s*jodi|cross\s*\+\s*jodi|\bwj\b/i.test(line))return "Crossing + Jodi";
   if(/\b(?:cross(?:ing)?|jc)\b/i.test(line))return "Crossing";
-  if(/(?:^|\s)\d{4,}(?=\s|\(|$)/.test(line))return "Crossing";
+  if(/(?:^|\s)\d{4,}(?=\s|\(|$|i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)/i.test(line))return "Crossing";
   if(/(?:^|\s)(\d)\1\1(?=\s|\(|$)/.test(line))return "Single";
   if(/\bsingle\b/i.test(line))return "Single";
   return "Jodi";
