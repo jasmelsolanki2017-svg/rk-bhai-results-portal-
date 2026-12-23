@@ -49,8 +49,8 @@ function parseText(raw){
  const add=(batch,points)=>batch.forEach(x=>rows.push({type:x.type,number:x.number,points}));
  const addPalt=(batch,points)=>batch.forEach(x=>rows.push({type:"Palt Jodi",number:x.number.length===2?x.number[1]+x.number[0]:x.number,points}));
  const getType=line=>{
-  if(/crossing\s*(?:\+|with|and)\s*jodi|cross\s*\+\s*jodi|\bwj\b/i.test(line))return "Crossing + Jodi";
-  if(/\b(?:cross(?:ing)?|jc)\b/i.test(line))return "Crossing";
+  if(/crossing\s*(?:\+|with|and)\s*jodi|cross\s*\+\s*jodi|(?:^|[^a-z])wj(?:$|[^a-z])/i.test(line))return "Crossing + Jodi";
+  if(/\b(?:cross(?:ing)?)\b|(?:^|[^a-z])jc(?:$|[^a-z])/i.test(line))return "Crossing";
   if(/(?:^|\s)\d{4,}(?=\s|\(|$|i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)/i.test(line))return "Crossing";
   if(/(?:^|\s)(\d)\1\1(?=\s|\(|$)/.test(line))return "Single";
   if(/\bsingle\b/i.test(line))return "Single";
@@ -112,7 +112,7 @@ function parseText(raw){
    if(!/\d/.test(line))continue;
   }
   if(/^\s*(?:cc)?\s*$/i.test(line))continue;
-  const type=getType(line),jodaCut=/\bjc\b/i.test(line);
+  const type=getType(line),jodaCut=/(?:^|[^a-z])jc(?:$|[^a-z])/i.test(line);
   const globalRate=line.match(/^\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\s*[:.,=_-]*\s*(\d+)\s*$/i);
   if(globalRate){const rate=Number(globalRate[1]);if(waiting.length&&rate>0)flush(rate);else warnings.push("लाइन "+(i+1)+": Into Points मिले, लेकिन नंबर नहीं मिले — "+original);continue;}
   // Combined shorthand: "30.into 10P5" applies base points to pending + explicit numbers, then palt points to their reverses.
