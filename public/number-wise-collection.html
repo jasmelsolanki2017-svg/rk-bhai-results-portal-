@@ -151,7 +151,7 @@ function parseText(raw){
    else warnings.push("लाइन "+(i+1)+": Slash Crossing के Points सही नहीं हैं — "+original);
    continue;
   }
-  const compactParen=line.match(/(?:^|\s)(\d{4,})\s*\(\s*(\d+)\s*\)\s*(jc|wj)?\s*$/i);
+  const compactParen=line.match(/(?:^|\s)(\d{4,})\s*\(\s*(\d+)\s*\*?\s*\)\s*(jc|wj)?\s*$/i);
   if(compactParen){
    const gameType=/\bwj\b/i.test(compactParen[3]||"")?"Crossing + Jodi":"Crossing";
    const batch=makeBatch(compactParen[1],gameType,/\bjc\b/i.test(compactParen[3]||""));
