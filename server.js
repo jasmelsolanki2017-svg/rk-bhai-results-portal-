@@ -569,7 +569,6 @@ app.get("/api/number-wise/collection", numberWiseAuth, async (req, res) => {
   const market = String(req.query.market || "").trim().slice(0, 80);
   const date = String(req.query.date || "");
   if (!market || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: "Market और सही तारीख चुनें।" });
-  await pruneExpiredNumberWiseEntries({ ownerKey: req.numberWiseOwnerKey, market, date });
   const row = await NumberWiseCollection.findOne({ ownerKey: req.numberWiseOwnerKey, market, date }).lean();
   res.setHeader("Cache-Control", "no-store");
   res.json({ market, date, entries: Array.isArray(row?.entries) ? row.entries : [] });
@@ -577,7 +576,6 @@ app.get("/api/number-wise/collection", numberWiseAuth, async (req, res) => {
 app.get("/api/number-wise/dates", numberWiseAuth, async (req, res) => {
   const market = String(req.query.market || "").trim().slice(0, 80);
   if (!market) return res.status(400).json({ error: "Market चुनें।" });
-  await pruneExpiredNumberWiseEntries({ ownerKey: req.numberWiseOwnerKey, market });
   const rows = await NumberWiseCollection.find({ ownerKey: req.numberWiseOwnerKey, market }).select("date updatedAt").sort({ date: -1 }).lean();
   res.setHeader("Cache-Control", "no-store");
   res.json({ dates: rows.map(row => row.date) });
@@ -597,7 +595,6 @@ app.post("/api/number-wise/entries", numberWiseAuth, async (req, res) => {
     }
     clean.push({ type, number, points, createdAt: new Date() });
   }
-  await pruneExpiredNumberWiseEntries({ ownerKey: req.numberWiseOwnerKey, market, date });
   const row = await NumberWiseCollection.findOneAndUpdate(
     { ownerKey: req.numberWiseOwnerKey, market, date },
     { $push: { entries: { $each: clean } }, $set: { updatedAt: new Date() } },
@@ -692,7 +689,6 @@ app.get("/api/demo/me", demoPlayerOnly, async (req, res) => {
 });
 
 app.get("/api/demo/plays", demoPlayerOnly, async (req, res) => {
-  await cleanupExpiredDemoPlayHistory();
   const [player, plays] = await Promise.all([
     DemoPlayer.findById(req.demoPlayer.id).select("walletPoints").lean(),
     DemoPlay.find({ playerId: req.demoPlayer.id }).sort({ createdAt: -1 }).limit(200).lean()
@@ -2752,7 +2748,7 @@ async function connectDatabaseWithRetry() {
       demoPlayHistoryCleanupStarted = true;
       setInterval(() => cleanupExpiredDemoPlayHistory().catch(error =>
         console.error("Demo Play history expiry cleanup failed:", error?.message || error)
-      ), 60 * 60 * 1000);
+      ), 12 * 60 * 60 * 1000);
     }
     if (!numberWiseExpirySchedulerStarted) {
       numberWiseExpirySchedulerStarted = true;
