@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-12-23T18:28:09.826Z",
-  "syncCheckedAt": "2026-12-23T18:26:19.251Z",
+  "generatedAt": "2026-12-23T18:32:53.335Z",
+  "syncCheckedAt": "2026-12-23T18:30:56.539Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -307,23 +307,23 @@
         "galidisawer.com",
         "www.faridabadlucky.com",
         "www.delhilucky.com",
-        "1xsatta.today",
         "sattaking.live",
-        "satta.live"
+        "satta.live",
+        "1xsatta.today"
       ],
       "parserObservations": [
         {
           "value": "41",
           "host": "sattafree.com",
-          "url": "https://sattafree.com/",
-          "parser": "exact_date_monthly_chart",
+          "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
+          "parser": "date_result_history_table",
           "pass": "first_check"
         },
         {
           "value": "41",
           "host": "sattafree.com",
-          "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
-          "parser": "date_result_history_table",
+          "url": "https://sattafree.com/",
+          "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
         {
@@ -356,13 +356,6 @@
         },
         {
           "value": "41",
-          "host": "1xsatta.today",
-          "url": "https://1xsatta.today/record-chart/shri-ganesh/",
-          "parser": "dedicated_yearly_month_grid",
-          "pass": "first_check"
-        },
-        {
-          "value": "41",
           "host": "sattaking.live",
           "url": "https://sattaking.live/",
           "parser": "exact_date_monthly_chart",
@@ -373,6 +366,13 @@
           "host": "satta.live",
           "url": "https://satta.live/record_chart/gali_record_chart.php",
           "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "41",
+          "host": "1xsatta.today",
+          "url": "https://1xsatta.today/record-chart/shri-ganesh/",
+          "parser": "dedicated_yearly_month_grid",
           "pass": "first_check"
         }
       ],
