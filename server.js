@@ -198,6 +198,19 @@ const DemoPlay = mongoose.model("DemoPlay", new mongoose.Schema({
   resolvedAt: { type: Date, default: null }
 }, { versionKey: false }));
 DemoPlay.schema.index({ playerId: 1, createdAt: -1 });
+// Delete resolved Demo Play history 30 days after the play was placed.
+ // Keep PENDING plays so they can still be settled and wallet rewards are not lost.
+async function cleanupExpiredDemoPlayHistory() {
+  const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const result = await DemoPlay.deleteMany({
+    createdAt: { $lte: cutoff },
+    status: { $in: ["WIN", "NO MATCH", "NOT OK"] }
+  });
+  const deleted = result.deletedCount || 0;
+  if (deleted) console.info("Expired Demo Play history removed:", deleted);
+  return deleted;
+}
+
 const DemoWalletTransaction = mongoose.model("DemoWalletTransaction", new mongoose.Schema({
  playerId:{type:mongoose.Schema.Types.ObjectId,ref:"DemoPlayer",required:true,index:true},
  type:{type:String,enum:["CREDIT","DEBIT"],required:true},amount:{type:Number,required:true,min:1},
@@ -679,6 +692,7 @@ app.get("/api/demo/me", demoPlayerOnly, async (req, res) => {
 });
 
 app.get("/api/demo/plays", demoPlayerOnly, async (req, res) => {
+  await cleanupExpiredDemoPlayHistory();
   const [player, plays] = await Promise.all([
     DemoPlayer.findById(req.demoPlayer.id).select("walletPoints").lean(),
     DemoPlay.find({ playerId: req.demoPlayer.id }).sort({ createdAt: -1 }).limit(200).lean()
@@ -808,6 +822,7 @@ async function settlePendingDemoPlaysAgainstPublishedResults() {
 }
 
 app.post("/api/demo/settle", demoPlayerOnly, async (req, res) => {
+  await cleanupExpiredDemoPlayHistory();
   const pending = await DemoPlay.find({ playerId: req.demoPlayer.id, status: "PENDING" }).sort({ createdAt: 1 }).limit(200).lean();
   if (pending.length) {
     const markets = [...new Set(pending.map(p => p.market))];
@@ -2703,6 +2718,7 @@ const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`RK portal running on ${port}`));
 
 let databaseStartupTasksDone = false;
+let demoPlayHistoryCleanupStarted = false;
 let numberWiseExpirySchedulerStarted = false;
 let demoSettlementReconcileStarted = false;
 let demoSettlementReconcileBusy = false;
@@ -2731,6 +2747,13 @@ async function connectDatabaseWithRetry() {
     }
     await pruneExpiredNumberWiseEntries();
     console.log("MongoDB connected; Number Wise per-entry 30-day expiry cleanup completed");
+    await cleanupExpiredDemoPlayHistory();
+    if (!demoPlayHistoryCleanupStarted) {
+      demoPlayHistoryCleanupStarted = true;
+      setInterval(() => cleanupExpiredDemoPlayHistory().catch(error =>
+        console.error("Demo Play history expiry cleanup failed:", error?.message || error)
+      ), 60 * 60 * 1000);
+    }
     if (!numberWiseExpirySchedulerStarted) {
       numberWiseExpirySchedulerStarted = true;
       setInterval(() => pruneExpiredNumberWiseEntries().catch(error =>
