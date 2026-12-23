@@ -584,6 +584,7 @@ app.post("/api/number-wise/entries", numberWiseAuth, async (req, res) => {
     }
     clean.push({ type, number, points, createdAt: new Date() });
   }
+  await pruneExpiredNumberWiseEntries({ ownerKey: req.numberWiseOwnerKey, market, date });
   const row = await NumberWiseCollection.findOneAndUpdate(
     { ownerKey: req.numberWiseOwnerKey, market, date },
     { $push: { entries: { $each: clean } }, $set: { updatedAt: new Date() } },
