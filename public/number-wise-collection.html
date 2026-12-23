@@ -105,7 +105,7 @@ function parseText(raw){
   // Read comma-grouped totals (e.g. 3,220) as one declared total, not as play numbers.
   // Total labels are metadata, never play numbers. Accept common WhatsApp spellings
   // and repeated short forms (TT, TTT, TTTTT), with any number of dots/separators.
-  const total=line.match(/(?:^|\s)(?:grand\s*)?(?:total(?:\s*amount)?|totel(?:\s*amount)?|totaal(?:\s*amount)?|ttl|t{2,})\s*[:=.,_\-\s]*([\d,]+)/i);
+  const total=line.match(/(?<![a-z])(?:grand\s*)?(?:total(?:\s*amount)?|totel(?:\s*amount)?|totaal(?:\s*amount)?|tatal(?:\s*amount)?|tottal(?:\s*amount)?|tottel(?:\s*amount)?|ttl|tl|t{2,}l?)\s*[:=.,_\-\s]*([\d,]+)/i);
   if(total){
    declared=Number(total[1].replace(/,/g,""));
    line=line.replace(total[0]," ").trim();
