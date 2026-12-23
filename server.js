@@ -235,8 +235,7 @@ const NumberWiseCollection = mongoose.model("NumberWiseCollection", new mongoose
   updatedAt: { type: Date, default: Date.now }
 }, { versionKey: false }));
 NumberWiseCollection.schema.index({ ownerKey: 1, market: 1, date: 1 }, { unique: true });
-// Automatically remove Number Wise collections 30 days after their last update.
-NumberWiseCollection.schema.index({ updatedAt: 1 }, { expireAfterSeconds: 30 * 24 * 60 * 60, name: "number_wise_updatedAt_ttl_30d" });
+// Number Wise entries expire individually; documents themselves must remain until all entries expire.
 
 const HistoricalImport = mongoose.model("HistoricalImport", new mongoose.Schema({
   key: { type: String, required: true, unique: true },
@@ -484,6 +483,37 @@ app.use("/api", (req, res, next) => {
 });
 
 // Rebuild and persist the exact Combined Game text from the saved source entries.
+// Remove only entries that are at least 30 days old; keep newer entries in the same market/date.
+async function pruneExpiredNumberWiseEntries(filter = {}) {
+  const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+  const cursor = NumberWiseCollection.find(filter).lean().cursor();
+  let changed = 0;
+  for await (const row of cursor) {
+    const sourceEntries = Array.isArray(row.entries) ? row.entries : [];
+    const kept = [];
+    for (const entry of sourceEntries) {
+      // Older records did not store per-entry timestamps. Use their document update time
+      // as a one-time fallback so existing data is retained for up to 30 days after rollout.
+      const savedAt = entry?.createdAt ? new Date(entry.createdAt) : new Date(row.updatedAt || row._id.getTimestamp());
+      if (!Number.isNaN(savedAt.getTime()) && savedAt > cutoff) {
+        kept.push(entry?.createdAt ? entry : { ...entry, createdAt: savedAt });
+      }
+    }
+    if (kept.length !== sourceEntries.length || sourceEntries.some(entry => !entry?.createdAt)) {
+      if (!kept.length) {
+        await NumberWiseCollection.deleteOne({ _id: row._id });
+      } else {
+        await NumberWiseCollection.updateOne(
+          { _id: row._id },
+          { $set: { entries: kept, combinedGame: buildNumberWiseCombinedGame(kept) } }
+        );
+      }
+      changed++;
+    }
+  }
+  return changed;
+}
+
 function buildNumberWiseCombinedGame(entries) {
   const types = ["Jodi", "Single", "Crossing", "Crossing + Jodi"];
   const totals = new Map();
@@ -526,6 +556,7 @@ app.get("/api/number-wise/collection", numberWiseAuth, async (req, res) => {
   const market = String(req.query.market || "").trim().slice(0, 80);
   const date = String(req.query.date || "");
   if (!market || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: "Market और सही तारीख चुनें।" });
+  await pruneExpiredNumberWiseEntries({ ownerKey: req.numberWiseOwnerKey, market, date });
   const row = await NumberWiseCollection.findOne({ ownerKey: req.numberWiseOwnerKey, market, date }).lean();
   res.setHeader("Cache-Control", "no-store");
   res.json({ market, date, entries: Array.isArray(row?.entries) ? row.entries : [] });
@@ -533,6 +564,7 @@ app.get("/api/number-wise/collection", numberWiseAuth, async (req, res) => {
 app.get("/api/number-wise/dates", numberWiseAuth, async (req, res) => {
   const market = String(req.query.market || "").trim().slice(0, 80);
   if (!market) return res.status(400).json({ error: "Market चुनें।" });
+  await pruneExpiredNumberWiseEntries({ ownerKey: req.numberWiseOwnerKey, market });
   const rows = await NumberWiseCollection.find({ ownerKey: req.numberWiseOwnerKey, market }).select("date updatedAt").sort({ date: -1 }).lean();
   res.setHeader("Cache-Control", "no-store");
   res.json({ dates: rows.map(row => row.date) });
@@ -550,7 +582,7 @@ app.post("/api/number-wise/entries", numberWiseAuth, async (req, res) => {
     if (!["Jodi", "Single", "Crossing", "Crossing + Jodi"].includes(type) || !/^\d{1,3}$/.test(number) || !Number.isSafeInteger(points) || points < 1 || points > 10000000) {
       return res.status(400).json({ error: "किसी Entry का नंबर, प्रकार या Points सही नहीं है।" });
     }
-    clean.push({ type, number, points });
+    clean.push({ type, number, points, createdAt: new Date() });
   }
   const row = await NumberWiseCollection.findOneAndUpdate(
     { ownerKey: req.numberWiseOwnerKey, market, date },
@@ -2670,6 +2702,7 @@ const port = process.env.PORT || 3000;
 app.listen(port, () => console.log(`RK portal running on ${port}`));
 
 let databaseStartupTasksDone = false;
+let numberWiseExpirySchedulerStarted = false;
 let demoSettlementReconcileStarted = false;
 let demoSettlementReconcileBusy = false;
 async function reconcilePendingDemoSettlements(source) {
@@ -2689,11 +2722,20 @@ async function reconcilePendingDemoSettlements(source) {
 async function connectDatabaseWithRetry() {
   try {
     await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
-    await NumberWiseCollection.collection.createIndex(
-      { updatedAt: 1 },
-      { expireAfterSeconds: 30 * 24 * 60 * 60, name: "number_wise_updatedAt_ttl_30d" }
-    );
-    console.log("MongoDB connected; Number Wise 30-day expiry index ensured");
+    // Remove the previous document-level TTL index; expiry is now tracked per entry.
+    try {
+      await NumberWiseCollection.collection.dropIndex("number_wise_updatedAt_ttl_30d");
+    } catch (indexError) {
+      if (indexError.code !== 27 && indexError.codeName !== "IndexNotFound") throw indexError;
+    }
+    await pruneExpiredNumberWiseEntries();
+    console.log("MongoDB connected; Number Wise per-entry 30-day expiry cleanup completed");
+    if (!numberWiseExpirySchedulerStarted) {
+      numberWiseExpirySchedulerStarted = true;
+      setInterval(() => pruneExpiredNumberWiseEntries().catch(error =>
+        console.error("Number Wise entry expiry cleanup failed:", error?.message || error)
+      ), 60 * 60 * 1000);
+    }
     // Result publication can arrive through GitHub sync/import as well as the Admin UI.
     // Reconcile after Mongo is ready, then poll every 60 seconds so no Admin click is needed.
     if (!demoSettlementReconcileStarted) {
