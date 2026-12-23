@@ -2753,7 +2753,7 @@ async function connectDatabaseWithRetry() {
       numberWiseExpirySchedulerStarted = true;
       setInterval(() => pruneExpiredNumberWiseEntries().catch(error =>
         console.error("Number Wise entry expiry cleanup failed:", error?.message || error)
-      ), 60 * 60 * 1000);
+      ), 12 * 60 * 60 * 1000);
     }
     // Result publication can arrive through GitHub sync/import as well as the Admin UI.
     // Reconcile after Mongo is ready, then poll every 60 seconds so no Admin click is needed.
