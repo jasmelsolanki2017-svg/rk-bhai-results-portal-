@@ -235,6 +235,8 @@ const NumberWiseCollection = mongoose.model("NumberWiseCollection", new mongoose
   updatedAt: { type: Date, default: Date.now }
 }, { versionKey: false }));
 NumberWiseCollection.schema.index({ ownerKey: 1, market: 1, date: 1 }, { unique: true });
+// Automatically remove Number Wise collections 30 days after their last update.
+NumberWiseCollection.schema.index({ updatedAt: 1 }, { expireAfterSeconds: 30 * 24 * 60 * 60, name: "number_wise_updatedAt_ttl_30d" });
 
 const HistoricalImport = mongoose.model("HistoricalImport", new mongoose.Schema({
   key: { type: String, required: true, unique: true },
@@ -2687,7 +2689,11 @@ async function reconcilePendingDemoSettlements(source) {
 async function connectDatabaseWithRetry() {
   try {
     await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
-    console.log("MongoDB connected");
+    await NumberWiseCollection.collection.createIndex(
+      { updatedAt: 1 },
+      { expireAfterSeconds: 30 * 24 * 60 * 60, name: "number_wise_updatedAt_ttl_30d" }
+    );
+    console.log("MongoDB connected; Number Wise 30-day expiry index ensured");
     // Result publication can arrive through GitHub sync/import as well as the Admin UI.
     // Reconcile after Mongo is ready, then poll every 60 seconds so no Admin click is needed.
     if (!demoSettlementReconcileStarted) {
