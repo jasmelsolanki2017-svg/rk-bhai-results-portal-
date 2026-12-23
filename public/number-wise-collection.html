@@ -49,7 +49,7 @@ function parseText(raw){
  const add=(batch,points)=>batch.forEach(x=>rows.push({type:x.type,number:x.number,points}));
  const addPalt=(batch,points)=>batch.forEach(x=>rows.push({type:"Palt Jodi",number:x.number.length===2?x.number[1]+x.number[0]:x.number,points}));
  const getType=line=>{
-  if(/crossing\s*(?:\+|with|and)\s*jodi|cross\s*\+\s*jodi|(?:^|[^a-z])wj(?:$|[^a-z])/i.test(line))return "Crossing + Jodi";
+  if(/crossing\s*(?:\+|with|and)\s*jodi|cross\s*\+\s*jodi|(?:^|[^a-z])wj(?:$|[^a-z])|i+n+t+[oiu]+\s*\d+\s*wj\b|\d+\s*i+n+t+[oiu]+\s*wj\b/i.test(line))return "Crossing + Jodi";
   if(/\b(?:cross(?:ing)?)\b|(?:^|[^a-z])jc(?:$|[^a-z])/i.test(line))return "Crossing";
   if(/(?:^|\s)\d{4,}(?=\s|\(|$|i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)/i.test(line))return "Crossing";
   if(/(?:^|\s)(\d)\1\1(?=\s|\(|$)/.test(line))return "Single";
@@ -139,7 +139,7 @@ function parseText(raw){
   const palatRate=palat?Number(palat[1]||palat[2]):0;
   if(palat)line=line.replace(palat[0]," ");
   const intoAfter=line.match(/(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\s*[:.,=_-]*\s*\(?\s*(\d+)\s*\)?/i);
-  const intoBefore=line.match(/(?:=+\s*|\(\s*)\(?\s*(\d+)\s*\)?\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\b/i);
+  const intoBefore=line.match(/(?:=+\s*|\(\s*)\(?\s*(\d+)\s*\)?\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)(?:\s*(?:wj|jc))?\b/i);
   // Numeric suffix spelling like "10eto" is equivalent to Into 10.
   const intoSuffix=line.match(/\b(\d+)\s*e+t+o+\b/i);
   const slashCross=line.match(/(?:^|\s)(\d{4,})\s*\/\s*(\d+)\s*(jc|wj)?\s*$/i);
