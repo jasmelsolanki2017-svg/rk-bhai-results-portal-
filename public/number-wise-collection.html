@@ -14,7 +14,7 @@
 <script>
 (()=>{"use strict";
 const $=id=>document.getElementById(id);let collection=[],pending=[],unmatched=[],parseWarnings=[],selectedMarket="",selectedDate="",collectionPage=1;
-const types=["Jodi","Single","Crossing","Crossing + Jodi"];
+const types=["Jodi","Palt Jodi","Single","Crossing","Crossing + Jodi"];
 const todayIndia=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 $("calcDate").value=todayIndia();
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -47,6 +47,7 @@ function parseText(raw){
  const rows=[],warnings=[],unmatched=[];let declared=null,waiting=[],lastBatch=[];
  const lines=String(raw||"").replace(/[०-९]/g,c=>String("०१२३४५६७८९".indexOf(c))).split(/\r?\n/);
  const add=(batch,points)=>batch.forEach(x=>rows.push({type:x.type,number:x.number,points}));
+ const addPalt=(batch,points)=>batch.forEach(x=>rows.push({type:"Palt Jodi",number:x.number.length===2?x.number[1]+x.number[0]:x.number,points}));
  const getType=line=>{
   if(/crossing\s*(?:\+|with|and)\s*jodi|cross\s*\+\s*jodi|\bwj\b/i.test(line))return "Crossing + Jodi";
   if(/\b(?:cross(?:ing)?|jc)\b/i.test(line))return "Crossing";
@@ -120,7 +121,7 @@ function parseText(raw){
    const batch=[...waiting,...makeBatch(clean,type,jodaCut)];waiting=[];
    if(batch.length&&baseRate>0){
     add(batch,baseRate);lastBatch=batch.slice();
-    if(paltRate>0){add(batch.map(x=>({...x,number:x.number.length===2?x.number[1]+x.number[0]:x.number})),paltRate);lastBatch=[];}
+    if(paltRate>0){addPalt(batch,paltRate);lastBatch=[];}
    }else warnings.push("लाइन "+(i+1)+": 10P5 जैसे फॉर्मेट में नंबर नहीं मिले — "+original);
    continue;
   }
@@ -205,13 +206,13 @@ function parseText(raw){
   if(rate>0){
    let clean=line.replace(/(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\s*[:.,=_-]*\s*\(?\s*\d+\s*\)?/ig," ").replace(/(?:=\s*|\(\s*)\(?\s*\d+\s*\)?\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\b/ig," ").replace(/\b\d+\s*e+t+o+\b/ig," ").replace(/\b(?:single|crossing|cross|wj|jc|jodi|ab)\b/ig," ");
    const batch=[...waiting,...makeBatch(clean,type,jodaCut)];waiting=[];
-   if(batch.length){add(batch,rate);lastBatch=batch.slice();if(palatRate>0){add(batch.map(x=>({...x,number:x.number.length===2?x.number[1]+x.number[0]:x.number})),palatRate);lastBatch=[];}}
+   if(batch.length){add(batch,rate);lastBatch=batch.slice();if(palatRate>0){addPalt(batch,palatRate);lastBatch=[];}}
    else warnings.push("लाइन "+(i+1)+": Points मिले, लेकिन नंबर नहीं मिले — "+original);
    continue;
   }
   if(palatRate>0){
    const own=makeBatch(line,type,jodaCut),source=own.length?own:lastBatch;
-   if(source.length){add(source.map(x=>({...x,number:x.number.length===2?x.number[1]+x.number[0]:x.number})),palatRate);if(!own.length)lastBatch=[];}
+   if(source.length){addPalt(source,palatRate);if(!own.length)lastBatch=[];}
    else warnings.push("लाइन "+(i+1)+": Palt के नंबर नहीं मिले।");
    continue;
   }
@@ -229,8 +230,8 @@ function parseText(raw){
 function renderPreview(){
  $("previewWrap").hidden=!pending.length;
  const grouped=new Map();
- pending.forEach(x=>{const p=Number(x.points)||0;if(!grouped.has(p))grouped.set(p,[]);grouped.get(p).push(x.number);});
- const groupedLines=[...grouped].sort((a,b)=>a[0]-b[0]).map(([points,numbers])=>numbers.join(", ")+" into "+fmt(points));
+ pending.forEach(x=>{const key=x.type+"|"+(Number(x.points)||0);if(!grouped.has(key))grouped.set(key,[]);grouped.get(key).push(x.number);});
+ const groupedLines=[...grouped].sort((a,b)=>a[0].localeCompare(b[0])).map(([key,numbers])=>{const [type,points]=key.split("|");return type+": "+numbers.join(", ")+" into "+fmt(points);});
  const previewTotal=pending.reduce((sum,x)=>sum+(Number(x.points)||0),0);
  $("groupedPreview").textContent=groupedLines.join("\n")+"\n\nTotal = "+fmt(previewTotal);
  $("preview").innerHTML=pending.map((x,i)=>'<tr><td><input data-num="'+i+'" value="'+esc(x.number)+'" maxlength="3"></td><td><input data-points="'+i+'" type="number" min="1" value="'+x.points+'"></td><td><button type="button" data-remove="'+i+'">×</button></td></tr>').join("");
@@ -258,8 +259,8 @@ function renderCollection(){
  $("collectionPrev")?.addEventListener("click",()=>{collectionPage--;renderCollection();});$("collectionNext")?.addEventListener("click",()=>{collectionPage++;renderCollection();});
  const cats=types.map(type=>({type,entries:collection.filter(x=>x.type===type),total:collection.filter(x=>x.type===type).reduce((s,x)=>s+x.points,0)})).filter(x=>x.entries.length);
  $("categorySummary").innerHTML=cats.length?'<table class="nw-table"><thead><tr><th>Game Type</th><th>Entries</th><th>Points</th></tr></thead><tbody>'+cats.map(x=>'<tr><td>'+esc(x.type)+'</td><td>'+fmt(x.entries.length)+'</td><td>'+fmt(x.total)+'</td></tr>').join("")+'</tbody></table>':'<p class="nw-muted">अभी कोई एंट्री नहीं।</p>';
- const groups=new Map();for(const x of items){const key=x.type+"|"+x.points;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x.number);}
- const output=[];for(const type of types){for(const [key,nums] of groups){const [t,p]=key.split("|");if(t===type)output.push(nums.join(", ")+" into "+p);}}
+ const groups=new Map();for(const x of items){const displayType=x.type==="Palt Jodi"?"Jodi":x.type;const key=displayType+"|"+x.points;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x.number);}
+ const output=[];for(const type of ["Jodi","Single","Crossing","Crossing + Jodi"]){for(const [key,nums] of groups){const [t,p]=key.split("|");if(t===type)output.push(nums.join(", ")+" into "+p);}}
  if(output.length)output.push("","Total "+fmt(total));
  $("finalGame").textContent=output.length?output.join("\n"):"अभी कोई नंबर नहीं जोड़ा गया।";
 }
