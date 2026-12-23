@@ -755,7 +755,7 @@ app.post("/api/demo/plays", demoPlayerOnly, async (req, res) => {
   }
 });
 
-async function settleDemoPlaysForResult(result) {
+async function settleDemoPlaysForResultOnce(result) {
   // Demo User plays and wallet settlement now live in Firebase; published Results remain in MongoDB.
   // Retry transient Firebase failures; a single failed Play is isolated by settleResult.
   if (firebaseDemoRoutes?.settleResult) {
@@ -802,6 +802,46 @@ async function settleDemoPlaysForResult(result) {
   }
   console.info("Demo auto-settlement", market, date, JSON.stringify(out));
   return out;
+}
+
+// One retry window per market and result date. No always-on global polling.
+const demoSettlementWindows = new Map();
+function startDemoSettlementRetryWindow(result) {
+  if (!result || result.published !== true || result.deleted === true) return;
+  const marketKey = String(result.title || "").trim().toLocaleLowerCase("en");
+  const dateKey = result.resultDate ? new Date(result.resultDate).toISOString().slice(0, 10) : "";
+  if (!marketKey || !dateKey) return;
+  const key = marketKey + "|" + dateKey;
+  const previous = demoSettlementWindows.get(key);
+  if (previous) {
+    clearInterval(previous.interval);
+    clearTimeout(previous.timeout);
+  }
+  const state = { busy: false, interval: null, timeout: null };
+  const stop = () => {
+    clearInterval(state.interval);
+    clearTimeout(state.timeout);
+    if (demoSettlementWindows.get(key) === state) demoSettlementWindows.delete(key);
+    console.info("Automatic Demo settlement retry window ended:", result.title, dateKey);
+  };
+  state.interval = setInterval(async () => {
+    if (demoSettlementWindows.get(key) !== state || state.busy) return;
+    state.busy = true;
+    try {
+      const summary = await settleDemoPlaysForResultOnce(result);
+      if (summary?.failed) console.warn("Automatic Demo settlement retry still has failures:", result.title, JSON.stringify(summary));
+    } catch (error) {
+      console.error("Automatic Demo settlement retry failed:", result.title, error?.message || error);
+    } finally {
+      state.busy = false;
+    }
+  }, 60 * 1000);
+  state.timeout = setTimeout(stop, 60 * 60 * 1000);
+  demoSettlementWindows.set(key, state);
+}
+async function settleDemoPlaysForResult(result) {
+  startDemoSettlementRetryWindow(result);
+  return settleDemoPlaysForResultOnce(result);
 }
 
 async function settlePendingDemoPlaysAgainstPublishedResults() {
@@ -2760,9 +2800,6 @@ async function connectDatabaseWithRetry() {
     if (!demoSettlementReconcileStarted) {
       demoSettlementReconcileStarted = true;
       await reconcilePendingDemoSettlements("startup");
-      setInterval(() => reconcilePendingDemoSettlements("scheduled").catch(error =>
-        console.error("Scheduled Demo settlement reconciliation failed:", error?.message || error)
-      ), 60 * 1000);
     }
     // Metro City daily result generation is handled by GitHub Actions.
     // The legacy Render 30-second polling scheduler is intentionally disabled.
