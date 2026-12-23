@@ -127,7 +127,7 @@ function parseText(raw){
    }else warnings.push("लाइन "+(i+1)+": 10P5 जैसे फॉर्मेट में नंबर नहीं मिले — "+original);
    continue;
   }
-  const rupee=line.match(/(?:₹|\bRs\.?|\bINR\b|रु\.?|रुपये|रुपए)\s*(\d+)\b/i);
+  const rupee=line.match(/(?:₹|Rs\.?|\bINR\b|रु\.?|रुपये|रुपए)\s*(\d+)\b/i);
   if(rupee){
    const clean=line.replace(rupee[0]," ").replace(/(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\s*[:.,=_-]*\s*\(?\s*\d+\s*\)?/ig," ").replace(/\b(?:single|crossing|cross|wj|jc|jodi|ab)\b/ig," ");
    const batch=[...waiting,...makeBatch(clean,type,jodaCut)];waiting=[];
