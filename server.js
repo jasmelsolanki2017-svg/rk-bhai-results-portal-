@@ -531,7 +531,10 @@ function buildNumberWiseCombinedGame(entries) {
   const types = ["Jodi", "Single", "Crossing", "Crossing + Jodi"];
   const totals = new Map();
   for (const item of entries || []) {
-    const key = String(item.type || "") + "|" + String(item.number || "");
+    // Keep Palt Jodi as a separate saved category, but show it under Jodi
+    // in Combined Game, matching the Number Wise page's existing behavior.
+    const displayType = String(item.type || "") === "Palt Jodi" ? "Jodi" : String(item.type || "");
+    const key = displayType + "|" + String(item.number || "");
     totals.set(key, (totals.get(key) || 0) + Number(item.points || 0));
   }
   const items = [...totals].map(([key, points]) => {
@@ -590,7 +593,7 @@ app.post("/api/number-wise/entries", numberWiseAuth, async (req, res) => {
     const type = String(item?.type || "");
     const number = String(item?.number ?? "");
     const points = Number(item?.points);
-    if (!["Jodi", "Single", "Crossing", "Crossing + Jodi"].includes(type) || !/^\d{1,3}$/.test(number) || !Number.isSafeInteger(points) || points < 1 || points > 10000000) {
+    if (!["Jodi", "Palt Jodi", "Single", "Crossing", "Crossing + Jodi"].includes(type) || !/^\d{1,3}$/.test(number) || !Number.isSafeInteger(points) || points < 1 || points > 10000000) {
       return res.status(400).json({ error: "किसी Entry का नंबर, प्रकार या Points सही नहीं है।" });
     }
     clean.push({ type, number, points, createdAt: new Date() });
