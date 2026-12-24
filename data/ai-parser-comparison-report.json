@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2026-12-24T14:24:06.560Z",
-  "syncCheckedAt": "2026-12-24T14:22:29.881Z",
+  "generatedAt": "2026-12-24T14:26:49.226Z",
+  "syncCheckedAt": "2026-12-24T14:25:10.788Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -79,8 +79,8 @@
         "galidisawer.com",
         "satta-king-gali.com",
         "satta-king-fast.com",
-        "sattaking.live",
         "1xsatta.today",
+        "sattaking.live",
         "www.faridabadlucky.com",
         "satta-superfast.com",
         "www.delhilucky.com",
@@ -124,16 +124,16 @@
         },
         {
           "value": "53",
-          "host": "sattaking.live",
-          "url": "https://sattaking.live/",
-          "parser": "exact_date_monthly_chart",
+          "host": "1xsatta.today",
+          "url": "https://1xsatta.today/record-chart/disawar/",
+          "parser": "dedicated_yearly_month_grid",
           "pass": "first_check"
         },
         {
           "value": "53",
-          "host": "1xsatta.today",
-          "url": "https://1xsatta.today/record-chart/disawar/",
-          "parser": "dedicated_yearly_month_grid",
+          "host": "sattaking.live",
+          "url": "https://sattaking.live/",
+          "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
         {
@@ -181,9 +181,9 @@
         "satta-king-gali.com",
         "satta-king-fast.com",
         "sattaking.live",
-        "1xsatta.today",
         "satta-superfast.com",
-        "satta-fast.com"
+        "satta-fast.com",
+        "1xsatta.today"
       ],
       "parserObservations": [
         {
@@ -230,13 +230,6 @@
         },
         {
           "value": "42",
-          "host": "1xsatta.today",
-          "url": "https://1xsatta.today/record-chart/faridabad/",
-          "parser": "dedicated_yearly_month_grid",
-          "pass": "first_check"
-        },
-        {
-          "value": "42",
           "host": "satta-superfast.com",
           "url": "https://satta-superfast.com/",
           "parser": "satta_superfast_exact_market_today_yesterday_table",
@@ -247,6 +240,13 @@
           "host": "satta-fast.com",
           "url": "https://satta-fast.com/satta-king-chart-december-2026",
           "parser": "satta_fast_exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "42",
+          "host": "1xsatta.today",
+          "url": "https://1xsatta.today/record-chart/faridabad/",
+          "parser": "dedicated_yearly_month_grid",
           "pass": "first_check"
         }
       ],
