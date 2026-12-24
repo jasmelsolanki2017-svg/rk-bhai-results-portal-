@@ -173,7 +173,7 @@ function parseText(raw){
   }
   const underscore=[...line.matchAll(/\b(\d{1,2})\s*_\s*(\d+)\b/g)];
   if(underscore.length){for(const m of underscore){const n=m[1].padStart(2,"0"),p=Number(m[2]);if(p>0&&Number.isSafeInteger(p))add([{type,number:n}],p);else warnings.push("लाइन "+(i+1)+": Underscore Points गलत हैं — "+m[0]);}continue;}
-  const equalsList=line.match(/^\s*\d{2}(?:\s*=+\s*\d{2}){2,}\s*$/);
+  const equalsList=line.match(/^\s*=*\d{2}(?:\s*=+\s*\d{2}){2,}\s*=*\s*$/);
   if(equalsList){waiting.push(...(line.match(/\d{2}/g)||[]).map(number=>({type,number})));continue;}
   // Alternating WhatsApp pairs: "12 7 67 7 98 7 7 7" = number, points, number, points...
   // Require the Points positions to repeat the same value, so a plain list like "12 36 33 63 85 96" stays a list.
