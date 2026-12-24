@@ -177,9 +177,10 @@ function parseText(raw){
   if(equalsList){waiting.push(...(line.match(/\d{2}/g)||[]).map(number=>({type,number})));continue;}
   // Alternating WhatsApp pairs: "12 7 67 7 98 7 7 7" = number, points, number, points...
   // Require the Points positions to repeat the same value, so a plain list like "12 36 33 63 85 96" stays a list.
-  const alternating=line.match(/^\s*(\d{1,2}(?:\s+\d{1,2}){3,})\s*$/);
+  const alternating=line.match(/^\s*=?\s*(\d{1,2}(?:\s*(?:=+|\s+)\s*\d{1,2}){3,})\s*$/);
   if(alternating&&type==="Jodi"){
-   const values=alternating[1].trim().split(/\s+/),numbers=values.filter((_,index)=>index%2===0),pointValues=values.filter((_,index)=>index%2===1);
+   // Accept mixed separators and a leading equals sign, e.g. "=65=10 51 10=21 10".
+   const values=alternating[1].trim().split(/\s*=+\s*|\s+/).filter(Boolean),numbers=values.filter((_,index)=>index%2===0),pointValues=values.filter((_,index)=>index%2===1);
    if(values.length%2===0&&numbers.length>=2&&pointValues.every(value=>value===pointValues[0])&&Number(pointValues[0])>0){
     const sums=new Map();
     for(let j=0;j<values.length;j+=2){const number=numbers[j/2].padStart(2,"0"),points=Number(values[j+1]);sums.set(number,(sums.get(number)||0)+points);}
