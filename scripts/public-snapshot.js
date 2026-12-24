@@ -148,7 +148,7 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
     const directoryResponse = await api("data/monthly");
     if (directoryResponse.ok) {
       const entries = await directoryResponse.json();
-      existingMonths = Array.isArray(entries) ? entries.filter(entry => entry.type === "file" && /^\\d{4}-\\d{2}\\.json$/.test(entry.name)) : [];
+      existingMonths = Array.isArray(entries) ? entries.filter(entry => entry.type === "file" && /^\d{4}-\d{2}\.json$/.test(entry.name)) : [];
     } else if (directoryResponse.status !== 404) {
       throw new Error("GitHub monthly snapshot directory lookup failed: HTTP " + directoryResponse.status);
     }
