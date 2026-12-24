@@ -230,7 +230,7 @@ function parseText(raw){
    continue;
   }
   if(rate>0){
-   let clean=line.replace(/(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\s*[:.,=_-]*\s*\(?\s*\d+\s*\)?/ig," ").replace(/(?:=\s*|\(\s*)\(?\s*\d+\s*\)?\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\b/ig," ").replace(/\b\d+\s*(?:e+t+o+|i+n+t+[oiu]+)\b/ig," ").replace(/\b(?:single|crossing|cross|wj|jc|jodi|ab)\b/ig," ");
+   let clean=line.replace(/(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\s*[:.,=_-]*\s*\(?\s*\d+\s*\)?/ig," ").replace(/(?:=\s*|\(\s*)\(?\s*\d+\s*\)?\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\b/ig," ").replace(/(?<![a-z])\d+\s*(?:e+t+o+|i+n+t+[oiu]+)\b/ig," ").replace(/\b(?:single|crossing|cross|wj|jc|jodi|ab)\b/ig," ");
    const batch=[...waiting,...makeBatch(clean,type,jodaCut)];waiting=[];
    if(batch.length){add(batch,rate);lastBatch=batch.slice();if(palatRate>0){addPalt(batch,palatRate);lastBatch=[];}}
    else warnings.push("लाइन "+(i+1)+": Points मिले, लेकिन नंबर नहीं मिले — "+original);
