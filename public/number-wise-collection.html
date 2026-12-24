@@ -247,6 +247,15 @@ function parseText(raw){
   else if(/\d/.test(clean))warnings.push("लाइन "+(i+1)+": नंबर समझ नहीं आए — "+original);
  }
  if(waiting.length)unmatched.push(...waiting.map(x=>({...x,points:""})));
+ // Aggregate repeated numbers within the same game type: points are added, never discarded.
+ const mergedRows=new Map();
+ for(const item of rows){
+  const key=item.type+"|"+item.number;
+  const previous=mergedRows.get(key);
+  if(previous)previous.points+=Number(item.points)||0;
+  else mergedRows.set(key,{...item,points:Number(item.points)||0});
+ }
+ rows.length=0;rows.push(...mergedRows.values());
  if(!rows.length&&!unmatched.length)warnings.push("कोई मान्य नंबर और Points नहीं मिले।");
  const sum=rows.reduce((a,x)=>a+x.points,0);
  if(declared!==null&&sum!==declared)warnings.push("मैसेज Total "+fmt(declared)+" है, लेकिन निकला हुआ Total "+fmt(sum)+" है। Add करने से पहले जाँचें।");
