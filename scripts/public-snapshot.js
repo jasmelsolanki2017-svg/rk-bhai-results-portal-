@@ -66,20 +66,38 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
     return date >= yesterdayStart && date < tomorrowStart;
   });
 
-  async function existingSha(path) {
+  async function existingFile(path) {
     const response = await api(path);
     if (response.status === 404) return null;
     if (!response.ok) throw new Error("GitHub lookup failed for " + path + ": HTTP " + response.status);
     const data = await response.json();
-    return data.sha || null;
+    let value = null;
+    if (data.content && data.encoding === "base64") {
+      try { value = JSON.parse(Buffer.from(data.content, "base64").toString("utf8")); }
+      catch { value = null; }
+    }
+    return { sha: data.sha || null, value };
+  }
+  function sameSnapshotData(previous, next) {
+    if (!previous || typeof previous !== "object") return false;
+    const clean = value => {
+      const copy = { ...value };
+      delete copy.generatedAt;
+      return JSON.stringify(copy);
+    };
+    return clean(previous) === clean(next);
   }
   function blobSha(content) {
     const buffer = Buffer.from(content, "utf8");
     return crypto.createHash("sha1").update("blob " + buffer.length + "\0").update(buffer).digest("hex");
   }
-  async function putJson(path, value, message, sha) {
+  async function putJson(path, value, message, existing) {
+    const current = existing || null;
+    if (current?.value && sameSnapshotData(current.value, value) && current.value.generatedAt) {
+      value = { ...value, generatedAt: current.value.generatedAt };
+    }
     const content = JSON.stringify(value, null, 2) + "\n";
-    let currentSha = sha || null;
+    let currentSha = current?.sha || null;
     // Render and GitHub Actions can publish snapshots at the same time.
     // Refresh the blob SHA and retry on GitHub's 409 conflict instead of
     // aborting the entire snapshot batch (which would leave recent JSON stale).
@@ -97,7 +115,7 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
       if (response.ok) return "updated";
       const errorText = await response.text();
       if (response.status === 409 && attempt < 4) {
-        currentSha = await existingSha(path);
+        currentSha = (await existingFile(path))?.sha || null;
         continue;
       }
       throw new Error("GitHub write failed for " + path + ": HTTP " + response.status + " " + errorText.slice(0, 300));
@@ -124,7 +142,7 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
       "data/monthly/" + fileName,
       { app: "rk-bhai-results-portal", generatedAt: new Date().toISOString(), month, results: monthRows },
       "Update monthly results snapshot " + month,
-      existingByName.get(fileName)?.sha || null
+      await existingFile("data/monthly/" + fileName)
     );
     if (status === "updated") updated++; else unchanged++;
     existingByName.delete(fileName);
@@ -145,19 +163,19 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
     deleted++;
   }
 
-  const citySha = await existingSha("data/public-cities.json");
-  const recentSha = await existingSha("data/recent-results.json");
+  const cityFile = await existingFile("data/public-cities.json");
+  const recentFile = await existingFile("data/recent-results.json");
   const cityStatus = await putJson(
     "data/public-cities.json",
     { app: "rk-bhai-results-portal", generatedAt: new Date().toISOString(), cities },
     "Update public city list",
-    citySha
+    cityFile
   );
   const recentStatus = await putJson(
     "data/recent-results.json",
     { app: "rk-bhai-results-portal", generatedAt: new Date().toISOString(), results: recentRows },
     "Update recent public results snapshot",
-    recentSha
+    recentFile
   );
   console.log(
     "Monthly public snapshots synced:",
