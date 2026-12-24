@@ -74,23 +74,32 @@ function parseText(raw){
  const makeBatch=(line,type,jodaCut)=>{
   const source=String(line||"");
   const runs=source.match(/\d+/g)||[];
-  const longRuns=runs.filter(token=>token.length>=4);
-  if(longRuns.length){
-   const out=[];
-   for(const token of longRuns){
-    const digits=token.split("");
-    for(let i=0;i<digits.length;i++)for(let j=0;j<digits.length;j++)if(i!==j)out.push({type,number:digits[i]+digits[j]});
-    if(type==="Crossing + Jodi")for(const d of digits)out.push({type,number:d+d});
+  const isCross=type==="Crossing"||type==="Crossing + Jodi";
+  if(isCross){
+   const longRuns=runs.filter(token=>token.length>=4);
+   if(longRuns.length){
+    const out=[];
+    for(const token of longRuns){
+     const digits=token.split("");
+     if(digits.length<4||new Set(digits).size!==digits.length){warnings.push("Crossing में कम-से-कम 4 अलग-अलग अंक होने चाहिए; दोहराया अंक होने पर Crossing नहीं बनेगी: "+token);continue;}
+     for(let i=0;i<digits.length;i++)for(let j=0;j<digits.length;j++)if(i!==j)out.push({type,number:digits[i]+digits[j]});
+     if(type==="Crossing + Jodi")for(const d of digits)out.push({type,number:d+d});
+    }
+    return out;
    }
-   return out;
   }
   const tripleLines=runs.filter(token=>token.length===3&&/^([0-9])\1\1$/.test(token));
   if(tripleLines.length)return tripleLines.map(number=>({type:"Single",number}));
   const nums=extract(source,type);
-  if(type!=="Crossing"&&type!=="Crossing + Jodi")return nums.map(number=>({type,number}));
-  const digits=(source.match(/\d/g)||[]),out=[];
+  if(!isCross)return nums.map(number=>({type,number}));
+  const digits=(source.match(/\d/g)||[]);
+  if(digits.length<4||new Set(digits).size!==digits.length){
+   warnings.push("Crossing के लिए कम-से-कम 4 अलग-अलग अंक चाहिए; duplicate digit होने पर Crossing / WJ नहीं बनेगा: "+source.trim());
+   return [];
+  }
+  const out=[];
   for(let i=0;i<digits.length;i++)for(let j=0;j<digits.length;j++)if(i!==j)out.push({type,number:digits[i]+digits[j]});
-  if(type==="Crossing + Jodi")for(const d of digits)out.push({type,number:d+d});
+  if(type==="Crossing + Jodi")for(const d of digits)out.push({type,number:d+d);
   return out;
  };
  const flush=points=>{const batch=waiting;waiting=[];if(points>0){add(batch,points);lastBatch=batch.slice();}else unmatched.push(...batch.map(x=>({...x,points:""})));};
@@ -159,6 +168,23 @@ function parseText(raw){
    if(batch.length&&points>0){add(batch,points);lastBatch=batch.slice();}
    else warnings.push("लाइन "+(i+1)+": Crossing के Points सही नहीं हैं — "+original);
    continue;
+  }
+  // Inline bracket groups: 10(200) 57 60 65 70 01(20) 18 81(25).
+  // A bracketed number gets its own rate; numbers after it inherit the next bracket's rate.
+  const inlineBracket=/^\s*\d{1,2}\s*\(\s*\d+\s*\)?(?:[\s,.;:=_-]+\d{1,2}(?:\s*\(\s*\d+\s*\)?)?)*\s*$/;
+  if(inlineBracket.test(line)){
+   const markers=[...line.matchAll(/(\d{1,2})\s*\(\s*(\d+)\s*\)?/g)].map(m=>({number:m[1].padStart(2,"0"),rate:Number(m[2]),index:m.index,end:m.index+m[0].length}));
+   if(markers.length){
+    const tokens=[...line.matchAll(/\d{1,2}/g)].map(m=>({number:m[0].padStart(2,"0"),index:m.index}));
+    for(let k=0;k<markers.length;k++){
+     const marker=markers[k],end=k+1<markers.length?markers[k+1].index:line.length;
+     const inheritedRate=k+1<markers.length?markers[k+1].rate:marker.rate;
+     if(marker.rate>0)add([{type,number:marker.number}],marker.rate);
+     for(const token of tokens)if(token.index>=marker.end&&token.index<end&&inheritedRate>0)add([{type,number:token.number}],inheritedRate);
+    }
+    lastBatch=[];
+    continue;
+   }
   }
   const rate=Number((intoAfter||intoBefore||intoSuffix||[])[1]||0);
   // "25=65=...=07 int5": apply 5 points to each Jodi separately, not adjacent pairs.
