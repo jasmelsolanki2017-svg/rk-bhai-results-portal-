@@ -161,6 +161,16 @@ function parseText(raw){
    continue;
   }
   const rate=Number((intoAfter||intoBefore||intoSuffix||[])[1]||0);
+  // "25=65=...=07 int5": apply 5 points to each Jodi separately, not adjacent pairs.
+  const compactIntList=line.match(/^\\s*((?:\\d{2}\\s*=+\\s*)+\\d{2})\\s*(?:int|into|intu)\\s*[:.,=_-]*\\s*(\\d+)\\s*$/i);
+  if(compactIntList){
+   const points=Number(compactIntList[2]),numbers=compactIntList[1].match(/\\d{2}/g)||[];
+   if(points>0&&numbers.length){
+    const batch=numbers.map(number=>({type:"Jodi",number}));
+    add(batch,points);lastBatch=batch.slice();
+   }else warnings.push("लाइन "+(i+1)+": int Points या नंबर सही नहीं हैं — "+original);
+   continue;
+  }
   const underscore=[...line.matchAll(/\b(\d{1,2})\s*_\s*(\d+)\b/g)];
   if(underscore.length){for(const m of underscore){const n=m[1].padStart(2,"0"),p=Number(m[2]);if(p>0&&Number.isSafeInteger(p))add([{type,number:n}],p);else warnings.push("लाइन "+(i+1)+": Underscore Points गलत हैं — "+m[0]);}continue;}
   const equalsList=line.match(/^\s*\d{2}(?:\s*=+\s*\d{2}){2,}\s*$/);
