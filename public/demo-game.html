@@ -158,7 +158,12 @@ function parseMessage(raw){
   const palatMatch=line.match(/(?:\b(?:(?:with|wth|wt)[\s._-]*)?(?:palat|palet|plat|plt|palti\s*v|p)|(?<=\d)p)\s*[:=]?\s*\(?\s*(\d+)\s*\)?/i);
   const palatPoints=palatMatch?Number(palatMatch[1]):0;
   if(palatMatch)line=line.replace(palatMatch[0]," ");
-  if(!line.replace(/[^0-9]/g,"")){if(palatPoints>0&&lastBatch.length){add(lastBatch.map(n=>n.length===2?n[1]+n[0]:n),palatPoints);lastBatch=[];}continue;}
+  if(palatPoints>0){
+   const palatNumbers=extractNumbers(line);
+   if(palatNumbers.length){add(palatNumbers.map(n=>n.length===2?n[1]+n[0]:n),palatPoints);lastBatch=[];continue;}
+   if(lastBatch.length){add(lastBatch.map(n=>n.length===2?n[1]+n[0]:n),palatPoints);lastBatch=[];continue;}
+  }
+  if(!line.replace(/[^0-9]/g,""))continue;
   const intoAfter=line.match(new RegExp(intoPattern+"\\s*[:.,]*\\s*\\(?\\s*(\\d+)\\s*\\)?","i"));
   const intoBefore=line.match(new RegExp("(?:=\\s*|\\(\\s*)?\\(?\\s*(\\d+)\\s*\\)?\\s*"+intoPattern+"\\b","i"));
   const underscorePairs=[...line.matchAll(/\b(\d{1,2})\s*_\s*(\d+)\b/g)];
@@ -171,9 +176,9 @@ function parseMessage(raw){
   if(equalsList){pending.push(...(line.match(/\d{2}/g)||[]));continue;}
   // Inline bracket groups: bracketed numbers get their own rate; intervening numbers
   // inherit the NEXT bracket's rate. The closing bracket may be omitted.
-  const inlineBracket=/^\s*\d{1,2}\s*\(\s*\d+\s*\)?(?:[\s,.;:=_-]+\d{1,2}(?:\s*\(\s*\d+\s*\)?)?)*\s*$/.test(line);
+  const inlineBracket=/^\s*\d{1,2}[\s.,]*\(\s*\d+\s*\)?(?:[\s,.;:=_-]+\d{1,2}(?:[\s.,]*\(\s*\d+\s*\)?)?)*\s*$/.test(line);
   if(inlineBracket){
-   const markers=[...line.matchAll(/(\d{1,2})\s*\(\s*(\d+)\s*\)?/g)].map(m=>({number:m[1].padStart(2,"0"),rate:Number(m[2]),index:m.index,end:m.index+m[0].length}));
+   const markers=[...line.matchAll(/(\d{1,2})[\s.,]*\(\s*(\d+)\s*\)?/g)].map(m=>({number:m[1].padStart(2,"0"),rate:Number(m[2]),index:m.index,end:m.index+m[0].length}));
    if(markers.length){
     const tokens=[...line.matchAll(/\d{1,2}/g)].map(m=>({number:m[0].padStart(2,"0"),index:m.index}));
     for(let k=0;k<markers.length;k++){
