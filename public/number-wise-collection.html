@@ -162,9 +162,9 @@ function parseText(raw){
   }
   const rate=Number((intoAfter||intoBefore||intoSuffix||[])[1]||0);
   // "25=65=...=07 int5": apply 5 points to each Jodi separately, not adjacent pairs.
-  const compactIntList=line.match(/^\\s*((?:\\d{2}\\s*=+\\s*)+\\d{2})\\s*(?:int|into|intu)\\s*[:.,=_-]*\\s*(\\d+)\\s*$/i);
+  const compactIntList=line.match(/^\s*((?:\d{2}\s*=+\s*)+\d{2})\s*(?:int|into|intu)\s*[:.,=_-]*\s*(\d+)\s*$/i);
   if(compactIntList){
-   const points=Number(compactIntList[2]),numbers=compactIntList[1].match(/\\d{2}/g)||[];
+   const points=Number(compactIntList[2]),numbers=compactIntList[1].match(/\d{2}/g)||[];
    if(points>0&&numbers.length){
     const batch=numbers.map(number=>({type:"Jodi",number}));
     add(batch,points);lastBatch=batch.slice();
@@ -192,9 +192,9 @@ function parseText(raw){
   // Parse this before the legacy pair parser so it does not silently drop earlier numbers.
   // Dot-separated numbers with a shared bracket rate: "06.60 (50)".
   // WhatsApp may append chat words after the bracket; only parse the number/rate prefix.
-  const dotParenGroup=line.match(/^\\s*((?:\\d{1,2}\\s*[.,]\\s*)+\\d{1,2})\\s*\\(\\s*(\\d+)\\s*\\)(?:\\s+.*)?$/);
+  const dotParenGroup=line.match(/^\s*((?:\d{1,2}\s*[.,]\s*)+\d{1,2})\s*\\(\s*(\d+)\s*\\)(?:\s+.*)?$/);
   if(dotParenGroup){
-   const tokens=dotParenGroup[1].match(/\\d{1,2}/g)||[],points=Number(dotParenGroup[2]);
+   const tokens=dotParenGroup[1].match(/\d{1,2}/g)||[],points=Number(dotParenGroup[2]);
    if(tokens.length&&points>0){
     const batch=tokens.map(number=>({type,number:number.padStart(2,"0")}));
     add(batch,points);lastBatch=batch.slice();
