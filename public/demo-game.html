@@ -200,7 +200,7 @@ function parseMessage(raw){
    }
   }
   const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-._]?\s*(?:\(\s*(\d+)\s*\)?|[:=]\s*(\d+))/g)];
-  const crossingMarker=/(?:\bwj\b|\bjc\b|\bcross(?:ing)?\b)/i.test(line);
+  const crossingMarker=/(?:\bwj\b|\bjc\b|\bcross(?:ing)?\b)/i.test(line)||/\d{4,}/.test(line);
   if(crossingMarker&&intoAfter){
    const isWj=/\bwj\b|crossing\s*(?:with|\+|and)\s*jodi|cross\s*\+\s*jodi/i.test(line);
    const cleanLine=line.replace(new RegExp(intoPattern+"\\s*[:.,]*\\s*\\(?\\s*\\d+\\s*\\)?","ig")," ").replace(/\b(?:wj|jc|cross(?:ing)?|with|and|jodi)\b/ig," ");
