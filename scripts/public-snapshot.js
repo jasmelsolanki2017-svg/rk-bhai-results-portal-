@@ -166,8 +166,9 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
   for (const [month, monthRows] of byMonth) {
     if (partialMonths && !partialMonths.includes(month)) continue;
     const fileName = month + ".json";
-    const existing = existingByName.get(fileName)
-      ? { sha: existingByName.get(fileName).sha, value: existingByName.get(fileName).value || null }
+    const listed = existingByName.get(fileName);
+    const existing = listed?.value
+      ? { sha: listed.sha, value: listed.value }
       : await existingFile("data/monthly/" + fileName);
     if (!monthRows.length && existing?.sha) {
       const response = await api("data/monthly/" + fileName, {
