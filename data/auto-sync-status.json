@@ -118,35 +118,12 @@
     {
       "pass": "first_check",
       "url": "https://satta-king-fast.com/",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Disawar",
-        "Faridabad",
-        "Gali"
-      ],
-      "marketValues": {
-        "Disawar": "53",
-        "Faridabad": "42",
-        "Gali": "56"
-      },
-      "marketParsers": {
-        "Disawar": "exact_date_monthly_chart",
-        "Faridabad": "exact_date_monthly_chart",
-        "Gali": "exact_date_monthly_chart"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+      "status": 403,
+      "result": "fetch_failed"
     },
     {
       "pass": "first_check",
       "url": "https://1xsatta.today/",
-      "status": 200,
-      "result": "date_not_recognized"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/disawar/",
       "status": 200,
       "result": "date_not_recognized"
     },
@@ -159,6 +136,30 @@
     {
       "pass": "first_check",
       "url": "https://sattaking.live/",
+      "status": 200,
+      "result": "date_not_recognized"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/disawar/",
+      "status": 200,
+      "result": "date_not_recognized"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/ghaziabad/",
+      "status": 200,
+      "result": "date_not_recognized"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
+      "status": 200,
+      "result": "date_not_recognized"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/gali/",
       "status": 200,
       "result": "date_not_recognized"
     },
@@ -185,13 +186,6 @@
     },
     {
       "pass": "first_check",
-      "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
-      "status": null,
-      "result": "request_error",
-      "message": "fetch failed"
-    },
-    {
-      "pass": "first_check",
       "url": "https://satta-fast.com/satta-king-chart-december-2026",
       "status": null,
       "result": "request_error",
@@ -199,27 +193,10 @@
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/gali/",
-      "status": 200,
-      "result": "date_not_recognized"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
-      "status": 200,
-      "result": "date_not_recognized"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/faridabad/",
-      "status": 200,
-      "result": "date_not_recognized"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/ghaziabad/",
-      "status": 200,
-      "result": "date_not_recognized"
+      "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
+      "status": null,
+      "result": "request_error",
+      "message": "fetch failed"
     },
     {
       "pass": "first_check",
@@ -227,6 +204,12 @@
       "status": null,
       "result": "request_error",
       "message": "The operation was aborted due to timeout"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/faridabad/",
+      "status": 200,
+      "result": "date_not_recognized"
     },
     {
       "result": "already_matches",
@@ -237,8 +220,7 @@
       "candidateSources": [
         "https://kingsofsatta.com/",
         "https://sattafree.com/",
-        "https://galidisawer.com/",
-        "https://satta-king-fast.com/"
+        "https://galidisawer.com/"
       ]
     },
     {
@@ -250,8 +232,7 @@
       "candidateSources": [
         "https://kingsofsatta.com/",
         "https://sattafree.com/",
-        "https://galidisawer.com/",
-        "https://satta-king-fast.com/"
+        "https://galidisawer.com/"
       ]
     },
     {
@@ -282,5 +263,5 @@
   "aiSavedResults": {},
   "attempts": 20,
   "httpStatus": 200,
-  "checkedAt": "2026-12-24T13:41:27.582Z"
+  "checkedAt": "2026-12-24T13:44:06.162Z"
 }
