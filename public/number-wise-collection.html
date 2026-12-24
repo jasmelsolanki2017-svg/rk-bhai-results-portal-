@@ -141,7 +141,7 @@ function parseText(raw){
   const intoAfter=line.match(/(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\s*[:.,=_-]*\s*\(?\s*(\d+)\s*\)?/i);
   const intoBefore=line.match(/(?:=+\s*|\(\s*)\(?\s*(\d+)\s*\)?\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)(?:\s*(?:wj|jc))?\b/i);
   // Numeric suffix spelling like "10eto" is equivalent to Into 10.
-  const intoSuffix=line.match(/\b(\d+)\s*e+t+o+\b/i);
+  const intoSuffix=line.match(/\b(\d+)\s*(?:e+t+o+|i+n+t+[oiu]+)\b/i);
   const slashCross=line.match(/(?:^|\s)(\d{4,})\s*\/\s*(\d+)\s*(jc|wj)?\s*$/i);
   if(slashCross){
    const gameType=/\bwj\b/i.test(slashCross[3]||"")?"Crossing + Jodi":"Crossing";
@@ -230,7 +230,7 @@ function parseText(raw){
    continue;
   }
   if(rate>0){
-   let clean=line.replace(/(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\s*[:.,=_-]*\s*\(?\s*\d+\s*\)?/ig," ").replace(/(?:=\s*|\(\s*)\(?\s*\d+\s*\)?\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\b/ig," ").replace(/\b\d+\s*e+t+o+\b/ig," ").replace(/\b(?:single|crossing|cross|wj|jc|jodi|ab)\b/ig," ");
+   let clean=line.replace(/(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\s*[:.,=_-]*\s*\(?\s*\d+\s*\)?/ig," ").replace(/(?:=\s*|\(\s*)\(?\s*\d+\s*\)?\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\b/ig," ").replace(/\b\d+\s*(?:e+t+o+|i+n+t+[oiu]+)\b/ig," ").replace(/\b(?:single|crossing|cross|wj|jc|jodi|ab)\b/ig," ");
    const batch=[...waiting,...makeBatch(clean,type,jodaCut)];waiting=[];
    if(batch.length){add(batch,rate);lastBatch=batch.slice();if(palatRate>0){addPalt(batch,palatRate);lastBatch=[];}}
    else warnings.push("लाइन "+(i+1)+": Points मिले, लेकिन नंबर नहीं मिले — "+original);
