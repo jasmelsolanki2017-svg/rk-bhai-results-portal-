@@ -1630,7 +1630,7 @@ app.post("/api/user/results", userOnly, async (req, res) => {
   if (row.published === true && row.deleted !== true) {
     setImmediate(() => {
       notifyTelegramPublishedResult(row);
-      syncPublicSnapshot().catch(err => console.error("Public snapshot sync after new user result failed:", err.message));
+      syncPublicSnapshotForDates(row.resultDate).catch(err => console.error("Public snapshot sync after new user result failed:", err.message));
     });
   }
   res.status(201).json({ ...row.toObject(), demoSettlement });
@@ -1640,6 +1640,7 @@ app.patch("/api/user/results/:id", userOnly, async (req, res) => {
   if (!city) return res.status(403).json({ error: "आपके शहर की approval active नहीं है।" });
   const row = await Result.findOne({ _id: req.params.id, ownerUserId: req.portalUserId, deleted: { $ne: true } });
   if (!row) return res.status(404).json({ error: "आपका रिकॉर्ड नहीं मिला।" });
+  const previousResultDate = row.resultDate;
   if (req.body?.resultText !== undefined) {
     const value = String(req.body.resultText).trim();
     if (!value || value.length > 300) return res.status(400).json({ error: "परिणाम 1 से 300 अक्षर का रखें।" });
@@ -1661,7 +1662,7 @@ app.patch("/api/user/results/:id", userOnly, async (req, res) => {
   if (row.published === true && row.deleted !== true) {
     setImmediate(() => {
       notifyTelegramPublishedResult(row);
-      syncPublicSnapshot().catch(err => console.error("Public snapshot sync after user result edit failed:", err.message));
+      syncPublicSnapshotForDates(previousResultDate, row.resultDate).catch(err => console.error("Public snapshot sync after user result edit failed:", err.message));
     });
   }
   res.json({ ...row.toObject(), demoSettlement });
@@ -2078,7 +2079,7 @@ app.post("/api/integrations/github/manual-result", async (req, res) => {
       Promise.allSettled([
         notifyTelegramPublishedResult(row),
         settleDemoPlaysForResult(row),
-        syncPublicSnapshot()
+        syncPublicSnapshotForDates(row.resultDate)
       ]).then(results => {
         for (const result of results) if (result.status === "rejected") {
           console.error("GitHub manual result background task failed:", result.reason?.message || result.reason);
@@ -2121,7 +2122,7 @@ app.post("/api/admin/results", adminOnly, async (req, res) => {
       Promise.allSettled([
         notifyTelegramPublishedResult(row),
         settleDemoPlaysForResult(row),
-        syncPublicSnapshot()
+        syncPublicSnapshotForDates(row.resultDate)
       ]).then(results => {
         for (const result of results) if (result.status === "rejected")
           console.error("Background task after admin result publish failed:", result.reason?.message || result.reason);
@@ -2174,7 +2175,7 @@ app.post("/api/admin/results/bulk-import", adminOnly, async (req, res) => {
       setImmediate(() => {
         Promise.allSettled([
           ...inserted.filter(row => row.published === true).map(row => settleDemoPlaysForResult(row)),
-          syncPublicSnapshot()
+          syncPublicSnapshotForDates(...inserted.map(row => row.resultDate))
         ]).then(results => {
           for (const result of results) if (result.status === "rejected")
             console.error("Bulk result import background task failed:", result.reason?.message || result.reason);
@@ -2249,7 +2250,7 @@ app.patch("/api/admin/results/:id", adminOnly, async (req, res) => {
       Promise.allSettled([
         notifyTelegramPublishedResult(row),
         settleDemoPlaysForResult(row),
-        syncPublicSnapshot()
+        syncPublicSnapshotForDates(existing.resultDate, row.resultDate)
       ]).then(results => {
         for (const result of results) if (result.status === "rejected")
           console.error("Background task after admin result edit failed:", result.reason?.message || result.reason);
@@ -2257,7 +2258,7 @@ app.patch("/api/admin/results/:id", adminOnly, async (req, res) => {
     });
   } else {
     // Unpublishing/editing a non-public result can still require a snapshot refresh.
-    setImmediate(() => syncPublicSnapshot().catch(err => console.error("Public snapshot sync after admin result edit failed:", err.message)));
+    setImmediate(() => syncPublicSnapshotForDates(existing.resultDate, row.resultDate).catch(err => console.error("Public snapshot sync after admin result edit failed:", err.message)));
   }
   res.json({ ...row.toObject(), demoSettlement });
 });
@@ -2291,7 +2292,7 @@ app.post("/api/admin/results/resolve-conflict", adminOnly, async (req, res) => {
     await row.save();
     let demoSettlement = { settled: 0, wins: 0, losses: 0 };
     try { demoSettlement = await settleDemoPlaysForResult(row); } catch (settleError) { console.error("Demo settlement after conflict review failed:", settleError.message); }
-    const snapshotUpdated = await syncPublicSnapshot();
+    const snapshotUpdated = await syncPublicSnapshotForDates(row.resultDate);
     res.json({ ok: true, choice, resultText: row.resultText, snapshotUpdated, demoSettlement });
   } catch (err) {
     console.error("Result conflict review failed:", err.message);
@@ -2305,7 +2306,7 @@ app.delete("/api/admin/results/:id", adminOnly, async (req, res) => {
   // A deleted result must disappear from GitHub Pages snapshots as well.
   // Keep deletion fast for the admin UI, but queue a serialized snapshot refresh.
   setImmediate(() => {
-    syncPublicSnapshot().catch(err =>
+    syncPublicSnapshotForDates(row.resultDate).catch(err =>
       console.error("Public snapshot sync after result delete failed:", err.message)
     );
   });
@@ -2314,35 +2315,55 @@ app.delete("/api/admin/results/:id", adminOnly, async (req, res) => {
 });
 let snapshotSyncPromise = null;
 let snapshotSyncRequested = false;
+let snapshotSyncFullRequested = false;
+const snapshotSyncMonths = new Set();
 
-// Serialize snapshot writes so rapid edits cannot race and overwrite a newer JSON copy.
-function syncPublicSnapshot() {
+function snapshotMonthsForDates(...dates) {
+  return [...new Set(dates.filter(Boolean).map(value => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 7);
+  }).filter(Boolean))];
+}
+function syncPublicSnapshotForDates(...dates) {
+  const months = snapshotMonthsForDates(...dates);
+  return months.length ? syncPublicSnapshot({ months }) : syncPublicSnapshot();
+}
+
+// Serialize snapshot writes and merge affected months from rapid edits.
+function syncPublicSnapshot(options = {}) {
+  const requestedMonths = Array.isArray(options.months) ? options.months : null;
+  if (requestedMonths?.length) requestedMonths.forEach(month => snapshotSyncMonths.add(String(month).slice(0, 7)));
+  else snapshotSyncFullRequested = true;
   snapshotSyncRequested = true;
   if (snapshotSyncPromise) return snapshotSyncPromise;
   snapshotSyncPromise = (async () => {
     let synced = false;
     while (snapshotSyncRequested) {
       snapshotSyncRequested = false;
-      synced = await syncPublicSnapshotOnce();
+      const fullSync = snapshotSyncFullRequested;
+      snapshotSyncFullRequested = false;
+      const months = fullSync ? null : [...snapshotSyncMonths];
+      snapshotSyncMonths.clear();
+      synced = await syncPublicSnapshotOnce(months);
     }
     return synced;
   })().finally(() => {
     snapshotSyncPromise = null;
     if (snapshotSyncRequested) {
-      syncPublicSnapshot().catch(err => console.error("Queued public snapshot sync failed:", err.message));
+      syncPublicSnapshot({ months: [...snapshotSyncMonths] }).catch(err => console.error("Queued public snapshot sync failed:", err.message));
     }
   });
   return snapshotSyncPromise;
 }
 
-async function syncPublicSnapshotOnce() {
+async function syncPublicSnapshotOnce(months = null) {
   const token = process.env.GITHUB_TOKEN;
   if (!token) {
     console.warn("GITHUB_TOKEN is not configured; public static snapshots were not updated.");
     return false;
   }
   const repo = process.env.GITHUB_REPO || "jasmelsolanki2017-svg/rk-bhai-results-portal-";
-  await syncPublicSnapshots({ Result, City, token, repo, branch: "public-data" });
+  await syncPublicSnapshots({ Result, City, token, repo, branch: "public-data", months });
   return true;
 }
 
