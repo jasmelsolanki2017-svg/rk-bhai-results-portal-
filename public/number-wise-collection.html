@@ -99,7 +99,7 @@ function parseText(raw){
   }
   const out=[];
   for(let i=0;i<digits.length;i++)for(let j=0;j<digits.length;j++)if(i!==j)out.push({type,number:digits[i]+digits[j]});
-  if(type==="Crossing + Jodi")for(const d of digits)out.push({type,number:d+d);
+  if(type==="Crossing + Jodi")for(const d of digits)out.push({type,number:d+d});
   return out;
  };
  const flush=points=>{const batch=waiting;waiting=[];if(points>0){add(batch,points);lastBatch=batch.slice();}else unmatched.push(...batch.map(x=>({...x,points:""})));};
