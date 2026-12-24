@@ -1,6 +1,6 @@
 const crypto = require("crypto");
 
-async function syncPublicSnapshots({ Result, City, token, repo, branch = "public-data" }) {
+async function syncPublicSnapshots({ Result, City, token, repo, branch = "public-data", months = null }) {
   if (!token) throw new Error("GITHUB_TOKEN is not configured.");
   const headers = {
     Authorization: "Bearer " + token,
@@ -20,9 +20,19 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
     deleted: { $ne: true },
     $or: [{ ownerUserId: null }, { ownerUserId: { $exists: false } }, { cityId: { $in: approvedCityIds } }]
   };
-  const rows = await Result.find(filter)
-    .select("title resultText resultDate sourceUrl verificationMeta createdAt publishedAt")
-    .sort({ resultDate: -1, title: 1 }).limit(20000).lean();
+  const projection = "title resultText resultDate sourceUrl verificationMeta createdAt publishedAt";
+  const partialMonths = Array.isArray(months) && months.length ? [...new Set(months.map(value => String(value).slice(0, 7)).filter(value => /^\d{4}-\d{2}$/.test(value)))] : null;
+  let rows = [];
+  if (partialMonths) {
+    const monthRows = await Promise.all(partialMonths.map(month => {
+      const start = new Date(month + "-01T00:00:00.000Z");
+      const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1));
+      return Result.find({ ...filter, resultDate: { $gte: start, $lt: end } }).select(projection).sort({ resultDate: -1, title: 1 }).limit(20000).lean();
+    }));
+    rows = monthRows.flat();
+  } else {
+    rows = await Result.find(filter).select(projection).sort({ resultDate: -1, title: 1 }).limit(20000).lean();
+  }
   const results = rows.map(row => ({
     _id: String(row._id),
     title: row.title,
@@ -40,9 +50,10 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
       cityName: city.cityName, expectedTime: ["ganganagar", "ganganagar city"].includes(String(city.cityName || "").trim().toLocaleLowerCase("en")) ? "20:20" : ["metro", "metro city"].includes(String(city.cityName || "").trim().toLocaleLowerCase("en")) ? "19:00" : (city.expectedTime || "")
     });
   }
-  for (const row of rows) {
-    const key = String(row.title || "").trim().toLocaleLowerCase("en");
-    if (key && !cityMap.has(key)) cityMap.set(key, { cityName: String(row.title).trim(), expectedTime: "" });
+  const resultTitles = partialMonths ? await Result.distinct("title", filter) : rows.map(row => row.title);
+  for (const title of resultTitles) {
+    const key = String(title || "").trim().toLocaleLowerCase("en");
+    if (key && !cityMap.has(key)) cityMap.set(key, { cityName: String(title).trim(), expectedTime: "" });
   }
   const cities = [...cityMap.values()].sort((a, b) => a.cityName.localeCompare(b.cityName));
 
@@ -61,10 +72,19 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
   const todayStart = new Date(todayKey + "T00:00:00.000Z");
   const yesterdayStart = new Date(todayStart.getTime() - 86400000);
   const tomorrowStart = new Date(todayStart.getTime() + 86400000);
-  const recentRows = results.filter(row => {
+  let recentRows = results.filter(row => {
     const date = new Date(row.resultDate);
     return date >= yesterdayStart && date < tomorrowStart;
   });
+  if (partialMonths) {
+    const freshRecentRows = await Result.find({ ...filter, resultDate: { $gte: yesterdayStart, $lt: tomorrowStart } })
+      .select(projection).sort({ resultDate: -1, title: 1 }).limit(20000).lean();
+    recentRows = freshRecentRows.map(row => ({
+      _id: String(row._id), title: row.title, resultText: row.resultText, resultDate: row.resultDate,
+      sourceUrl: row.sourceUrl || "", verificationMeta: row.verificationMeta || null,
+      createdAt: row.createdAt || null, publishedAt: row.publishedAt || null
+    }));
+  }
 
   async function existingFile(path) {
     const response = await api(path);
@@ -123,28 +143,45 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
     throw new Error("GitHub write conflict retries exhausted for " + path);
   }
 
-  const directoryResponse = await api("data/monthly");
   let existingMonths = [];
-  if (directoryResponse.ok) {
-    const entries = await directoryResponse.json();
-    existingMonths = Array.isArray(entries)
-      ? entries.filter(entry => entry.type === "file" && /^\d{4}-\d{2}\.json$/.test(entry.name))
-      : [];
-  } else if (directoryResponse.status !== 404) {
-    throw new Error("GitHub monthly snapshot directory lookup failed: HTTP " + directoryResponse.status);
+  if (!partialMonths) {
+    const directoryResponse = await api("data/monthly");
+    if (directoryResponse.ok) {
+      const entries = await directoryResponse.json();
+      existingMonths = Array.isArray(entries) ? entries.filter(entry => entry.type === "file" && /^\\d{4}-\\d{2}\\.json$/.test(entry.name)) : [];
+    } else if (directoryResponse.status !== 404) {
+      throw new Error("GitHub monthly snapshot directory lookup failed: HTTP " + directoryResponse.status);
+    }
+  } else {
+    for (const month of partialMonths) if (!byMonth.has(month)) byMonth.set(month, []);
+    existingMonths = await Promise.all(partialMonths.map(async month => {
+      const file = await existingFile("data/monthly/" + month + ".json");
+      return file ? { name: month + ".json", sha: file.sha, value: file.value } : null;
+    }));
+    existingMonths = existingMonths.filter(Boolean);
   }
   const existingByName = new Map(existingMonths.map(entry => [entry.name, entry]));
   let updated = 0;
   let unchanged = 0;
   for (const [month, monthRows] of byMonth) {
+    if (partialMonths && !partialMonths.includes(month)) continue;
     const fileName = month + ".json";
-    const status = await putJson(
-      "data/monthly/" + fileName,
-      { app: "rk-bhai-results-portal", generatedAt: new Date().toISOString(), month, results: monthRows },
-      "Update monthly results snapshot " + month,
-      await existingFile("data/monthly/" + fileName)
-    );
-    if (status === "updated") updated++; else unchanged++;
+    const existing = existingByName.get(fileName)
+      ? { sha: existingByName.get(fileName).sha, value: existingByName.get(fileName).value || null }
+      : await existingFile("data/monthly/" + fileName);
+    if (!monthRows.length && existing?.sha) {
+      const response = await api("data/monthly/" + fileName, {
+        method: "DELETE", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: "Remove empty monthly results snapshot " + fileName, sha: existing.sha, branch })
+      });
+      if (!response.ok) throw new Error("GitHub delete failed for " + fileName + ": HTTP " + response.status + " " + (await response.text()).slice(0, 300));
+      updated++;
+    } else if (monthRows.length) {
+      const status = await putJson("data/monthly/" + fileName,
+        { app: "rk-bhai-results-portal", generatedAt: new Date().toISOString(), month, results: monthRows },
+        "Update monthly results snapshot " + month, existing);
+      if (status === "updated") updated++; else unchanged++;
+    }
     existingByName.delete(fileName);
   }
 
