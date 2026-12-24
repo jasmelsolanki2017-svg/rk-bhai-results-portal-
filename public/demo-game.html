@@ -169,14 +169,43 @@ function parseMessage(raw){
   // Rows joined by equals signs are number lists; keep them pending for a later Into rate.
   const equalsList=line.match(/^\s*\d{2}(?:\s*=+\s*\d{2}){2,}\s*$/);
   if(equalsList){pending.push(...(line.match(/\d{2}/g)||[]));continue;}
+  // Inline bracket groups: bracketed numbers get their own rate; intervening numbers
+  // inherit the NEXT bracket's rate. The closing bracket may be omitted.
+  const inlineBracket=/^\s*\d{1,2}\s*\(\s*\d+\s*\)?(?:[\s,.;:=_-]+\d{1,2}(?:\s*\(\s*\d+\s*\)?)?)*\s*$/.test(line);
+  if(inlineBracket){
+   const markers=[...line.matchAll(/(\d{1,2})\s*\(\s*(\d+)\s*\)?/g)].map(m=>({number:m[1].padStart(2,"0"),rate:Number(m[2]),index:m.index,end:m.index+m[0].length}));
+   if(markers.length){
+    const tokens=[...line.matchAll(/\d{1,2}/g)].map(m=>({number:m[0].padStart(2,"0"),index:m.index}));
+    for(let k=0;k<markers.length;k++){
+     const marker=markers[k],end=k+1<markers.length?markers[k+1].index:line.length;
+     const inheritedRate=k+1<markers.length?markers[k+1].rate:marker.rate;
+     if(marker.rate>0)add([marker.number],marker.rate);
+     for(const token of tokens)if(token.index>=marker.end&&token.index<end&&inheritedRate>0)add([token.number],inheritedRate);
+    }
+    lastBatch=[];continue;
+   }
+  }
+  // Alternating pairs: number followed by its Points, e.g. 12 10 36 10 96 10.
+  const alternating=line.match(/^\s*=?\s*(\d{1,2}(?:\s*(?:=+|\s+)\s*\d{1,2}){3,})\s*$/);
+  if(alternating){
+   const values=alternating[1].trim().split(/\s*=+\s*|\s+/).filter(Boolean);
+   if(values.length>=4&&values.length%2===0){
+    for(let j=0;j<values.length;j+=2){const number=values[j].padStart(2,"0"),points=Number(values[j+1]);if(points>0&&Number.isSafeInteger(points))add([number],points);else warnings.push("Alternating Points सही नहीं हैं: "+values[j+1]);}
+    lastBatch=[];continue;
+   }
+  }
   const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-._]?\s*(?:\(\s*(\d+)\s*\)?|[:=]\s*(\d+))/g)];
-  const crossingMarker=/(?:\bwj\b|wj\s*$|\bjc\b|\bcross(?:ing)?\b)/i.test(line);
+  const crossingMarker=/(?:\bwj\b|\bjc\b|\bcross(?:ing)?\b)/i.test(line);
   if(crossingMarker&&intoAfter){
-   const cleanLine=line.replace(new RegExp(intoPattern+"\\s*[:.,]*\\s*\\(?\\s*\\d+\\s*\\)?","ig")," ").replace(/wj|cross(?:ing)?/ig," ");
-   const digits=(cleanLine.match(/\d+/g)||[]).join("").split("");
+   const isWj=/\bwj\b|crossing\s*(?:with|\+|and)\s*jodi|cross\s*\+\s*jodi/i.test(line);
+   const cleanLine=line.replace(new RegExp(intoPattern+"\\s*[:.,]*\\s*\\(?\\s*\\d+\\s*\\)?","ig")," ").replace(/\b(?:wj|jc|cross(?:ing)?|with|and|jodi)\b/ig," ");
+   const digits=(cleanLine.match(/\d/g)||[]);
    const amount=Number(intoAfter[1]);
-   if(digits.length>=2&&amount>0&&Number.isSafeInteger(amount)){const crossed=[];for(const a of digits)for(const b of digits)crossed.push(a+b);add(crossed,amount);}
-   else warnings.push("Crossing के लिए कम से कम 2 अंक और Into Points चाहिए।");
+   if(digits.length>=4&&new Set(digits).size===digits.length&&amount>0&&Number.isSafeInteger(amount)){
+    const crossed=[];for(let i=0;i<digits.length;i++)for(let j=0;j<digits.length;j++)if(i!==j)crossed.push(digits[i]+digits[j]);
+    if(isWj)for(const d of digits)crossed.push(d+d);
+    add(crossed,amount);
+   }else warnings.push("Crossing / WJ के लिए कम-से-कम 4 अलग-अलग अंक चाहिए। कोई अंक दोहराया नहीं होना चाहिए: "+digits.join(""));
    continue;
   }
   // Mixed rates on one line: "91 into 30 19 93 into 10".
@@ -232,6 +261,10 @@ function parseMessage(raw){
   const nums=extractNumbers(line);if(nums.length)pending.push(...nums);
  }
  if(pending.length)warnings.push("इन नंबरों के Points नहीं मिले: "+pending.join(", "));
+ // Aggregate repeated numbers and add their Points instead of dropping duplicates.
+ const merged=new Map();
+ for(const item of entries){const previous=merged.get(item.number);if(previous)previous.points+=Number(item.points)||0;else merged.set(item.number,{...item,points:Number(item.points)||0});}
+ entries=[...merged.values()];
  if(!entries.length)warnings.push("कोई मान्य 00–99 नंबर नहीं मिला।");
  return {entries,declared,warnings};
 }
