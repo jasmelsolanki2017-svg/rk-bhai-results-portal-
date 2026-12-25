@@ -346,7 +346,7 @@ $("aiSuggest").addEventListener("click",async()=>{
  try{
   const result=await nwApi("/api/parser/suggest",{method:"POST",body:JSON.stringify({mode:"numberwise",issues:auditLines})});
   aiSuggestions=Array.isArray(result.suggestions)?result.suggestions:[];
-  renderAiSuggestions();
+  renderAiSuggestions();$("aiSuggestionWrap").hidden=false;
   $("aiSuggestionMsg").textContent=aiSuggestions.length?aiSuggestions.length+" सुधार सुझाव मिले। हर सुझाव जाँचकर चुनें; Approval के बिना हिसाब नहीं बदलेगा।":"AI जाँच पूरी: कोई अतिरिक्त नंबर/Points सुझाव नहीं मिला। मौजूदा Calculation को फिर भी खुद मिलान कर लें।";
  }catch(e){$("aiSuggestionMsg").textContent=e.message;}
  finally{btn.disabled=false;}
