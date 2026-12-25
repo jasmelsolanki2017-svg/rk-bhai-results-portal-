@@ -333,7 +333,7 @@ function renderAiSuggestions(){
 }
 $("aiSuggest").addEventListener("click",async()=>{
  const btn=$("aiSuggest");
- const rawLines=String($("raw").value||"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+ const rawLines=String($("raw").value||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  const parsedRows=pending.map(x=>x.type+" "+x.number+" into "+x.points+" Points");
  const auditLines=[
   ...rawLines.map((x,i)=>"WHATSAPP LINE "+(i+1)+": "+x),
