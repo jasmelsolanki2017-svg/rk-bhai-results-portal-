@@ -247,11 +247,12 @@ function parseText(raw){
    if(batch.length){add(batch,rate);lastBatch=batch.slice();}
    continue;
   }
-  const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-._]?\s*(?:\(\s*(\d+)\s*\)|=\s*(\d+))/g)];
+  // Accept WhatsApp starred rates such as 92 (100*) and 29 (25*).
+  const pairMatches=[...line.matchAll(/(\d{1,2})\s*[-._]?\s*(?:\(\s*(\d+)\s*\*?\s*\)|=\s*(\d+))/g)];
   const crossing=type==="Crossing"||type==="Crossing + Jodi";
   if(pairMatches.length){
    for(const m of pairMatches){const n=m[1].padStart(2,"0"),p=Number(m[2]||m[3]);if(p>0)add([{type,number:n}],p);else warnings.push("लाइन "+(i+1)+": नंबर के Points सही नहीं हैं — "+m[0]);}
-   const clean=line.replace(/(\d{1,2})\s*[-.]?\s*(?:\(\s*\d+\s*\)|=\s*\d+)/g," ").replace(/(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\s*[:.,=_-]*\s*\(?\s*\d+\s*\)?/ig," ");
+   const clean=line.replace(/(\d{1,2})\s*[-.]?\s*(?:\(\s*\d+\s*\*?\s*\)|=\s*\d+)/g," ").replace(/(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\s*[:.,=_-]*\s*\(?\s*\d+\s*\)?/ig," ");
    const extra=makeBatch(clean,type,jodaCut);if(extra.length){if(rate>0)add(extra,rate);else waiting.push(...extra);}
    continue;
   }
