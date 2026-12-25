@@ -311,7 +311,7 @@ $("demoWaParse").addEventListener("click",()=>{
  if(demoWaEntries.length>1000)demoWaWarnings.push("Demo Play में अधिकतम 1000 entries सेव हो सकती हैं।");
  demoWaRequestId="";renderDemoWa();$("demoWaStatus").textContent=demoWaEntries.length+" entries मिलीं। हर नंबर और Points जाँचें।";
 });
-$("demoWaClear").addEventListener("click",()=>{$("demoWaRaw").value="";demoWaEntries=[];demoWaDeclared=null;demoWaWarnings=[];demoWaRequestId="";$("demoWaPreview").hidden=true;$("demoWaStatus").textContent="";});
+$("demoWaClear").addEventListener("click",()=>{$("demoWaRaw").value="";demoWaEntries=[];demoWaDeclared=null;demoWaWarnings=[];demoWaRequestId="";demoWaAiSuggestions=[];demoWaAiApproved=false;renderDemoWaAi();$("demoWaPreview").hidden=true;$("demoWaStatus").textContent="";$("demoWaAiMsg").textContent="";});
 $("demoWaRows").addEventListener("input",e=>{
  const n=e.target.dataset.waNum,pt=e.target.dataset.waPoints;
  if(n!==undefined){const v=e.target.value.replace(/\D/g,"").slice(0,2);e.target.value=v;demoWaEntries[Number(n)].number=v.padStart(2,"0");}
