@@ -332,14 +332,22 @@ function renderAiSuggestions(){
  $("aiSuggestionRows").innerHTML=aiSuggestions.map((x,i)=>'<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #354638"><input type="checkbox" data-ai-index="'+i+'" checked style="margin-top:3px"><span><b>'+esc(x.type)+' · '+esc(x.number)+' · '+fmt(x.points)+' Points</b><br>'+esc(x.reason||"AI सुझाव")+'</span></label>').join("");
 }
 $("aiSuggest").addEventListener("click",async()=>{
- const btn=$("aiSuggest"),issues=[...parseWarnings,...unmatched.map(x=>"नंबर "+x.number+" के Points नहीं मिले")];
- if(!issues.length){$("parseMsg").textContent="पहले Calculation करें; AI के लिए कोई अधूरी लाइन नहीं मिली।";return;}
- btn.disabled=true;$("aiSuggestionMsg").textContent="Coarena AI जाँच रहा है…";
+ const btn=$("aiSuggest");
+ const rawLines=String($("raw").value||"").split(/\\r?\\n/).map(x=>x.trim()).filter(Boolean);
+ const parsedRows=pending.map(x=>x.type+" "+x.number+" into "+x.points+" Points");
+ const auditLines=[
+  ...rawLines.map((x,i)=>"WHATSAPP LINE "+(i+1)+": "+x),
+  ...parsedRows.reduce((a,x,i)=>{const bucket=Math.floor(i/8);a[bucket]??=[];a[bucket].push(x);return a;},[]).map((x,i)=>"PARSER CALCULATION "+(i+1)+": "+x.join(" | ")),
+  ...parseWarnings.map(x=>"PARSER WARNING: "+x),
+  ...unmatched.map(x=>"UNMATCHED: "+x.type+" "+x.number+" points missing")
+ ].slice(0,80);
+ if(!rawLines.length){$("aiSuggestionMsg").textContent="पहले WhatsApp मैसेज पेस्ट करें। फिर Calculation करके AI से पूरी जाँच कराएँ।";$("aiSuggestionWrap").hidden=false;return;}
+ btn.disabled=true;$("aiSuggestionWrap").hidden=false;$("aiSuggestionMsg").textContent="Coarena AI पूरे WhatsApp मैसेज और Calculation का Audit कर रहा है…";
  try{
-  const result=await nwApi("/api/parser/suggest",{method:"POST",body:JSON.stringify({mode:"numberwise",issues})});
+  const result=await nwApi("/api/parser/suggest",{method:"POST",body:JSON.stringify({mode:"numberwise",issues:auditLines})});
   aiSuggestions=Array.isArray(result.suggestions)?result.suggestions:[];
   renderAiSuggestions();
-  $("aiSuggestionMsg").textContent=aiSuggestions.length?aiSuggestions.length+" सुझाव मिले। सही हों तभी checkbox चुनकर जोड़ें।":"AI को कोई भरोसेमंद सुझाव नहीं मिला।";
+  $("aiSuggestionMsg").textContent=aiSuggestions.length?aiSuggestions.length+" सुधार सुझाव मिले। हर सुझाव जाँचकर चुनें; Approval के बिना हिसाब नहीं बदलेगा।":"AI जाँच पूरी: कोई अतिरिक्त नंबर/Points सुझाव नहीं मिला। मौजूदा Calculation को फिर भी खुद मिलान कर लें।";
  }catch(e){$("aiSuggestionMsg").textContent=e.message;}
  finally{btn.disabled=false;}
 });
