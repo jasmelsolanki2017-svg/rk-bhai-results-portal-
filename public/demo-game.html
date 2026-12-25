@@ -92,7 +92,7 @@
 <p id="demoMessage" class="demo-message" role="status" aria-live="polite"></p>
 <p class="demo-note">Single में पुराने नियम से नंबर/रेंज/लाइन लिखें। Only Crossing में अलग-अलग अंक लिखें (जैसे 2,3,4,5,6,7,8) तो 42 जोड़ियाँ बनेंगी। With Jodi Crossing में वही अंक देने पर 49 जोड़ियाँ बनेंगी। जैसे 111 = 01,11,21,31,41,51,61,71,81,91। रेंज के हर नंबर पर Points लगेंगे; हर नंबर/लाइन के Points एक बार ही कटेंगे। एक Play में कुल अधिकतम 100 अलग-अलग नंबर/लाइन चुने जा सकते हैं। नीचे History में चुनी गई तारीख के सभी मार्केट के पुराने Plays दिखते हैं।</p>
 </section>
-<section class="wa-demo-box" id="demoWhatsappPanel"><h2>📲 WhatsApp मैसेज से Demo Play</h2><p>WhatsApp से कॉपी किया हुआ पूरा मैसेज यहाँ पेस्ट करें। 55_30, Into / Eto, Palat, Crossing, रेंज और अलग-अलग Points वाले फॉर्मेट समझकर हिसाब दिखेगा। सेव करने से पहले हर एंट्री और कुल Points जाँच लें।</p><textarea id="demoWaRaw" maxlength="12000" placeholder="WhatsApp मैसेज यहाँ पेस्ट करें…"></textarea><div class="wa-demo-actions"><button type="button" class="primary" id="demoWaParse">मैसेज समझें</button><button type="button" id="demoWaClear">साफ करें</button></div><div id="demoWaPreview" hidden><div class="wa-demo-summary"><span>कुल एंट्री: <b id="demoWaCount">0</b></span><span>कुल कटने वाले Points: <b id="demoWaTotal">0</b></span></div><p id="demoWaDeclared" class="wa-demo-note"></p><div class="wa-demo-table-wrap"><table class="wa-demo-table"><thead><tr><th>#</th><th>नंबर</th><th>Points</th><th></th></tr></thead><tbody id="demoWaRows"></tbody></table></div><p id="demoWaWarnings" class="wa-demo-note"></p><div class="wa-demo-actions"><button type="button" class="primary" id="demoWaSubmit" disabled>WhatsApp Play सेव करें</button></div></div><p id="demoWaStatus" class="wa-demo-status" role="status" aria-live="polite"></p></section><section class="demo-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0;color:#f4d58b">📋 मेरी Demo Plays · सभी मार्केट</h2><small id="demoPlayCount" style="color:#bdb29b">लोड हो रहा है…</small></div><div class="demo-history-filter"><label for="demoPlayDate">📅 तारीख चुनें</label><input id="demoPlayDate" type="date" aria-label="Demo Plays की तारीख चुनें"><button id="demoPlayToday" type="button">आज</button></div><div id="demoStats" class="demo-history" style="margin:12px 0"><p class="demo-empty">आपके Points और हिसाब लोड हो रहे हैं…</p></div><div id="demoHistory" class="demo-history" style="margin-top:12px"><p class="demo-empty">आपकी Demo Plays लोड हो रही हैं…</p></div></section>
+<section class="wa-demo-box" id="demoWhatsappPanel"><h2>📲 WhatsApp मैसेज से Demo Play</h2><p>WhatsApp से कॉपी किया हुआ पूरा मैसेज यहाँ पेस्ट करें। 55_30, Into / Eto, Palat, Crossing, रेंज और अलग-अलग Points वाले फॉर्मेट समझकर हिसाब दिखेगा। सेव करने से पहले हर एंट्री और कुल Points जाँच लें।</p><textarea id="demoWaRaw" maxlength="12000" placeholder="WhatsApp मैसेज यहाँ पेस्ट करें…"></textarea><div class="wa-demo-actions"><button type="button" class="primary" id="demoWaParse">मैसेज समझें</button><button type="button" id="demoWaAiSuggest">Coarena AI सुझाव</button><button type="button" id="demoWaClear">साफ करें</button></div><div id="demoWaAiWrap" class="wa-demo-note" hidden style="border:1px solid #3c7655;border-radius:9px;padding:10px;margin-top:9px"><b style="color:#a9efbd">Coarena AI सुझाव · जाँचकर चुनें</b><div id="demoWaAiRows"></div><button type="button" class="primary" id="demoWaAiAccept">चुने हुए सुझाव हिसाब में जोड़ें</button><p id="demoWaAiMsg" role="status"></p></div><div id="demoWaPreview" hidden><div class="wa-demo-summary"><span>कुल एंट्री: <b id="demoWaCount">0</b></span><span>कुल कटने वाले Points: <b id="demoWaTotal">0</b></span></div><p id="demoWaDeclared" class="wa-demo-note"></p><div class="wa-demo-table-wrap"><table class="wa-demo-table"><thead><tr><th>#</th><th>नंबर</th><th>Points</th><th></th></tr></thead><tbody id="demoWaRows"></tbody></table></div><p id="demoWaWarnings" class="wa-demo-note"></p><div class="wa-demo-actions"><button type="button" class="primary" id="demoWaSubmit" disabled>WhatsApp Play सेव करें</button></div></div><p id="demoWaStatus" class="wa-demo-status" role="status" aria-live="polite"></p></section><section class="demo-panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0;color:#f4d58b">📋 मेरी Demo Plays · सभी मार्केट</h2><small id="demoPlayCount" style="color:#bdb29b">लोड हो रहा है…</small></div><div class="demo-history-filter"><label for="demoPlayDate">📅 तारीख चुनें</label><input id="demoPlayDate" type="date" aria-label="Demo Plays की तारीख चुनें"><button id="demoPlayToday" type="button">आज</button></div><div id="demoStats" class="demo-history" style="margin:12px 0"><p class="demo-empty">आपके Points और हिसाब लोड हो रहे हैं…</p></div><div id="demoHistory" class="demo-history" style="margin-top:12px"><p class="demo-empty">आपकी Demo Plays लोड हो रही हैं…</p></div></section>
 
 </div>
 </main>
@@ -118,7 +118,7 @@ const request=async(path,opts={})=>{
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
 
-let demoWaEntries=[],demoWaDeclared=null,demoWaWarnings=[],demoWaRequestId="";
+let demoWaEntries=[],demoWaDeclared=null,demoWaWarnings=[],demoWaRequestId="",demoWaAiSuggestions=[],demoWaAiApproved=false;
 function extractNumbers(s){
  // A two-digit hyphenated pair such as 23-35 means the full inclusive range.
  // Preserve order and duplicates; cap the span to avoid treating long IDs as ranges.
@@ -279,11 +279,35 @@ function renderDemoWa(){
  $("demoWaDeclared").textContent=demoWaDeclared===null?"WhatsApp में Total नहीं मिला — कुल हिसाब जाँचें।":(demoWaDeclared===sum?"WhatsApp Total से मिलान सही है।":"WhatsApp Total "+demoWaDeclared+" है, जबकि हिसाब "+sum+" है — अंतर जाँचें।");
  $("demoWaRows").innerHTML=demoWaEntries.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><input data-wa-num="'+i+'" value="'+esc(x.number)+'" inputmode="numeric" maxlength="2"></td><td><input data-wa-points="'+i+'" value="'+x.points+'" inputmode="numeric"></td><td><button type="button" data-wa-remove="'+i+'">×</button></td></tr>').join("");
  $("demoWaWarnings").textContent=demoWaWarnings.join(" · ");
- const valid=demoWaEntries.length>0&&demoWaEntries.length<=1000&&!demoWaWarnings.length&&demoWaEntries.every(x=>/^\d{2}$/.test(x.number)&&Number(x.number)<=99&&Number.isSafeInteger(Number(x.points))&&Number(x.points)>=1&&Number(x.points)<=1000000)&&Number.isSafeInteger(sum)&&sum<=100000000&&(demoWaDeclared===null||demoWaDeclared===sum);
+ const valid=demoWaEntries.length>0&&demoWaEntries.length<=1000&&(!demoWaWarnings.length||demoWaAiApproved)&&demoWaEntries.every(x=>/^\d{2}$/.test(x.number)&&Number(x.number)<=99&&Number.isSafeInteger(Number(x.points))&&Number(x.points)>=1&&Number(x.points)<=1000000)&&Number.isSafeInteger(sum)&&sum<=100000000&&(demoWaDeclared===null||demoWaDeclared===sum);
  $("demoWaSubmit").disabled=!valid||!$("demoMarket").value;
 }
+function renderDemoWaAi(){
+ $("demoWaAiWrap").hidden=!demoWaAiSuggestions.length;
+ $("demoWaAiRows").innerHTML=demoWaAiSuggestions.map((x,i)=>'<label style="display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #354638"><input type="checkbox" data-demo-ai-index="'+i+'" checked style="margin-top:3px"><span><b>'+esc(x.type)+' · '+esc(x.number)+' · '+Number(x.points).toLocaleString("en-IN")+' Points</b><br>'+esc(x.reason||"AI सुझाव")+'</span></label>').join("");
+}
+$("demoWaAiSuggest").addEventListener("click",async()=>{
+ const btn=$("demoWaAiSuggest");
+ if(!demoWaWarnings.length){$("demoWaAiMsg").textContent="पहले मैसेज समझें; कोई अधूरी लाइन नहीं मिली।";$("demoWaAiWrap").hidden=false;return;}
+ btn.disabled=true;$("demoWaAiMsg").textContent="Coarena AI जाँच रहा है…";$("demoWaAiWrap").hidden=false;
+ try{
+  const result=await request("/api/parser/suggest",{method:"POST",body:JSON.stringify({mode:"demo",issues:demoWaWarnings})});
+  demoWaAiSuggestions=Array.isArray(result.suggestions)?result.suggestions:[];
+  renderDemoWaAi();
+  $("demoWaAiMsg").textContent=demoWaAiSuggestions.length?demoWaAiSuggestions.length+" सुझाव मिले। सही हों तभी चुनकर जोड़ें।":"AI को कोई भरोसेमंद सुझाव नहीं मिला।";
+ }catch(e){$("demoWaAiMsg").textContent=e.message;}
+ finally{btn.disabled=false;}
+});
+$("demoWaAiAccept").addEventListener("click",()=>{
+ const chosen=[...$("demoWaAiRows").querySelectorAll("[data-demo-ai-index]:checked")].map(el=>demoWaAiSuggestions[Number(el.dataset.demoAiIndex)]).filter(Boolean);
+ if(!chosen.length){$("demoWaAiMsg").textContent="पहले कम-से-कम एक सुझाव चुनें।";return;}
+ const merged=new Map(demoWaEntries.map(x=>[x.number,{...x,points:Number(x.points)||0}]));
+ for(const item of chosen){const old=merged.get(item.number);if(old)old.points+=Number(item.points)||0;else merged.set(item.number,{number:item.number,points:Number(item.points)||0});}
+ demoWaEntries=[...merged.values()];demoWaAiSuggestions=[];demoWaAiApproved=true;renderDemoWaAi();renderDemoWa();
+ $("demoWaAiMsg").textContent=chosen.length+" AI सुझाव हिसाब में जोड़े गए। ऊपर एंट्री और Total जाँचकर ही सेव करें।";
+});
 $("demoWaParse").addEventListener("click",()=>{
- const result=parseMessage($("demoWaRaw").value);demoWaEntries=result.entries;demoWaDeclared=result.declared;demoWaWarnings=[...result.warnings];
+ const result=parseMessage($("demoWaRaw").value);demoWaEntries=result.entries;demoWaDeclared=result.declared;demoWaWarnings=[...result.warnings];demoWaAiSuggestions=[];demoWaAiApproved=false;renderDemoWaAi();
  if(demoWaEntries.length>1000)demoWaWarnings.push("Demo Play में अधिकतम 1000 entries सेव हो सकती हैं।");
  demoWaRequestId="";renderDemoWa();$("demoWaStatus").textContent=demoWaEntries.length+" entries मिलीं। हर नंबर और Points जाँचें।";
 });
