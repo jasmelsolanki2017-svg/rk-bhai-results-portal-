@@ -121,6 +121,16 @@ function parseText(raw){
    if(!/\d/.test(line))continue;
   }
   if(/^\s*(?:cc)?\s*$/i.test(line))continue;
+  // Explicit inline format: "31,18into6plt5" means straight Jodi 31/18 into 6,
+  // plus their reverse (13/81) as Palt Jodi into 5. Parse before generic P/Palt cleanup.
+  const inlinePalt=line.match(/^\\s*((?:\\d{1,2}\\s*[,.;/ ]+)*\\d{1,2})\\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\\s*(\\d+)\\s*(?:with\\s*)?(?:palat|palet|plat|plt|palti\\s*v)\\s*(\\d+)\\s*$/i);
+  if(inlinePalt){
+   const numbers=inlinePalt[1].match(/\\d{1,2}/g)||[],baseRate=Number(inlinePalt[2]),paltRate=Number(inlinePalt[3]);
+   const batch=numbers.map(number=>({type:"Jodi",number:number.padStart(2,"0")}));
+   if(batch.length&&baseRate>0&&paltRate>0){add(batch,baseRate);addPalt(batch,paltRate);lastBatch=[];}
+   else warnings.push("लाइन "+(i+1)+": Into/PLT Points सही नहीं हैं — "+original);
+   continue;
+  }
   const type=getType(line),jodaCut=/(?:^|[^a-z])jc(?:$|[^a-z])/i.test(line);
   const globalRate=line.match(/^\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\s*[:.,=_-]*\s*(\d+)\s*$/i);
   if(globalRate){const rate=Number(globalRate[1]);if(waiting.length&&rate>0)flush(rate);else warnings.push("लाइन "+(i+1)+": Into Points मिले, लेकिन नंबर नहीं मिले — "+original);continue;}
