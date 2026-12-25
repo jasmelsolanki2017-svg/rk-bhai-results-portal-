@@ -1837,9 +1837,9 @@ app.post("/api/parser/suggest", async (req, res) => {
   const mode = req.body?.mode === "demo" ? "demo" : "numberwise";
   const supplied = Array.isArray(req.body?.issues) ? req.body.issues.slice(0, 25) : [];
   const issues = supplied.map(value => String(value || "").slice(0, 500)
-    .replace(/^\\s*(?:लाइन\\s*\\d+\\s*:\\s*)?/i, "")
-    .replace(/^\\s*\\[[^\\]]+\\]\\s*[^:]{1,100}:\\s*/i, "")
-    .replace(/\\+?\\d[\\d\\s-]{7,}\\d/g, "[PHONE REDACTED]")
+    .replace(/^\s*(?:लाइन\s*\d+\s*:\s*)?/i, "")
+    .replace(/^\s*\[[^\]]+\]\s*[^:]{1,100}:\s*/i, "")
+    .replace(/\+?\d[\d\s-]{7,}\d/g, "[PHONE REDACTED]")
   ).filter(Boolean);
   if (!issues.length) return res.status(400).json({ error: "AI जाँचने के लिए कोई अधूरी लाइन नहीं मिली।" });
   if (!process.env.COARENA_API_KEY) return res.status(503).json({ error: "Coarena API Key उपलब्ध नहीं है।" });
