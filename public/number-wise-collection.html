@@ -143,6 +143,8 @@ function parseText(raw){
     // Total labels and their amounts never become play numbers.
     const totalMeta=tail.match(/^\s*(?:grand\s*)?(?:total|totel|totaal|tatal|tottal|tottel|ttl|tl|t{2,}l?)\s*[:=.,_\-\s]*[\d,]+/i);
     if(totalMeta)tail=tail.slice(totalMeta[0].length);
+    const rsMeta=tail.match(/^\s*(?:₹|Rs\.?|INR|रु\.?|रुपये|रुपए)\s*[\d,]+/i);
+    if(rsMeta)tail=tail.slice(rsMeta[0].length);
     chunks.push({numbers,points,paltPoints});
     cursor=marker.index+marker[0].length+rateMatch[0].length+(after.slice(rateMatch[0].length).length-tail.length);
    }
@@ -154,6 +156,11 @@ function parseText(raw){
     }
     lastBatch=[];continue;
    }
+  }
+  // Rs/INR after Into is a money/total annotation, never the play rate.
+  // Keep the first number after Into as Points: "... into 5 Rs 60" => into 5.
+  if(/(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)/i.test(line)){
+   line=line.replace(/\s*(?:₹|Rs\.?|\bINR\b|रु\.?|रुपये|रुपए)\s*[\d,]+/ig," ").trim();
   }
   // Explicit inline format: "31,18into6plt5" means straight Jodi 31/18 into 6,
   // plus their reverse (13/81) as Palt Jodi into 5. Parse before generic P/Palt cleanup.
