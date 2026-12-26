@@ -121,6 +121,19 @@ function parseText(raw){
    if(!/\d/.test(line))continue;
   }
   if(/^\s*(?:cc)?\s*$/i.test(line))continue;
+  // Multiple inline Into groups on one WhatsApp line:
+  // "81 82 ... 95 into 5 19 into 10 91 into 50".
+  // Each Into rate applies only to the number group immediately before it.
+  const inlineIntoGroups=[...line.matchAll(/((?:\d{1,2}[\s,.;/]+)*\d{1,2})\s*into\s*(\d+)\b/ig)];
+  if(inlineIntoGroups.length>=2 && !/\b(?:cross(?:ing)?|wj|jc)\b/i.test(line)){
+   let valid=true;
+   for(const match of inlineIntoGroups){
+    const numbers=match[1].match(/\d{1,2}/g)||[],points=Number(match[2]);
+    if(!numbers.length||!Number.isSafeInteger(points)||points<=0){valid=false;break;}
+    add(numbers.map(number=>({type:"Jodi",number:number.padStart(2,"0")})),points);
+   }
+   if(valid){lastBatch=[];continue;}
+  }
   // Explicit inline format: "31,18into6plt5" means straight Jodi 31/18 into 6,
   // plus their reverse (13/81) as Palt Jodi into 5. Parse before generic P/Palt cleanup.
   const inlinePalt=line.match(/^\s*((?:\d{1,2}\s*[,.;/ ]+)*\d{1,2})\s*(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)\s*(\d+)\s*(?:with\s*)?(?:palat|palet|plat|plt|palti\s*v)\s*(\d+)\s*$/i);
