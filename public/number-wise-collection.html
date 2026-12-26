@@ -116,7 +116,8 @@ function parseText(raw){
   // and repeated short forms (TT, TTT, TTTTT), with any number of dots/separators.
   const total=line.match(/(?<![a-z])(?:grand\s*)?(?:total(?:\s*amount)?|totel(?:\s*amount)?|totaal(?:\s*amount)?|tatal(?:\s*amount)?|tottal(?:\s*amount)?|tottel(?:\s*amount)?|ttl|tl|t{2,}l?)\s*[:=.,_\-\s]*([\d,]+)/i);
   if(total){
-   declared=Number(total[1].replace(/,/g,""));
+   // Inline Into-group totals are informational only; do not validate them against calculated points.
+   if(!/(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)/i.test(line))declared=Number(total[1].replace(/,/g,""));
    line=line.replace(total[0]," ").trim();
    if(!/\d/.test(line))continue;
   }
