@@ -122,9 +122,8 @@ function parseText(raw){
   }
   if(/^\s*(?:cc)?\s*$/i.test(line))continue;
   // Multiple inline Into groups on one WhatsApp line.
-  // After each "into", the FIRST following number is the rate (5, 50, 400, 500, etc.).
-  // Any later numbers are accumulated for the next "into" group.
-  // Example: A into 5 19 into 10 91 into 50 => A@5, 19@10, 91@50.
+  // The first number after Into is the rate; subsequent numbers belong to the next group.
+  // Total <amount> is metadata. P5 / Palt10 applies a reverse-Jodi rate to the prior group.
   const intoMarkers=[...line.matchAll(/(?:i+n+t+[oiu]+|i+t+o+|e+t+o+|o+t+o+t+)/ig)];
   if(intoMarkers.length>=2 && !/\b(?:cross(?:ing)?|wj|jc)\b/i.test(line)){
    const chunks=[];let cursor=0;
@@ -136,11 +135,22 @@ function parseText(raw){
     if(!rateMatch){chunks.length=0;break;}
     const points=Number(rateMatch[1]);
     if(!Number.isSafeInteger(points)||points<=0){chunks.length=0;break;}
-    chunks.push({numbers,points});
-    cursor=marker.index+marker[0].length+rateMatch[0].length;
+    let tail=after.slice(rateMatch[0].length);
+    let paltPoints=0;
+    const paltMeta=tail.match(/^\s*(?:palt|palat|palet|plat|plt|p)\s*[:=]?\s*(\d+)\b/i);
+    if(paltMeta){paltPoints=Number(paltMeta[1]);tail=tail.slice(paltMeta[0].length);}
+    // Total labels and their amounts never become play numbers.
+    const totalMeta=tail.match(/^\s*(?:grand\s*)?(?:total|totel|totaal|tatal|tottal|tottel|ttl|tl|t{2,}l?)\s*[:=.,_\-\s]*[\d,]+/i);
+    if(totalMeta)tail=tail.slice(totalMeta[0].length);
+    chunks.push({numbers,points,paltPoints});
+    cursor=marker.index+marker[0].length+rateMatch[0].length+(after.slice(rateMatch[0].length).length-tail.length);
    }
    if(chunks.length===intoMarkers.length && chunks.every(x=>x.numbers.length)){
-    for(const chunk of chunks)add(chunk.numbers.map(number=>({type:"Jodi",number:number.padStart(2,"0")})),chunk.points);
+    for(const chunk of chunks){
+     const batch=chunk.numbers.map(number=>({type:"Jodi",number:number.padStart(2,"0")}));
+     add(batch,chunk.points);
+     if(chunk.paltPoints>0)addPalt(batch,chunk.paltPoints);
+    }
     lastBatch=[];continue;
    }
   }
