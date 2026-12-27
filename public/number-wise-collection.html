@@ -270,7 +270,7 @@ function parseText(raw){
   // Parse this before the legacy pair parser so it does not silently drop earlier numbers.
   // Dot-separated numbers with a shared bracket rate: "06.60 (50)".
   // WhatsApp may append chat words after the bracket; only parse the number/rate prefix.
-  const dotParenGroup=line.match(/^\s*((?:\d{1,2}\s*[.,]\s*)+\d{1,2})\s*\\(\s*(\d+)\s*\\)(?:\s+.*)?$/);
+  const dotParenGroup=line.match(/^\s*((?:\d{1,2}\s*[.,]\s*)+\d{1,2})\s*\(\s*(\d+)\s*\)(?:\s+.*)?$/);
   if(dotParenGroup){
    const tokens=dotParenGroup[1].match(/\d{1,2}/g)||[],points=Number(dotParenGroup[2]);
    if(tokens.length&&points>0){
