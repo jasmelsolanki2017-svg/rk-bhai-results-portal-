@@ -1,6 +1,35 @@
 const $=s=>document.querySelector(s);
 const statusBox=$("#bulkStatus"),previewBox=$("#bulkPreview"),importButton=$("#importBulk");
 let prepared=[];
+async function loadBulkCities(){
+ const select=$("#bulkTitle");
+ select.innerHTML='<option value="">शहर / मार्केट लोड हो रहे हैं…</option>';
+ try{
+  const [cityResponse,summaryResponse]=await Promise.all([
+   fetch("/api/admin/cities",{credentials:"same-origin",signal:AbortSignal.timeout(12000)}),
+   fetch("/api/admin/results?summary=1",{credentials:"same-origin",signal:AbortSignal.timeout(12000)})
+  ]);
+  if(!cityResponse.ok||!summaryResponse.ok)throw new Error("City list लोड नहीं हुई। Admin में login करके पेज दोबारा खोलें।");
+  const cities=await cityResponse.json(),summary=await summaryResponse.json();
+  const names=new Map();
+  (cities||[]).filter(city=>city.status==="approved").forEach(city=>{
+   const name=String(city.cityName||"").trim().replace(/\\s+/g," ");
+   if(name)names.set(name.toLocaleLowerCase("en"),name);
+  });
+  (summary.cityStats||[]).forEach(item=>{
+   const name=String(item.title||"").trim().replace(/\\s+/g," ");
+   if(name&&!names.has(name.toLocaleLowerCase("en")))names.set(name.toLocaleLowerCase("en"),name);
+  });
+  const ordered=[...names.values()].sort((a,b)=>a.localeCompare(b,"hi"));
+  select.innerHTML='<option value="">शहर / मार्केट चुनें</option>'+ordered.map(name=>'<option value="'+name.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")+'">'+name.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")+'</option>').join("");
+  if(!ordered.length)select.innerHTML='<option value="">कोई Approved City नहीं मिली</option>';
+ }catch(error){
+  select.innerHTML='<option value="">City list लोड नहीं हुई</option>';
+  statusBox.textContent=error.message;
+  statusBox.className="bulk-status bulk-warning";
+ }
+}
+loadBulkCities();
 function parseNumbers(){return $("#bulkNumbers").value.trim().split(/[\s,;]+/).filter(Boolean);}
 function buildPreview(){
  const title=$("#bulkTitle").value.trim(),month=$("#bulkMonth").value,values=parseNumbers();
