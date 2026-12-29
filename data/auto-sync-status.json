@@ -6,7 +6,7 @@
   "sourceDiagnostics": [
     {
       "pass": "first_check",
-      "url": "https://sattafree.com/",
+      "url": "https://satta-king-gali.com/",
       "status": 200,
       "result": "dated_values_found",
       "marketsFound": [
@@ -29,24 +29,7 @@
     },
     {
       "pass": "first_check",
-      "url": "https://satta-king-gali.com/",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Gali"
-      ],
-      "marketValues": {
-        "Gali": "10"
-      },
-      "marketParsers": {
-        "Gali": "exact_date_monthly_chart"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://galidisawer.com/",
+      "url": "https://sattafree.com/",
       "status": 200,
       "result": "dated_values_found",
       "marketsFound": [
@@ -73,7 +56,7 @@
       "aiReason": "coarena_http_429",
       "aiMarketsFound": [],
       "aiMarketValues": {},
-      "detail": "{\"error\":{\"message\":\"Today's free usage is used up. It resets at 00:00 UTC, in 23 min. A smaller max_tokens may still fit today. Add credits to use every model with no daily free limit: https://coaren"
+      "detail": "{\"error\":{\"message\":\"Today's free usage is used up. It resets at 00:00 UTC, in 21 min. A smaller max_tokens may still fit today. Add credits to use every model with no daily free limit: https://coaren"
     },
     {
       "pass": "first_check",
@@ -88,6 +71,23 @@
       },
       "marketParsers": {
         "Gali": "same_row_explicit_today_yesterday_table"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://galidisawer.com/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Gali"
+      ],
+      "marketValues": {
+        "Gali": "10"
+      },
+      "marketParsers": {
+        "Gali": "exact_date_monthly_chart"
       },
       "ambiguousValues": [],
       "parser": "exact_date_monthly_chart_or_same_row_dated_table"
@@ -121,7 +121,7 @@
       "aiReason": "coarena_http_429",
       "aiMarketsFound": [],
       "aiMarketValues": {},
-      "detail": "{\"error\":{\"message\":\"Today's free usage is used up. It resets at 00:00 UTC, in 23 min. A smaller max_tokens may still fit today. Add credits to use every model with no daily free limit: https://coaren"
+      "detail": "{\"error\":{\"message\":\"Today's free usage is used up. It resets at 00:00 UTC, in 21 min. A smaller max_tokens may still fit today. Add credits to use every model with no daily free limit: https://coaren"
     },
     {
       "pass": "first_check",
@@ -139,6 +139,17 @@
       },
       "ambiguousValues": [],
       "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
+      "status": 200,
+      "result": "no_values",
+      "marketsFound": [],
+      "marketValues": {},
+      "marketParsers": {},
+      "ambiguousValues": [],
+      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
@@ -167,14 +178,20 @@
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
+      "url": "https://www.realsattaking.com/",
       "status": 200,
-      "result": "no_values",
-      "marketsFound": [],
-      "marketValues": {},
-      "marketParsers": {},
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Gali"
+      ],
+      "marketValues": {
+        "Gali": "10"
+      },
+      "marketParsers": {
+        "Gali": "exact_date_monthly_chart"
+      },
       "ambiguousValues": [],
-      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
@@ -197,23 +214,6 @@
     },
     {
       "pass": "first_check",
-      "url": "https://www.faridabadlucky.com/chart/new-disawar/2026-12",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Gali"
-      ],
-      "marketValues": {
-        "Gali": "10"
-      },
-      "marketParsers": {
-        "Gali": "exact_date_monthly_chart"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
       "url": "https://www.delhilucky.com/chart/new-disawar/2026-12?lang=hi",
       "status": 200,
       "result": "dated_values_found",
@@ -231,7 +231,7 @@
     },
     {
       "pass": "first_check",
-      "url": "https://www.realsattaking.com/",
+      "url": "https://www.faridabadlucky.com/chart/new-disawar/2026-12",
       "status": 200,
       "result": "dated_values_found",
       "marketsFound": [
@@ -283,34 +283,6 @@
     {
       "pass": "first_check",
       "url": "https://1xsatta.today/record-chart/faridabad/",
-      "status": 200,
-      "result": "no_values",
-      "marketsFound": [],
-      "marketValues": {},
-      "marketParsers": {},
-      "ambiguousValues": [],
-      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/gali/",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Gali"
-      ],
-      "marketValues": {
-        "Gali": "10"
-      },
-      "marketParsers": {
-        "Gali": "dedicated_yearly_month_grid"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/ghaziabad/",
       "status": 200,
       "result": "no_values",
       "marketsFound": [],
@@ -476,6 +448,34 @@
     },
     {
       "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/ghaziabad/",
+      "status": 200,
+      "result": "no_values",
+      "marketsFound": [],
+      "marketValues": {},
+      "marketParsers": {},
+      "ambiguousValues": [],
+      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/gali/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Gali"
+      ],
+      "marketValues": {
+        "Gali": "10"
+      },
+      "marketParsers": {
+        "Gali": "dedicated_yearly_month_grid"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
       "url": "https://1xsatta.today/record-chart/disawar/",
       "result": "deepseek_fallback",
       "aiProvider": "coarena",
@@ -486,7 +486,7 @@
       "aiReason": "coarena_http_429",
       "aiMarketsFound": [],
       "aiMarketValues": {},
-      "detail": "{\"error\":{\"message\":\"Today's free usage is used up. It resets at 00:00 UTC, in 23 min. A smaller max_tokens may still fit today. Add credits to use every model with no daily free limit: https://coaren"
+      "detail": "{\"error\":{\"message\":\"Today's free usage is used up. It resets at 00:00 UTC, in 21 min. A smaller max_tokens may still fit today. Add credits to use every model with no daily free limit: https://coaren"
     },
     {
       "pass": "first_check",
@@ -514,5 +514,5 @@
   },
   "attempts": 20,
   "httpStatus": 200,
-  "checkedAt": "2026-12-29T23:37:38.790Z"
+  "checkedAt": "2026-12-29T23:39:49.774Z"
 }
