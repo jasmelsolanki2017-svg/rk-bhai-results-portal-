@@ -63,6 +63,8 @@ app.use((req, res, next) => {
 // Allow the GitHub Pages public frontend (and the earlier Firebase preview) to read only public GET APIs.
 const publicFrontendOrigins = new Set([
   "https://jasmelsolanki2017-svg.github.io",
+  "https://result-update.online",
+  "https://www.result-update.online",
   "https://rk-bhai-results-portal.web.app",
   "https://rk-bhai-results-portal.firebaseapp.com"
 ]);
