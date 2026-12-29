@@ -35,6 +35,23 @@
     },
     {
       "pass": "first_check",
+      "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Shree Ganesh"
+      ],
+      "marketValues": {
+        "Shree Ganesh": "54"
+      },
+      "marketParsers": {
+        "Shree Ganesh": "date_result_history_table"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
       "url": "https://sattafree.com/",
       "status": 200,
       "result": "dated_values_found",
@@ -64,24 +81,7 @@
     },
     {
       "pass": "first_check",
-      "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Shree Ganesh"
-      ],
-      "marketValues": {
-        "Shree Ganesh": "54"
-      },
-      "marketParsers": {
-        "Shree Ganesh": "date_result_history_table"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://galidisawer.com/",
+      "url": "https://satta-king-gali.com/",
       "status": 200,
       "result": "dated_values_found",
       "marketsFound": [
@@ -110,7 +110,7 @@
     },
     {
       "pass": "first_check",
-      "url": "https://satta-king-gali.com/",
+      "url": "https://galidisawer.com/",
       "status": 200,
       "result": "dated_values_found",
       "marketsFound": [
@@ -175,15 +175,32 @@
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/gali/",
+      "url": "https://1xsatta.today/record-chart/ghaziabad/",
       "status": 200,
       "result": "date_not_recognized"
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/ghaziabad/",
+      "url": "https://www.realsattaking.com/",
       "status": 200,
-      "result": "date_not_recognized"
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Disawar",
+        "Ghaziabad",
+        "Gali"
+      ],
+      "marketValues": {
+        "Disawar": "82",
+        "Ghaziabad": "12",
+        "Gali": "80"
+      },
+      "marketParsers": {
+        "Disawar": "exact_date_monthly_chart",
+        "Ghaziabad": "exact_date_monthly_chart",
+        "Gali": "exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
@@ -233,26 +250,9 @@
     },
     {
       "pass": "first_check",
-      "url": "https://www.realsattaking.com/",
+      "url": "https://1xsatta.today/record-chart/gali/",
       "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Disawar",
-        "Ghaziabad",
-        "Gali"
-      ],
-      "marketValues": {
-        "Disawar": "82",
-        "Ghaziabad": "12",
-        "Gali": "80"
-      },
-      "marketParsers": {
-        "Disawar": "exact_date_monthly_chart",
-        "Ghaziabad": "exact_date_monthly_chart",
-        "Gali": "exact_date_monthly_chart"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+      "result": "date_not_recognized"
     },
     {
       "pass": "first_check",
@@ -549,5 +549,5 @@
   },
   "attempts": 20,
   "httpStatus": 200,
-  "checkedAt": "2026-12-29T14:43:27.509Z"
+  "checkedAt": "2026-12-29T14:46:22.450Z"
 }
