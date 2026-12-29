@@ -3,6 +3,7 @@ const msg=$("#msg");
 let allRows=[];
 let adminSummary={recentRows:[],cityStats:[]};
 let cityNames=[];
+let registeredCityNames=[];
 let superuserCityNames=new Set();
 let hiddenCityNames=new Set();
 let selectedMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1);
@@ -212,11 +213,16 @@ async function refresh(){
   selectedMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   // Start the month chart immediately; the larger all-results request must
   // never block the chart from appearing.
-  const hiddenTask = api("/api/admin/users", {signal:AbortSignal.timeout(12000)}).then(users=>{
+  const hiddenTask = Promise.all([
+    api("/api/admin/users", {signal:AbortSignal.timeout(12000)}),
+    api("/api/admin/cities", {signal:AbortSignal.timeout(12000)})
+  ]).then(([users,cities])=>{
     hiddenCityNames = new Set((users||[]).flatMap(user=>user.cities||[]).filter(city=>city.status==="hidden").map(city=>String(city.name||"").trim()).filter(Boolean));
+    // Approved City records are the master source for every Admin city picker.
+    registeredCityNames = [...new Set((cities||[]).filter(city=>city.status==="approved").map(city=>canonicalMarketName(city.cityName)).filter(Boolean))];
     // Prioritize cities assigned to Superuser accounts in the Record Management picker.
     superuserCityNames = new Set((users||[]).flatMap(user=>(user.cities||[]).filter(city=>city.status==="approved").map(city=>canonicalMarketName(city.name))).filter(Boolean).map(name=>name.toLocaleLowerCase("en")));
-  }).catch(error=>{ console.warn("Hidden city status could not be loaded:",error.message); hiddenCityNames=new Set(); });
+  }).catch(error=>{ console.warn("Admin city registry could not be loaded:",error.message); registeredCityNames=[]; hiddenCityNames=new Set(); });
   const monthTask = hiddenTask.then(()=>loadMonth());
   try {
     const summaryTask = api("/api/admin/results?summary=1", {signal:AbortSignal.timeout(15000)});
@@ -360,6 +366,8 @@ function renderCityLinks(){
  const stats=Array.isArray(adminSummary.cityStats)?adminSummary.cityStats:[];
  const counts=new Map();
  stats.forEach(x=>{const name=canonicalMarketName(x.title);if(name&&!hiddenCityNames.has(String(x.title||"").trim()))counts.set(name,(counts.get(name)||0)+(Number(x.count)||0));});
+ // Include every approved City even before its first result is entered.
+ registeredCityNames.forEach(value=>{const name=canonicalMarketName(value);if(name&&!hiddenCityNames.has(name)&&!counts.has(name))counts.set(name,0);});
  const cities=[...counts.keys()].sort((a,b)=>{const ac=/chandigarh/i.test(a),bc=/chandigarh/i.test(b);return ac!==bc?(ac?1:-1):a.localeCompare(b,"hi");}); cityNames=cities;
  $("#cityLinks").innerHTML=cities.map(city=>"<a class=\"city-link\" href=\"/city.html?name="+encodeURIComponent(city)+"\"><strong>"+esc(city)+"</strong><span>"+(counts.get(city)||0)+" रिकॉर्ड</span></a>").join("")||"<p class=\"muted\">अभी कोई शहर/मार्केट रिकॉर्ड नहीं है।</p>";
 }
