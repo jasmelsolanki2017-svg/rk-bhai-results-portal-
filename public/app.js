@@ -98,7 +98,7 @@ function loadPublicJson(path){
 }
 async function getJson(url){
   // GitHub Pages downloads only the requested month or the small recent-results file.
-  if(location.hostname.endsWith("github.io")&&(url.startsWith("/api/results")||url.startsWith("/api/public/cities"))){
+  if((location.hostname.endsWith("github.io")||location.hostname==="result-update.online"||location.hostname==="www.result-update.online")&&(url.startsWith("/api/results")||url.startsWith("/api/public/cities"))){
     try{
       if(url.startsWith("/api/public/cities")){
         const snapshot=await loadPublicJson("data/public-cities.json");
