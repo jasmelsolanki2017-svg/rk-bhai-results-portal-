@@ -223,7 +223,7 @@ function parseText(raw){
   // WhatsApp grouped Jodi format: every 1-2 digit number before a trailing (Points)
   // shares that rate. Accept spaces, commas, dots, slashes and trailing punctuation.
   // Examples: "36 63 83 38 (50)" and "35, 53 16 61 66 (100)."
-  const trailingRateGroup=line.match(/^\s*((?:\d{1,2}[\s,.;/=_-]+)*\d{1,2})\s*\(\s*(\d+)\s*\)\s*[.,;]*\s*$/);
+  const trailingRateGroup=line.match(/^\s*((?:\d{1,2}[\s,.;/=_-]+)*\d{1,2})[.,;]*\s*\(\s*(\d+)\s*\)\s*[.,;]*\s*$/);
   if(trailingRateGroup){
    const points=Number(trailingRateGroup[2]);
    const numbers=trailingRateGroup[1].match(/\d{1,2}/g)||[];
