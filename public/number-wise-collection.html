@@ -220,6 +220,18 @@ function parseText(raw){
    else warnings.push("लाइन "+(i+1)+": Crossing के Points सही नहीं हैं — "+original);
    continue;
   }
+  // WhatsApp grouped Jodi format: every 1-2 digit number before a trailing (Points)
+  // shares that rate. Accept spaces, commas, dots, slashes and trailing punctuation.
+  // Examples: "36 63 83 38 (50)" and "35, 53 16 61 66 (100)."
+  const trailingRateGroup=line.match(/^\\s*((?:\\d{1,2}[\\s,.;/=_-]+)*\\d{1,2})\\s*\\(\\s*(\\d+)\\s*\\)\\s*[.,;]*\\s*$/);
+  if(trailingRateGroup){
+   const points=Number(trailingRateGroup[2]);
+   const numbers=trailingRateGroup[1].match(/\\d{1,2}/g)||[];
+   const batch=numbers.map(number=>({type:"Jodi",number:number.padStart(2,"0")}));
+   if(batch.length&&points>0){add(batch,points);lastBatch=batch.slice();}
+   else warnings.push("लाइन "+(i+1)+": नंबर या Points सही नहीं हैं — "+original);
+   continue;
+  }
   // Inline bracket groups: 10(200) 57 60 65 70 01(20) 18 81(25).
   // A bracketed number gets its own rate; numbers after it inherit the next bracket's rate.
   const inlineBracket=/^\s*\d{1,2}\s*\(\s*\d+\s*\)?(?:[\s,.;:=_-]+\d{1,2}(?:\s*\(\s*\d+\s*\)?)?)*\s*$/;
