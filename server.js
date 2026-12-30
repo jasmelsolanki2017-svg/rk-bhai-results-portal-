@@ -1722,8 +1722,9 @@ app.post("/api/admin/logout", adminOnly, async (req, res) => {
 app.get("/api/public/cities", async (req, res) => {
   // Include approved city records and legacy/global published result titles.
   // A city hidden/rejected by admin is not reintroduced from its linked results.
-  const [approved, globalTitles] = await Promise.all([
+  const [approved, hiddenCities, globalTitles] = await Promise.all([
     City.find({ status: "approved" }).select("cityName expectedTime").lean(),
+    City.find({ status: { $in: ["hidden", "rejected"] } }).select("cityName").lean(),
     Result.distinct("title", {
       published: true, deleted: { $ne: true },
       $or: [{ ownerUserId: null }, { ownerUserId: { $exists: false } }]
@@ -1735,6 +1736,9 @@ app.get("/api/public/cities", async (req, res) => {
     const key = name.toLocaleLowerCase("en");
     return key === "metro" || key === "metro city" ? "Metro City" : name;
   };
+  const cityKey = value => canonicalMarketName(value).toLocaleLowerCase("en");
+  const approvedKeys = new Set(approved.map(city => cityKey(city.cityName)));
+  const hiddenKeys = new Set(hiddenCities.map(city => cityKey(city.cityName)).filter(key => key && !approvedKeys.has(key)));
   for (const c of approved) {
     const cityName = canonicalMarketName(c.cityName);
     const key = cityName.toLocaleLowerCase("en");
@@ -1744,7 +1748,7 @@ app.get("/api/public/cities", async (req, res) => {
   for (const title of globalTitles) {
     const cityName = canonicalMarketName(title);
     const key = cityName.toLocaleLowerCase("en");
-    if (key && !byName.has(key)) byName.set(key, { cityName, expectedTime: ["ganganagar city", "ganganagar"].includes(key) ? "20:20" : "", active: false });
+    if (key && !hiddenKeys.has(key) && !byName.has(key)) byName.set(key, { cityName, expectedTime: ["ganganagar city", "ganganagar"].includes(key) ? "20:20" : "", active: false });
   }
   res.setHeader("Cache-Control", "no-store");
   res.json([...byName.values()].sort((a,b) => a.cityName.localeCompare(b.cityName)));
