@@ -371,11 +371,15 @@ function renderCityLinks(){
  const cities=[...counts.keys()].sort((a,b)=>{const ac=/chandigarh/i.test(a),bc=/chandigarh/i.test(b);return ac!==bc?(ac?1:-1):a.localeCompare(b,"hi");}); cityNames=cities;
  $("#cityLinks").innerHTML=cities.map(city=>"<a class=\"city-link\" href=\"/city.html?name="+encodeURIComponent(city)+"\"><strong>"+esc(city)+"</strong><span>"+(counts.get(city)||0)+" रिकॉर्ड</span></a>").join("")||"<p class=\"muted\">अभी कोई शहर/मार्केट रिकॉर्ड नहीं है।</p>";
 }
+function isHiddenCityName(value){
+ const key=canonicalMarketName(value).toLocaleLowerCase("en").replace(/\\s+/g," ").trim();
+ return [...hiddenCityNames].some(name=>canonicalMarketName(name).toLocaleLowerCase("en").replace(/\\s+/g," ").trim()===key);
+}
 function populateAdminChartCityFilter(rows){
  const select=$("#chartCity");if(!select)return;const current=select.value;
- const names=[...new Set([...rows.map(r=>String(r.title||"").trim()),...cityNames])].filter(Boolean).sort((a,b)=>a.localeCompare(b,"hi"));
+ const names=[...new Set([...rows.map(r=>String(r.title||"").trim()),...cityNames])].filter(name=>name&&!isHiddenCityName(name)).sort((a,b)=>a.localeCompare(b,"hi"));
  select.innerHTML='<option value="">सभी शहर / मार्केट</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join("");
- if(names.includes(current))select.value=current;
+ if(names.includes(current))select.value=current;else select.value="";
 }
 async function loadMonth(){
  const key=monthKey(selectedMonth);$("#monthLabel").textContent=selectedMonth.toLocaleDateString("hi-IN",{month:"long",year:"numeric"});
@@ -387,14 +391,14 @@ async function loadMonth(){
 }
 function renderMonthChart(rows,month){
  const chartCity=$("#chartCity"),historyDate=$("#historyDate");
- // The per-user hidden-city setting must not hide market columns from the admin history chart.
- // Merge names case-insensitively so Metro City cannot appear twice
- // when result records and the approved-city list use different capitalization.
+ // Hidden cities must stay out of the admin history chart too.
+ // Merge names case-insensitively so Metro City cannot appear twice.
   const titleMap=new Map();
  [...rows.map(r=>r.title),...cityNames].forEach(value=>{
   const name=canonicalMarketName(value);
-  if(name&&!titleMap.has(name.toLocaleLowerCase("en")))titleMap.set(name.toLocaleLowerCase("en"),name);
+  if(name&&!isHiddenCityName(name)&&!titleMap.has(name.toLocaleLowerCase("en")))titleMap.set(name.toLocaleLowerCase("en"),name);
  });
+ rows=rows.filter(row=>!isHiddenCityName(row.title));
  let titles=[...titleMap.values()];
  if(chartCity?.value){
   const selectedKey=canonicalMarketName(chartCity.value).toLocaleLowerCase("en");
