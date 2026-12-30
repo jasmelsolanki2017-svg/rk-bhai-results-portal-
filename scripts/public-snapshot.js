@@ -12,8 +12,16 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
     ...options,
     headers: { ...headers, ...(options.headers || {}) }
   });
-  const approvedCities = await City.find({ status: "approved" })
-    .select("cityName expectedTime").sort({ cityName: 1 }).lean();
+  const [approvedCities, hiddenCities] = await Promise.all([
+    City.find({ status: "approved" }).select("cityName expectedTime").sort({ cityName: 1 }).lean(),
+    City.find({ status: { $in: ["hidden", "rejected"] } }).select("cityName").lean()
+  ]);
+  const cityKey = value => {
+    const key = String(value || "").trim().replace(/\\s+/g, " ").toLocaleLowerCase("en");
+    return key === "metro" || key === "metro city" ? "metro city" : key;
+  };
+  const approvedCityKeys = new Set(approvedCities.map(city => cityKey(city.cityName)));
+  const hiddenCityKeys = new Set(hiddenCities.map(city => cityKey(city.cityName)).filter(key => key && !approvedCityKeys.has(key)));
   const approvedCityIds = approvedCities.map(city => city._id);
   const filter = {
     published: true,
@@ -33,6 +41,8 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
   } else {
     rows = await Result.find(filter).select(projection).sort({ resultDate: -1, title: 1 }).limit(20000).lean();
   }
+  // Keep historical records intact in the database, but never publish hidden/rejected cities.
+  rows = rows.filter(row => !hiddenCityKeys.has(cityKey(row.title)));
   const results = rows.map(row => ({
     _id: String(row._id),
     title: row.title,
@@ -52,8 +62,8 @@ async function syncPublicSnapshots({ Result, City, token, repo, branch = "public
   }
   const resultTitles = partialMonths ? await Result.distinct("title", filter) : rows.map(row => row.title);
   for (const title of resultTitles) {
-    const key = String(title || "").trim().toLocaleLowerCase("en");
-    if (key && !cityMap.has(key)) cityMap.set(key, { cityName: String(title).trim(), expectedTime: "" });
+    const key = cityKey(title);
+    if (key && !hiddenCityKeys.has(key) && !cityMap.has(key)) cityMap.set(key, { cityName: String(title).trim(), expectedTime: "" });
   }
   const cities = [...cityMap.values()].sort((a, b) => a.cityName.localeCompare(b.cityName));
 
