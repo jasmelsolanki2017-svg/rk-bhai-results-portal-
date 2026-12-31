@@ -6,6 +6,17 @@
   "sourceDiagnostics": [
     {
       "pass": "first_check",
+      "url": "https://kingsofsatta.com/",
+      "status": 200,
+      "result": "no_values",
+      "marketsFound": [],
+      "marketValues": {},
+      "marketParsers": {},
+      "ambiguousValues": [],
+      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
       "url": "https://sattafree.com/",
       "status": 200,
       "result": "no_values",
@@ -17,7 +28,7 @@
     },
     {
       "pass": "first_check",
-      "url": "https://kingsofsatta.com/",
+      "url": "https://galidisawer.com/",
       "status": 200,
       "result": "no_values",
       "marketsFound": [],
@@ -31,17 +42,6 @@
       "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
       "status": 200,
       "result": "date_not_recognized"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://galidisawer.com/",
-      "status": 200,
-      "result": "no_values",
-      "marketsFound": [],
-      "marketValues": {},
-      "marketParsers": {},
-      "ambiguousValues": [],
-      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
@@ -66,7 +66,7 @@
       "aiReason": "coarena_http_429",
       "aiMarketsFound": [],
       "aiMarketValues": {},
-      "detail": "{\"error\":{\"message\":\"Today's free usage is used up. It resets at 00:00 UTC, in 4 h 39 min. A smaller max_tokens may still fit today. Add credits to use every model with no daily free limit: https://co"
+      "detail": "{\"error\":{\"message\":\"Today's free usage is used up. It resets at 00:00 UTC, in 4 h 38 min. A smaller max_tokens may still fit today. Add credits to use every model with no daily free limit: https://co"
     },
     {
       "pass": "first_check",
@@ -123,12 +123,6 @@
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/faridabad/",
-      "status": 200,
-      "result": "date_not_recognized"
-    },
-    {
-      "pass": "first_check",
       "url": "https://1xsatta.today/record-chart/ghaziabad/",
       "status": 200,
       "result": "date_not_recognized"
@@ -136,6 +130,12 @@
     {
       "pass": "first_check",
       "url": "https://1xsatta.today/record-chart/shri-ganesh/",
+      "status": 200,
+      "result": "date_not_recognized"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/faridabad/",
       "status": 200,
       "result": "date_not_recognized"
     },
@@ -163,7 +163,7 @@
     },
     {
       "pass": "first_check",
-      "url": "https://www.delhilucky.com/chart/new-disawar/2027-01?lang=hi",
+      "url": "https://satta-fast.com/satta-king-chart-january-2027",
       "status": 200,
       "result": "no_values",
       "marketsFound": [],
@@ -174,7 +174,7 @@
     },
     {
       "pass": "first_check",
-      "url": "https://satta-fast.com/satta-king-chart-january-2027",
+      "url": "https://www.delhilucky.com/chart/new-disawar/2027-01?lang=hi",
       "status": 200,
       "result": "no_values",
       "marketsFound": [],
@@ -201,21 +201,7 @@
       "market": "Disawar",
       "targetDate": "2027-01-01",
       "parsedValue": null,
-      "trace": [
-        {
-          "market": "DISAWAR",
-          "targetDate": "2027-01-01",
-          "selectedColumn": "TODAY",
-          "selectedValue": null,
-          "rowCells": [
-            "DISAWAR",
-            "05 05 AM",
-            "RECORD CHART",
-            "48",
-            ""
-          ]
-        }
-      ]
+      "trace": []
     },
     {
       "pass": "first_check",
@@ -224,21 +210,7 @@
       "market": "Faridabad",
       "targetDate": "2027-01-01",
       "parsedValue": null,
-      "trace": [
-        {
-          "market": "FARIDABAD",
-          "targetDate": "2027-01-01",
-          "selectedColumn": "TODAY",
-          "selectedValue": null,
-          "rowCells": [
-            "FARIDABAD",
-            "06 00 PM",
-            "RECORD CHART",
-            "",
-            ""
-          ]
-        }
-      ]
+      "trace": []
     },
     {
       "pass": "first_check",
@@ -247,21 +219,7 @@
       "market": "Ghaziabad",
       "targetDate": "2027-01-01",
       "parsedValue": null,
-      "trace": [
-        {
-          "market": "GHAZIABAD",
-          "targetDate": "2027-01-01",
-          "selectedColumn": "TODAY",
-          "selectedValue": null,
-          "rowCells": [
-            "GHAZIABAD",
-            "08 30 PM",
-            "RECORD CHART",
-            "",
-            ""
-          ]
-        }
-      ]
+      "trace": []
     },
     {
       "pass": "first_check",
@@ -270,21 +228,7 @@
       "market": "Gali",
       "targetDate": "2026-12-31",
       "parsedValue": null,
-      "trace": [
-        {
-          "market": "GALI",
-          "targetDate": "2026-12-31",
-          "selectedColumn": "YESTERDAY",
-          "selectedValue": null,
-          "rowCells": [
-            "GALI",
-            "11 30 PM",
-            "RECORD CHART",
-            "",
-            ""
-          ]
-        }
-      ]
+      "trace": []
     },
     {
       "pass": "first_check",
@@ -293,21 +237,7 @@
       "market": "Delhi Bazar",
       "targetDate": "2027-01-01",
       "parsedValue": null,
-      "trace": [
-        {
-          "market": "DELHI BAZAR",
-          "targetDate": "2027-01-01",
-          "selectedColumn": "TODAY",
-          "selectedValue": null,
-          "rowCells": [
-            "DELHI BAZAR",
-            "03 00 PM",
-            "RECORD CHART",
-            "",
-            ""
-          ]
-        }
-      ]
+      "trace": []
     },
     {
       "pass": "first_check",
@@ -316,21 +246,7 @@
       "market": "Shree Ganesh",
       "targetDate": "2027-01-01",
       "parsedValue": null,
-      "trace": [
-        {
-          "market": "SHRI GANESH",
-          "targetDate": "2027-01-01",
-          "selectedColumn": "TODAY",
-          "selectedValue": null,
-          "rowCells": [
-            "SHRI GANESH",
-            "04 30 PM",
-            "RECORD CHART",
-            "",
-            ""
-          ]
-        }
-      ]
+      "trace": []
     },
     {
       "pass": "first_check",
@@ -374,5 +290,5 @@
   },
   "attempts": 20,
   "httpStatus": 200,
-  "checkedAt": "2026-12-31T19:21:09.802Z"
+  "checkedAt": "2026-12-31T19:22:54.786Z"
 }
