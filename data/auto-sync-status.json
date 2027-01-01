@@ -6,26 +6,6 @@
   "sourceDiagnostics": [
     {
       "pass": "first_check",
-      "url": "https://sattafree.com/",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Faridabad",
-        "Shree Ganesh"
-      ],
-      "marketValues": {
-        "Faridabad": "95",
-        "Shree Ganesh": "12"
-      },
-      "marketParsers": {
-        "Faridabad": "exact_date_monthly_chart",
-        "Shree Ganesh": "exact_date_monthly_chart"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
       "url": "https://galidisawer.com/",
       "status": 200,
       "result": "dated_values_found",
@@ -42,6 +22,26 @@
       "marketParsers": {
         "Faridabad": "exact_date_monthly_chart",
         "Delhi Bazar": "exact_date_monthly_chart",
+        "Shree Ganesh": "exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://sattafree.com/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Faridabad",
+        "Shree Ganesh"
+      ],
+      "marketValues": {
+        "Faridabad": "95",
+        "Shree Ganesh": "12"
+      },
+      "marketParsers": {
+        "Faridabad": "exact_date_monthly_chart",
         "Shree Ganesh": "exact_date_monthly_chart"
       },
       "ambiguousValues": [],
@@ -99,7 +99,7 @@
       "aiReason": "coarena_http_429",
       "aiMarketsFound": [],
       "aiMarketValues": {},
-      "detail": "{\"error\":{\"message\":\"Today's free usage is used up. It resets at 00:00 UTC, in 10 h 34 min. A smaller max_tokens may still fit today. Add credits to use every model with no daily free limit: https://c"
+      "detail": "{\"error\":{\"message\":\"Today's free usage is used up. It resets at 00:00 UTC, in 10 h 31 min. A smaller max_tokens may still fit today. Add credits to use every model with no daily free limit: https://c"
     },
     {
       "pass": "first_check",
@@ -141,7 +141,7 @@
       "aiReason": "coarena_http_429",
       "aiMarketsFound": [],
       "aiMarketValues": {},
-      "detail": "{\"error\":{\"message\":\"Today's free usage is used up. It resets at 00:00 UTC, in 10 h 34 min. A smaller max_tokens may still fit today. Add credits to use every model with no daily free limit: https://c"
+      "detail": "{\"error\":{\"message\":\"Today's free usage is used up. It resets at 00:00 UTC, in 10 h 31 min. A smaller max_tokens may still fit today. Add credits to use every model with no daily free limit: https://c"
     },
     {
       "pass": "first_check",
@@ -157,6 +157,12 @@
     {
       "pass": "first_check",
       "url": "https://sattaking.live/game/gali/2027-01/",
+      "status": 200,
+      "result": "date_not_recognized"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/disawar/",
       "status": 200,
       "result": "date_not_recognized"
     },
@@ -204,12 +210,6 @@
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/disawar/",
-      "status": 200,
-      "result": "date_not_recognized"
-    },
-    {
-      "pass": "first_check",
       "url": "https://www.faridabadlucky.com/chart/new-disawar/2027-01",
       "status": 200,
       "result": "dated_values_found",
@@ -250,6 +250,52 @@
     },
     {
       "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/faridabad/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Faridabad"
+      ],
+      "marketValues": {
+        "Faridabad": "95"
+      },
+      "marketParsers": {
+        "Faridabad": "dedicated_yearly_month_grid"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/ghaziabad/",
+      "status": 200,
+      "result": "date_not_recognized"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/gali/",
+      "status": 200,
+      "result": "date_not_recognized"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Shree Ganesh"
+      ],
+      "marketValues": {
+        "Shree Ganesh": "86"
+      },
+      "marketParsers": {
+        "Shree Ganesh": "dedicated_yearly_month_grid"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
       "url": "https://satta.live/record_chart/gali_record_chart.php",
       "status": 200,
       "result": "dated_values_found",
@@ -278,35 +324,6 @@
       },
       "marketParsers": {
         "Faridabad": "satta_fast_exact_date_monthly_chart"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/ghaziabad/",
-      "status": 200,
-      "result": "date_not_recognized"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/gali/",
-      "status": 200,
-      "result": "date_not_recognized"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/faridabad/",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Faridabad"
-      ],
-      "marketValues": {
-        "Faridabad": "95"
-      },
-      "marketParsers": {
-        "Faridabad": "dedicated_yearly_month_grid"
       },
       "ambiguousValues": [],
       "parser": "exact_date_monthly_chart_or_same_row_dated_table"
@@ -377,23 +394,6 @@
       "parser": "no_exact_date_market_cell_or_same_row_dated_table"
     },
     {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Shree Ganesh"
-      ],
-      "marketValues": {
-        "Shree Ganesh": "86"
-      },
-      "marketParsers": {
-        "Shree Ganesh": "dedicated_yearly_month_grid"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
-    },
-    {
       "result": "manual_match_published",
       "market": "Faridabad",
       "existingValue": "95",
@@ -440,5 +440,5 @@
   },
   "attempts": 20,
   "httpStatus": 200,
-  "checkedAt": "2027-01-01T13:27:23.676Z"
+  "checkedAt": "2027-01-01T13:30:00.544Z"
 }
