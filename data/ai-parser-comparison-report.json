@@ -1,16 +1,16 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2027-01-01T11:36:35.637Z",
-  "syncCheckedAt": "2027-01-01T11:35:01.751Z",
+  "generatedAt": "2027-01-01T11:38:55.097Z",
+  "syncCheckedAt": "2027-01-01T11:37:25.223Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
-    "marketsCompared": 3,
+    "marketsCompared": 2,
     "matches": 0,
     "conflicts": 0,
     "aiOnly": 0,
-    "parserOnly": 3,
+    "parserOnly": 2,
     "noData": 0
   },
   "markets": [
@@ -21,50 +21,13 @@
         "65"
       ],
       "parserDomains": [
-        "galidisawer.com",
-        "satta-king-gali.com"
+        "galidisawer.com"
       ],
       "parserObservations": [
         {
           "value": "65",
           "host": "galidisawer.com",
           "url": "https://galidisawer.com/",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "65",
-          "host": "satta-king-gali.com",
-          "url": "https://satta-king-gali.com/",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        }
-      ],
-      "aiValues": [],
-      "aiObservations": []
-    },
-    {
-      "market": "Disawar",
-      "verdict": "PARSER_ONLY",
-      "parserValues": [
-        "75"
-      ],
-      "parserDomains": [
-        "www.delhilucky.com",
-        "www.faridabadlucky.com"
-      ],
-      "parserObservations": [
-        {
-          "value": "75",
-          "host": "www.delhilucky.com",
-          "url": "https://www.delhilucky.com/chart/new-disawar/2027-01?lang=hi",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "75",
-          "host": "www.faridabadlucky.com",
-          "url": "https://www.faridabadlucky.com/chart/new-disawar/2027-01",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         }
@@ -81,20 +44,9 @@
       ],
       "parserDomains": [
         "sattafree.com",
-        "galidisawer.com",
-        "satta-king-gali.com",
-        "www.delhilucky.com",
-        "www.faridabadlucky.com",
-        "satta.live"
+        "galidisawer.com"
       ],
       "parserObservations": [
-        {
-          "value": "12",
-          "host": "sattafree.com",
-          "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
-          "parser": "date_result_history_table",
-          "pass": "first_check"
-        },
         {
           "value": "12",
           "host": "sattafree.com",
@@ -103,37 +55,16 @@
           "pass": "first_check"
         },
         {
+          "value": "12",
+          "host": "sattafree.com",
+          "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
+          "parser": "date_result_history_table",
+          "pass": "first_check"
+        },
+        {
           "value": "86",
           "host": "galidisawer.com",
           "url": "https://galidisawer.com/",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "86",
-          "host": "satta-king-gali.com",
-          "url": "https://satta-king-gali.com/",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "86",
-          "host": "www.delhilucky.com",
-          "url": "https://www.delhilucky.com/chart/new-disawar/2027-01?lang=hi",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "86",
-          "host": "www.faridabadlucky.com",
-          "url": "https://www.faridabadlucky.com/chart/new-disawar/2027-01",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "86",
-          "host": "satta.live",
-          "url": "https://satta.live/record_chart/gali_record_chart.php",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         }
