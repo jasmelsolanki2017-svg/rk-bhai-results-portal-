@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2027-01-01T19:23:22.870Z",
-  "syncCheckedAt": "2027-01-01T19:21:47.782Z",
+  "generatedAt": "2027-01-01T19:25:49.722Z",
+  "syncCheckedAt": "2027-01-01T19:23:53.844Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -48,11 +48,11 @@
         "satta-king-fast.com",
         "1xsatta.today",
         "sattaking.live",
+        "www.faridabadlucky.com",
         "www.delhilucky.com",
-        "satta-fast.com",
-        "satta.live",
         "www.realsattaking.com",
-        "www.faridabadlucky.com"
+        "satta-fast.com",
+        "satta.live"
       ],
       "parserObservations": [
         {
@@ -99,8 +99,22 @@
         },
         {
           "value": "73",
+          "host": "www.faridabadlucky.com",
+          "url": "https://www.faridabadlucky.com/chart/new-disawar/2027-01",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "73",
           "host": "www.delhilucky.com",
           "url": "https://www.delhilucky.com/chart/new-disawar/2027-01?lang=hi",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "73",
+          "host": "www.realsattaking.com",
+          "url": "https://www.realsattaking.com/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
@@ -115,20 +129,6 @@
           "value": "73",
           "host": "satta.live",
           "url": "https://satta.live/record_chart/gali_record_chart.php",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "73",
-          "host": "www.realsattaking.com",
-          "url": "https://www.realsattaking.com/",
-          "parser": "exact_date_monthly_chart",
-          "pass": "first_check"
-        },
-        {
-          "value": "73",
-          "host": "www.faridabadlucky.com",
-          "url": "https://www.faridabadlucky.com/chart/new-disawar/2027-01",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
