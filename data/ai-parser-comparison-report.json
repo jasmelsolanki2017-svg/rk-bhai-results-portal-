@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2027-01-01T11:28:18.044Z",
-  "syncCheckedAt": "2027-01-01T11:26:44.366Z",
+  "generatedAt": "2027-01-01T11:30:33.664Z",
+  "syncCheckedAt": "2027-01-01T11:29:18.447Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -101,8 +101,8 @@
         "86"
       ],
       "parserDomains": [
-        "sattafree.com",
         "galidisawer.com",
+        "sattafree.com",
         "sattaking.live",
         "www.faridabadlucky.com",
         "satta.live",
@@ -110,6 +110,13 @@
         "1xsatta.today"
       ],
       "parserObservations": [
+        {
+          "value": "86",
+          "host": "galidisawer.com",
+          "url": "https://galidisawer.com/",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
         {
           "value": "12",
           "host": "sattafree.com",
@@ -122,13 +129,6 @@
           "host": "sattafree.com",
           "url": "https://sattafree.com/game-history.php?game=shree-ganesh",
           "parser": "date_result_history_table",
-          "pass": "first_check"
-        },
-        {
-          "value": "86",
-          "host": "galidisawer.com",
-          "url": "https://galidisawer.com/",
-          "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
         {
