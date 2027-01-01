@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2027-01-01T15:56:26.878Z",
-  "syncCheckedAt": "2027-01-01T15:54:48.867Z",
+  "generatedAt": "2027-01-01T15:59:34.139Z",
+  "syncCheckedAt": "2027-01-01T15:57:34.430Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -47,13 +47,22 @@
       "market": "Disawar",
       "verdict": "PARSER_ONLY",
       "parserValues": [
+        "86",
         "95"
       ],
       "parserDomains": [
+        "sattaking.live",
         "www.faridabadlucky.com",
         "www.delhilucky.com"
       ],
       "parserObservations": [
+        {
+          "value": "86",
+          "host": "sattaking.live",
+          "url": "https://sattaking.live/",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
         {
           "value": "95",
           "host": "www.faridabadlucky.com",
@@ -82,6 +91,9 @@
         "sattafree.com",
         "galidisawer.com",
         "satta-king-gali.com",
+        "satta-king-fast.com",
+        "sattaking.live",
+        "1xsatta.today",
         "satta-fast.com"
       ],
       "parserObservations": [
@@ -108,6 +120,27 @@
         },
         {
           "value": "95",
+          "host": "satta-king-fast.com",
+          "url": "https://satta-king-fast.com/",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "95",
+          "host": "sattaking.live",
+          "url": "https://sattaking.live/",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "95",
+          "host": "1xsatta.today",
+          "url": "https://1xsatta.today/record-chart/faridabad/",
+          "parser": "dedicated_yearly_month_grid",
+          "pass": "first_check"
+        },
+        {
+          "value": "95",
           "host": "satta-fast.com",
           "url": "https://satta-fast.com/satta-king-chart-january-2027",
           "parser": "satta_fast_exact_date_monthly_chart",
@@ -128,8 +161,10 @@
         "sattafree.com",
         "galidisawer.com",
         "satta-king-gali.com",
+        "sattaking.live",
         "www.faridabadlucky.com",
         "www.delhilucky.com",
+        "1xsatta.today",
         "satta.live"
       ],
       "parserObservations": [
@@ -163,6 +198,13 @@
         },
         {
           "value": "86",
+          "host": "sattaking.live",
+          "url": "https://sattaking.live/",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "86",
           "host": "www.faridabadlucky.com",
           "url": "https://www.faridabadlucky.com/chart/new-disawar/2027-01",
           "parser": "exact_date_monthly_chart",
@@ -173,6 +215,13 @@
           "host": "www.delhilucky.com",
           "url": "https://www.delhilucky.com/chart/new-disawar/2027-01?lang=hi",
           "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "86",
+          "host": "1xsatta.today",
+          "url": "https://1xsatta.today/record-chart/shri-ganesh/",
+          "parser": "dedicated_yearly_month_grid",
           "pass": "first_check"
         },
         {
