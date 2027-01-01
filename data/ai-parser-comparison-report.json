@@ -1,16 +1,16 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2027-01-01T10:09:37.266Z",
-  "syncCheckedAt": "2027-01-01T10:08:00.569Z",
+  "generatedAt": "2027-01-01T10:11:24.873Z",
+  "syncCheckedAt": "2027-01-01T10:10:07.876Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
-    "marketsCompared": 3,
+    "marketsCompared": 4,
     "matches": 0,
     "conflicts": 0,
     "aiOnly": 0,
-    "parserOnly": 3,
+    "parserOnly": 4,
     "noData": 0
   },
   "markets": [
@@ -47,22 +47,31 @@
       "market": "Disawar",
       "verdict": "PARSER_ONLY",
       "parserValues": [
-        "79"
+        "85",
+        "86"
       ],
       "parserDomains": [
         "www.faridabadlucky.com",
+        "sattaking.live",
         "www.delhilucky.com"
       ],
       "parserObservations": [
         {
-          "value": "79",
+          "value": "86",
           "host": "www.faridabadlucky.com",
           "url": "https://www.faridabadlucky.com/chart/new-disawar/2027-01",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
         {
-          "value": "79",
+          "value": "85",
+          "host": "sattaking.live",
+          "url": "https://sattaking.live/",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "86",
           "host": "www.delhilucky.com",
           "url": "https://www.delhilucky.com/chart/new-disawar/2027-01?lang=hi",
           "parser": "exact_date_monthly_chart",
@@ -84,6 +93,27 @@
       "parserObservations": [
         {
           "value": "51",
+          "host": "sattaking.live",
+          "url": "https://sattaking.live/",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        }
+      ],
+      "aiValues": [],
+      "aiObservations": []
+    },
+    {
+      "market": "Shree Ganesh",
+      "verdict": "PARSER_ONLY",
+      "parserValues": [
+        "85"
+      ],
+      "parserDomains": [
+        "sattaking.live"
+      ],
+      "parserObservations": [
+        {
+          "value": "85",
           "host": "sattaking.live",
           "url": "https://sattaking.live/",
           "parser": "exact_date_monthly_chart",
