@@ -254,6 +254,7 @@ function renderRecent(){
       return {city,result,time:getCityTime(city),minutes,delta,due:delta<=0};
     })
     .sort((a,b)=>{
+      if(isFirstDayOfMonth){const aDelhi=normalizeMarketName(a.city)==="delhi bazar";const bDelhi=normalizeMarketName(b.city)==="delhi bazar";if(aDelhi!==bDelhi)return aDelhi?-1:1;}
       if(a.due!==b.due)return a.due?-1:1;
       if(a.due&&b.due)return b.delta-a.delta;
       return a.delta-b.delta;
