@@ -6,7 +6,7 @@
   "sourceDiagnostics": [
     {
       "pass": "first_check",
-      "url": "https://galidisawer.com/",
+      "url": "https://sattafree.com/",
       "status": 200,
       "result": "no_values",
       "marketsFound": [],
@@ -17,7 +17,7 @@
     },
     {
       "pass": "first_check",
-      "url": "https://sattafree.com/",
+      "url": "https://satta-king-gali.com/",
       "status": 200,
       "result": "no_values",
       "marketsFound": [],
@@ -34,7 +34,7 @@
     },
     {
       "pass": "first_check",
-      "url": "https://satta-king-gali.com/",
+      "url": "https://galidisawer.com/",
       "status": 200,
       "result": "no_values",
       "marketsFound": [],
@@ -108,13 +108,13 @@
     },
     {
       "pass": "first_check",
-      "url": "https://sattaking.live/game/gali/2027-01/",
+      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
       "status": 200,
       "result": "date_not_recognized"
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
+      "url": "https://sattaking.live/game/gali/2027-01/",
       "status": 200,
       "result": "date_not_recognized"
     },
@@ -145,9 +145,20 @@
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/faridabad/",
+      "url": "https://www.faridabadlucky.com/chart/new-disawar/2027-01",
       "status": 200,
-      "result": "date_not_recognized"
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Disawar"
+      ],
+      "marketValues": {
+        "Disawar": "86"
+      },
+      "marketParsers": {
+        "Disawar": "exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
@@ -162,20 +173,9 @@
     },
     {
       "pass": "first_check",
-      "url": "https://www.faridabadlucky.com/chart/new-disawar/2027-01",
+      "url": "https://1xsatta.today/record-chart/ghaziabad/",
       "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Disawar"
-      ],
-      "marketValues": {
-        "Disawar": "60"
-      },
-      "marketParsers": {
-        "Disawar": "exact_date_monthly_chart"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+      "result": "date_not_recognized"
     },
     {
       "pass": "first_check",
@@ -186,7 +186,7 @@
         "Disawar"
       ],
       "marketValues": {
-        "Disawar": "60"
+        "Disawar": "86"
       },
       "marketParsers": {
         "Disawar": "exact_date_monthly_chart"
@@ -196,7 +196,7 @@
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/ghaziabad/",
+      "url": "https://1xsatta.today/record-chart/faridabad/",
       "status": 200,
       "result": "date_not_recognized"
     },
@@ -314,5 +314,5 @@
   },
   "attempts": 20,
   "httpStatus": 200,
-  "checkedAt": "2027-01-01T06:53:48.348Z"
+  "checkedAt": "2027-01-01T06:55:56.993Z"
 }
