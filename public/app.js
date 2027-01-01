@@ -244,8 +244,9 @@ function renderRecent(){
   if(!upcomingEntries.some(([city])=>normalizeMarketName(city)==="chandigarh")){
     upcomingEntries.push(["Chandigarh City",{today:null,yesterday:null}]);
   }
+  const isFirstDayOfMonth=todayStart.getUTCDate()===1;
   const upcomingCandidates=upcomingEntries
-    .filter(([city,result])=>{const isGali=normalizeMarketName(city)==="gali";const galiArrived=isGali&&nowParts[0]<12&&!!result.yesterday;return !result.today&&!galiArrived&&parseCityMinutes(getCityTime(city))!==null;})
+    .filter(([city,result])=>{const marketKey=normalizeMarketName(city);const isGali=marketKey==="gali";const galiArrived=isGali&&nowParts[0]<12&&!!result.yesterday;const skipDisawarOnMonthStart=isFirstDayOfMonth&&marketKey==="disawar";return !result.today&&!galiArrived&&!skipDisawarOnMonthStart&&parseCityMinutes(getCityTime(city))!==null;})
     .map(([city,result])=>{
       const minutes=parseCityMinutes(getCityTime(city));
       let delta=minutes-nowMinutes;
