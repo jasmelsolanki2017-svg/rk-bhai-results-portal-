@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2027-01-01T16:21:54.502Z",
-  "syncCheckedAt": "2027-01-01T16:19:54.872Z",
+  "generatedAt": "2027-01-01T16:24:30.420Z",
+  "syncCheckedAt": "2027-01-01T16:22:51.779Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -52,8 +52,8 @@
       ],
       "parserDomains": [
         "www.faridabadlucky.com",
-        "sattaking.live",
-        "www.delhilucky.com"
+        "www.delhilucky.com",
+        "sattaking.live"
       ],
       "parserObservations": [
         {
@@ -64,16 +64,16 @@
           "pass": "first_check"
         },
         {
-          "value": "86",
-          "host": "sattaking.live",
-          "url": "https://sattaking.live/",
+          "value": "95",
+          "host": "www.delhilucky.com",
+          "url": "https://www.delhilucky.com/chart/new-disawar/2027-01?lang=hi",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
         {
-          "value": "95",
-          "host": "www.delhilucky.com",
-          "url": "https://www.delhilucky.com/chart/new-disawar/2027-01?lang=hi",
+          "value": "86",
+          "host": "sattaking.live",
+          "url": "https://sattaking.live/",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         }
@@ -92,9 +92,9 @@
         "satta-king-gali.com",
         "galidisawer.com",
         "satta-king-fast.com",
-        "1xsatta.today",
         "sattaking.live",
-        "satta-fast.com"
+        "satta-fast.com",
+        "1xsatta.today"
       ],
       "parserObservations": [
         {
@@ -127,13 +127,6 @@
         },
         {
           "value": "95",
-          "host": "1xsatta.today",
-          "url": "https://1xsatta.today/record-chart/faridabad/",
-          "parser": "dedicated_yearly_month_grid",
-          "pass": "first_check"
-        },
-        {
-          "value": "95",
           "host": "sattaking.live",
           "url": "https://sattaking.live/",
           "parser": "exact_date_monthly_chart",
@@ -144,6 +137,13 @@
           "host": "satta-fast.com",
           "url": "https://satta-fast.com/satta-king-chart-january-2027",
           "parser": "satta_fast_exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "95",
+          "host": "1xsatta.today",
+          "url": "https://1xsatta.today/record-chart/faridabad/",
+          "parser": "dedicated_yearly_month_grid",
           "pass": "first_check"
         }
       ],
@@ -162,10 +162,10 @@
         "satta-king-gali.com",
         "galidisawer.com",
         "www.faridabadlucky.com",
-        "sattaking.live",
         "www.delhilucky.com",
-        "1xsatta.today",
-        "satta.live"
+        "sattaking.live",
+        "satta.live",
+        "1xsatta.today"
       ],
       "parserObservations": [
         {
@@ -205,6 +205,13 @@
         },
         {
           "value": "86",
+          "host": "www.delhilucky.com",
+          "url": "https://www.delhilucky.com/chart/new-disawar/2027-01?lang=hi",
+          "parser": "exact_date_monthly_chart",
+          "pass": "first_check"
+        },
+        {
+          "value": "86",
           "host": "sattaking.live",
           "url": "https://sattaking.live/",
           "parser": "exact_date_monthly_chart",
@@ -212,8 +219,8 @@
         },
         {
           "value": "86",
-          "host": "www.delhilucky.com",
-          "url": "https://www.delhilucky.com/chart/new-disawar/2027-01?lang=hi",
+          "host": "satta.live",
+          "url": "https://satta.live/record_chart/gali_record_chart.php",
           "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         },
@@ -222,13 +229,6 @@
           "host": "1xsatta.today",
           "url": "https://1xsatta.today/record-chart/shri-ganesh/",
           "parser": "dedicated_yearly_month_grid",
-          "pass": "first_check"
-        },
-        {
-          "value": "86",
-          "host": "satta.live",
-          "url": "https://satta.live/record_chart/gali_record_chart.php",
-          "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         }
       ],
