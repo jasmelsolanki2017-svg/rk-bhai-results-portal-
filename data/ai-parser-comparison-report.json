@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2027-01-01T12:30:30.385Z",
-  "syncCheckedAt": "2027-01-01T12:28:46.338Z",
+  "generatedAt": "2027-01-01T12:33:01.377Z",
+  "syncCheckedAt": "2027-01-01T12:31:23.174Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -116,8 +116,8 @@
         "sattaking.live",
         "www.faridabadlucky.com",
         "www.delhilucky.com",
-        "satta.live",
-        "1xsatta.today"
+        "1xsatta.today",
+        "satta.live"
       ],
       "parserObservations": [
         {
@@ -171,16 +171,16 @@
         },
         {
           "value": "86",
-          "host": "satta.live",
-          "url": "https://satta.live/record_chart/gali_record_chart.php",
-          "parser": "exact_date_monthly_chart",
+          "host": "1xsatta.today",
+          "url": "https://1xsatta.today/record-chart/shri-ganesh/",
+          "parser": "dedicated_yearly_month_grid",
           "pass": "first_check"
         },
         {
           "value": "86",
-          "host": "1xsatta.today",
-          "url": "https://1xsatta.today/record-chart/shri-ganesh/",
-          "parser": "dedicated_yearly_month_grid",
+          "host": "satta.live",
+          "url": "https://satta.live/record_chart/gali_record_chart.php",
+          "parser": "exact_date_monthly_chart",
           "pass": "first_check"
         }
       ],
