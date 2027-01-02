@@ -1,8 +1,8 @@
 {
   "app": "rk-bhai-results-portal",
   "reportType": "ai-parser-independent-comparison",
-  "generatedAt": "2027-01-02T08:10:12.823Z",
-  "syncCheckedAt": "2027-01-02T08:08:42.061Z",
+  "generatedAt": "2027-01-02T08:13:03.595Z",
+  "syncCheckedAt": "2027-01-02T08:11:30.867Z",
   "syncStatus": "success",
   "note": "Comparison only. AI observations are not counted as independent parser domains and do not change the three-domain publication rule.",
   "summary": {
@@ -23,7 +23,7 @@
       "parserDomains": [
         "sattafree.com",
         "galidisawer.com",
-        "satta-king-fast.com"
+        "1xsatta.today"
       ],
       "parserObservations": [
         {
@@ -42,9 +42,9 @@
         },
         {
           "value": "14",
-          "host": "satta-king-fast.com",
-          "url": "https://satta-king-fast.com/",
-          "parser": "exact_date_monthly_chart",
+          "host": "1xsatta.today",
+          "url": "https://1xsatta.today/record-chart/disawar/",
+          "parser": "dedicated_yearly_month_grid",
           "pass": "first_check"
         }
       ],
@@ -60,7 +60,9 @@
       "parserDomains": [
         "sattafree.com",
         "galidisawer.com",
-        "satta-king-fast.com"
+        "1xsatta.today",
+        "sattaking.live",
+        "satta-fast.com"
       ],
       "parserObservations": [
         {
@@ -79,9 +81,30 @@
         },
         {
           "value": "73",
-          "host": "satta-king-fast.com",
-          "url": "https://satta-king-fast.com/",
-          "parser": "exact_date_monthly_chart",
+          "host": "1xsatta.today",
+          "url": "https://1xsatta.today/",
+          "parser": "same_row_explicit_today_yesterday_table",
+          "pass": "first_check"
+        },
+        {
+          "value": "73",
+          "host": "sattaking.live",
+          "url": "https://sattaking.live/game/gali/2027-01/",
+          "parser": "sattaking_live_exact_dated_gali_archive",
+          "pass": "first_check"
+        },
+        {
+          "value": "73",
+          "host": "1xsatta.today",
+          "url": "https://1xsatta.today/record-chart/gali/",
+          "parser": "dedicated_yearly_month_grid",
+          "pass": "first_check"
+        },
+        {
+          "value": "73",
+          "host": "satta-fast.com",
+          "url": "https://satta-fast.com/satta-king-chart-january-2027",
+          "parser": "satta_fast_exact_date_monthly_chart",
           "pass": "first_check"
         }
       ],
