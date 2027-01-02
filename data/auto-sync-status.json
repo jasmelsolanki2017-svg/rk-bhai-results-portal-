@@ -115,12 +115,6 @@
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
-      "status": 200,
-      "result": "date_not_recognized"
-    },
-    {
-      "pass": "first_check",
       "url": "https://sattaking.live/game/gali/2027-01/",
       "status": 200,
       "result": "date_not_recognized"
@@ -133,29 +127,15 @@
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/gali/",
+      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
       "status": 200,
       "result": "date_not_recognized"
     },
     {
       "pass": "first_check",
-      "url": "https://www.realsattaking.com/",
+      "url": "https://1xsatta.today/record-chart/ghaziabad/",
       "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Disawar",
-        "Gali"
-      ],
-      "marketValues": {
-        "Disawar": "14",
-        "Gali": "73"
-      },
-      "marketParsers": {
-        "Disawar": "exact_date_monthly_chart",
-        "Gali": "exact_date_monthly_chart"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+      "result": "date_not_recognized"
     },
     {
       "pass": "first_check",
@@ -199,7 +179,27 @@
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/ghaziabad/",
+      "url": "https://www.realsattaking.com/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Disawar",
+        "Gali"
+      ],
+      "marketValues": {
+        "Disawar": "14",
+        "Gali": "73"
+      },
+      "marketParsers": {
+        "Disawar": "exact_date_monthly_chart",
+        "Gali": "exact_date_monthly_chart"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/gali/",
       "status": 200,
       "result": "date_not_recognized"
     },
@@ -337,5 +337,5 @@
   "aiSavedResults": {},
   "attempts": 20,
   "httpStatus": 200,
-  "checkedAt": "2027-01-02T04:43:28.283Z"
+  "checkedAt": "2027-01-02T04:46:07.228Z"
 }
