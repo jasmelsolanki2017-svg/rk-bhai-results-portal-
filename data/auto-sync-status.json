@@ -93,9 +93,13 @@
       "aiRequestedMarkets": [
         "Delhi Bazar"
       ],
-      "aiReason": "deepseek_no_verified_evidence",
-      "aiMarketsFound": [],
-      "aiMarketValues": {},
+      "aiReason": "deepseek_exact_evidence",
+      "aiMarketsFound": [
+        "Delhi Bazar"
+      ],
+      "aiMarketValues": {
+        "Delhi Bazar": "03"
+      },
       "chartChars": 3662,
       "chartWasTruncated": false
     },
@@ -103,12 +107,18 @@
       "pass": "first_check",
       "url": "https://kingsofsatta.com/",
       "status": 200,
-      "result": "no_values",
-      "marketsFound": [],
-      "marketValues": {},
-      "marketParsers": {},
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Delhi Bazar"
+      ],
+      "marketValues": {
+        "Delhi Bazar": "03"
+      },
+      "marketParsers": {
+        "Delhi Bazar": "deepseek_exact_source_evidence"
+      },
       "ambiguousValues": [],
-      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
@@ -133,21 +143,6 @@
     {
       "pass": "first_check",
       "url": "https://1xsatta.today/",
-      "result": "deepseek_fallback",
-      "aiProvider": "coarena",
-      "aiModel": "deepseek-v4-1-flash-1017",
-      "aiRequestedMarkets": [
-        "Delhi Bazar"
-      ],
-      "aiReason": "deepseek_no_verified_evidence",
-      "aiMarketsFound": [],
-      "aiMarketValues": {},
-      "chartChars": 14310,
-      "chartWasTruncated": false
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/",
       "status": 200,
       "result": "dated_values_found",
       "marketsFound": [
@@ -158,6 +153,23 @@
       },
       "marketParsers": {
         "Gali": "same_row_explicit_today_yesterday_table"
+      },
+      "ambiguousValues": [],
+      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/disawar/",
+      "status": 200,
+      "result": "dated_values_found",
+      "marketsFound": [
+        "Disawar"
+      ],
+      "marketValues": {
+        "Disawar": "14"
+      },
+      "marketParsers": {
+        "Disawar": "dedicated_yearly_month_grid"
       },
       "ambiguousValues": [],
       "parser": "exact_date_monthly_chart_or_same_row_dated_table"
@@ -214,6 +226,17 @@
       },
       "ambiguousValues": [],
       "parser": "exact_date_monthly_chart_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/faridabad/",
+      "status": 200,
+      "result": "no_values",
+      "marketsFound": [],
+      "marketValues": {},
+      "marketParsers": {},
+      "ambiguousValues": [],
+      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
@@ -288,7 +311,18 @@
     },
     {
       "pass": "first_check",
-      "url": "https://satta-fast.com/satta-king-chart-january-2027",
+      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
+      "status": 200,
+      "result": "no_values",
+      "marketsFound": [],
+      "marketValues": {},
+      "marketParsers": {},
+      "ambiguousValues": [],
+      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
+    },
+    {
+      "pass": "first_check",
+      "url": "https://1xsatta.today/record-chart/gali/",
       "status": 200,
       "result": "dated_values_found",
       "marketsFound": [
@@ -298,7 +332,7 @@
         "Gali": "73"
       },
       "marketParsers": {
-        "Gali": "satta_fast_exact_date_monthly_chart"
+        "Gali": "dedicated_yearly_month_grid"
       },
       "ambiguousValues": [],
       "parser": "exact_date_monthly_chart_or_same_row_dated_table"
@@ -325,7 +359,7 @@
     },
     {
       "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/gali/",
+      "url": "https://satta-fast.com/satta-king-chart-january-2027",
       "status": 200,
       "result": "dated_values_found",
       "marketsFound": [
@@ -335,49 +369,10 @@
         "Gali": "73"
       },
       "marketParsers": {
-        "Gali": "dedicated_yearly_month_grid"
+        "Gali": "satta_fast_exact_date_monthly_chart"
       },
       "ambiguousValues": [],
       "parser": "exact_date_monthly_chart_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/faridabad/",
-      "status": 200,
-      "result": "no_values",
-      "marketsFound": [],
-      "marketValues": {},
-      "marketParsers": {},
-      "ambiguousValues": [],
-      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/disawar/",
-      "status": 200,
-      "result": "dated_values_found",
-      "marketsFound": [
-        "Disawar"
-      ],
-      "marketValues": {
-        "Disawar": "14"
-      },
-      "marketParsers": {
-        "Disawar": "dedicated_yearly_month_grid"
-      },
-      "ambiguousValues": [],
-      "parser": "exact_date_monthly_chart_or_same_row_dated_table"
-    },
-    {
-      "pass": "first_check",
-      "url": "https://1xsatta.today/record-chart/shri-ganesh/",
-      "status": 200,
-      "result": "no_values",
-      "marketsFound": [],
-      "marketValues": {},
-      "marketParsers": {},
-      "ambiguousValues": [],
-      "parser": "no_exact_date_market_cell_or_same_row_dated_table"
     },
     {
       "pass": "first_check",
@@ -462,6 +457,19 @@
         "https://1xsatta.today/record-chart/disawar/",
         "https://satta-king-fast.com/"
       ]
+    },
+    {
+      "result": "already_matches",
+      "market": "Delhi Bazar",
+      "existingValue": "03",
+      "incomingValue": "03",
+      "publicStatus": "published",
+      "candidateSources": [
+        "https://kingsofsatta.com/",
+        "https://satta-king-gali.com/",
+        "https://sattafree.com/",
+        "https://galidisawer.com/"
+      ]
     }
   ],
   "aiSavedResults": {
@@ -474,9 +482,19 @@
       "savedAt": "2027-01-02T04:59:55.550Z",
       "aiProvider": "DeepSeek",
       "aiModel": "deepseek-v4-1-flash-1017"
+    },
+    "Delhi Bazar:2027-01-02": {
+      "market": "Delhi Bazar",
+      "value": "03",
+      "resultDate": "2027-01-02",
+      "sourceUrl": "https://kingsofsatta.com/",
+      "evidenceVerified": true,
+      "savedAt": "2027-01-02T09:51:22.921Z",
+      "aiProvider": "DeepSeek",
+      "aiModel": "deepseek-v4-1-flash-1017"
     }
   },
   "attempts": 20,
   "httpStatus": 200,
-  "checkedAt": "2027-01-02T09:48:56.357Z"
+  "checkedAt": "2027-01-02T09:51:54.385Z"
 }
